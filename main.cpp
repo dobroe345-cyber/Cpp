@@ -57,6 +57,7 @@ struct Fin { int id; float x, y, bx, by; };        // finger
 static vector<V> vb; static vector<Blk> blks;
 static GLint uM, uFog, uLit, uTx, uSd, uEy, uTm, uLm, uSm, uSs, uShLm; static GLuint prog, shProg, shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
+static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
@@ -142,11 +143,12 @@ static float pn(float x, float z) {
   return (vn(ix,iz)*(1-fx) + vn(ix+1,iz)*fx)*(1-fz) + (vn(ix,iz+1)*(1-fx) + vn(ix+1,iz+1)*fx)*fz;
 }
 static float MS = 1.4f, bioRot = 0.f, WE = 616.f;   // map scale (1 = the original island), biome rotation, half-size of the world
-// Biome weights: d = desert (0..1), w = winter (0..1). Each biome is a wedge that opens outwards from its own apex, and the two apexes lie on opposite
-// sides of the centre (85 units * map scale away from it), so desert and winter can never touch, the middle of the island is temperate, and the
-// edges are straight rays with soft ramps, no round bites.
-// The wobble of a wedge's edges depends on the distance from its apex only (plus a slow sine of the angle, slope < 1): the angle coordinate always
-// grows with the real angle, so every edge is one curve running outwards and a biome can never get islands of another biome inside it.
+// Biome weights: d = desert (0..1), w = winter (0..1). The two biomes have different shapes on purpose:
+//  - the desert is a wide wedge with straight rays that opens outwards from an apex lying 85 units * map scale from the centre,
+//  - the winter is a rounded, lobed patch (a snow cap) with a wobbly outline that sits near the coast on the opposite side of the island.
+// They lie on opposite sides, so they can never touch and the middle of the island stays temperate.
+// The wobble of the wedge's edges depends on the distance from its apex only (plus a slow sine of the angle, slope < 1): the angle coordinate always
+// grows with the real angle, so every edge is one curve running outwards and the desert can never get islands of another biome inside it.
 static float bnAt(float x, float z) {
   float th = atan2f(z, x)/6.2832f + .5f;
   float bn = th + bioRot + (pn(hypotf(x, z)*.0065f + 3.f, 7.7f) - .5f)*.16f + .03f*sinf(12.566f*th + 1.3f);
@@ -155,9 +157,14 @@ static float bnAt(float x, float z) {
 static void bioParts(float x, float z, float& d, float& w) {
   auto sm = [](float a, float b, float x) { float t=fminf(1.f,fmaxf(0.f,(x-a)/(b-a))); return t*t*(3.f-2.f*t); };
   float R0 = 85.f*MS, ad = (.23f - bioRot - .5f)*6.2832f, as = (.73f - bioRot - .5f)*6.2832f;
-  float bd = bnAt(x - cosf(ad)*R0, z - sinf(ad)*R0), bs = bnAt(x - cosf(as)*R0, z - sinf(as)*R0);
-  float dd = sm(.07f, .16f, bd) * (1.f - sm(.30f, .39f, bd));
-  float sn = sm(.56f, .63f, bs) * (1.f - sm(.82f, .9f, bs));
+  float bd = bnAt(x - cosf(ad)*R0, z - sinf(ad)*R0);
+  float dd = sm(.04f, .13f, bd) * (1.f - sm(.33f, .42f, bd));
+  // winter patch: centre, size and number of lobes come from the seed; the outline is warped by low-frequency noise (curly, not straight)
+  float k = bioRot*7.31f; k -= floorf(k);
+  float RR = 300.f*MS, cd = RR*(.58f + .1f*k), cx = cosf(as)*cd, cz = sinf(as)*cd, Rb = RR*(.42f + .08f*(1.f - k));
+  float qx = x + (pn(x*.0042f + 5.f, z*.0042f - 2.f) - .5f)*150.f, qz = z + (pn(x*.0042f - 8.f, z*.0042f + 4.f) - .5f)*150.f;
+  float ex = qx - cx, ez = qz - cz, an = atan2f(ez, ex), lobe = 1.f + .2f*sinf(3.f*an + 6.2832f*k) + .1f*sinf(7.f*an + 11.f*k) + .06f*(pn(x*.012f + 1.f, z*.012f) - .5f)*2.f;
+  float sn = 1.f - sm(.8f, 1.f, hypotf(ex, ez)/(Rb*lobe));
   float land = .72f + .28f*pn(x*.0028f + 17.f, z*.0028f - 9.f);
   w = sn;
   d = dd*land*(1.f - fminf(1.f, w*8.f));
@@ -1062,6 +1069,128 @@ static EM_BOOL tc(int type, const EmscriptenTouchEvent* e, void*) {
   }
   return EM_TRUE;
 }
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// Player model: models/player.bin = Human_Rust.fbx + the clips of Animations/Anim_human converted by tools/fbx2player.py (65 bones, skin weights, 6 clips).
+// Bones are stored as rotation + translation (no scale), so the vertex shader skins with two vec4 per bone. The file is fetched by the page (window.PLB).
+EM_JS(int, plyN, (), { return window.PLB ? window.PLB.byteLength : 0; });
+EM_JS(void, plyCopy, (unsigned char* dst), { HEAPU8.set(new Uint8Array(window.PLB), dst); });
+EM_JS(int, plyRect, (float* o), { var r = window.PLR; if (!r) return 0; for (var i = 0; i < 4; i++) HEAPF32[(o >> 2) + i] = r[i]; return 1; });
+EM_JS(int, plyForce, (), { return window.PLA === undefined ? -1 : window.PLA | 0; });
+EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
+EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
+struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
+struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
+static struct Ply {
+  bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
+  vector<PlyBone> b; vector<PlyClip> c; GLint uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uAmb = -1, uYaw = -1;
+  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0; float tc = 0, tp = 0, bl = 1;
+} ply;
+static void qmul(const float* a, const float* b, float* o) {
+  o[0] = a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1]; o[1] = a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0];
+  o[2] = a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3]; o[3] = a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2];
+}
+static void qrot(const float* q, const float* v, float* o) {   // v + 2 u x (u x v + w v)
+  float cx = q[1]*v[2] - q[2]*v[1] + q[3]*v[0], cy = q[2]*v[0] - q[0]*v[2] + q[3]*v[1], cz = q[0]*v[1] - q[1]*v[0] + q[3]*v[2];
+  o[0] = v[0] + 2*(q[1]*cz - q[2]*cy); o[1] = v[1] + 2*(q[2]*cx - q[0]*cz); o[2] = v[2] + 2*(q[0]*cy - q[1]*cx);
+}
+static void plyLoad() {
+  if (ply.tried) return;
+  int n = plyN(); if (n < 200) return;
+  ply.tried = true;
+  vector<unsigned char> d(n); plyCopy(d.data()); const unsigned char* p = d.data(); size_t o = 4;
+  if (memcmp(p, "PLY1", 4)) return;
+  unsigned h[4]; memcpy(h, p + o, 16); o += 16; memcpy(ply.rng, p + o, 24); o += 24;
+  ply.nV = h[0]; ply.nI = h[1]; ply.nB = h[2]; int nC = h[3];
+  if (ply.nB < 1 || ply.nB > 66 || ply.nV < 1 || ply.nV > 65535) return;
+  ply.b.resize(ply.nB);
+  for (int i = 0; i < ply.nB; i++) { PlyBone& b = ply.b[i]; memcpy(&b.par, p + o, 4); memcpy(b.q, p + o + 4, 16); memcpy(b.t, p + o + 20, 12); memcpy(b.iq, p + o + 32, 16); memcpy(b.it, p + o + 48, 12); o += 60; }
+  glGenBuffers(1, &ply.vbo); glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)ply.nV*24, p + o, GL_STATIC_DRAW); o += (size_t)ply.nV*24;
+  glGenBuffers(1, &ply.ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)ply.nI*2, p + o, GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  o += (size_t)ply.nI*2 + (ply.nI & 1)*2;
+  for (int c = 0; c < nC; c++) {
+    PlyClip k; memcpy(k.name, p + o, 16); k.name[16] = 0; unsigned u[4]; memcpy(u, p + o + 16, 16); o += 32; k.nF = u[0]; k.fps = u[1]; k.nT = u[3];
+    k.tb.assign(p + o, p + o + k.nT); o += k.nT + ((4 - k.nT % 4) % 4);
+    k.rot.resize((size_t)k.nF*ply.nB*4); memcpy(k.rot.data(), p + o, k.rot.size()*2); o += k.rot.size()*2;
+    k.tr.resize((size_t)k.nT*k.nF*3); if (k.nT) memcpy(k.tr.data(), p + o, k.tr.size()*4); o += k.tr.size()*4;
+    if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c;
+    ply.c.push_back(k);
+  }
+  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;varying vec3 vn;"
+    "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
+    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}"
+    "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);}";
+  const char* fs = "precision mediump float;varying vec3 vn;uniform vec3 col;uniform vec3 ld;uniform float amb;"
+    "void main(){vec3 n=normalize(vn);float d=max(dot(n,ld),0.),hm=.55+.45*n.y,bk=max(dot(n,normalize(vec3(.65,.15,-.75))),0.);"
+    "vec3 c=col*(amb*hm+.8*d)+vec3(.35,.45,.7)*.22*bk*col;gl_FragColor=vec4(c,1.);}";
+  ply.prog = glCreateProgram(); glAttachShader(ply.prog, sh(GL_VERTEX_SHADER, vs)); glAttachShader(ply.prog, sh(GL_FRAGMENT_SHADER, fs));
+  glBindAttribLocation(ply.prog, 0, "p"); glBindAttribLocation(ply.prog, 1, "n"); glBindAttribLocation(ply.prog, 2, "bi"); glBindAttribLocation(ply.prog, 3, "bw"); glLinkProgram(ply.prog);
+  ply.uMvp = glGetUniformLocation(ply.prog, "mvp"); ply.uBn = glGetUniformLocation(ply.prog, "bn[0]"); ply.uCol = glGetUniformLocation(ply.prog, "col");
+  ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uAmb = glGetUniformLocation(ply.prog, "amb"); ply.uYaw = glGetUniformLocation(ply.prog, "ya");
+  glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
+  ply.ready = true; plyInfo(ply.nV, ply.nI, ply.nB, nC);
+}
+static void plyPlay(int c) {   // switch clip with a short cross-fade
+  if (c < 0 || c >= (int)ply.c.size() || c == ply.cur) return;
+  ply.prv = ply.cur; ply.tp = ply.tc; ply.cur = c; ply.tc = 0; ply.bl = ply.prv < 0 ? 1.f : 0.f;
+}
+static void plyPose(int clip, float t, float* Q, float* T) {   // local rotation (x,y,z,w) of every bone + local translation of every bone at time t
+  const PlyClip& c = ply.c[clip]; int nB = ply.nB;
+  float ft = t*c.fps; int f0 = (int)floorf(ft); float a = ft - f0; f0 = ((f0 % c.nF) + c.nF) % c.nF; int f1 = (f0 + 1) % c.nF;
+  for (int i = 0; i < nB; i++) {
+    const short* r0 = &c.rot[((size_t)f0*nB + i)*4]; const short* r1 = &c.rot[((size_t)f1*nB + i)*4]; float q0[4], q1[4], dt = 0;
+    for (int k = 0; k < 4; k++) { q0[k] = r0[k]/32767.f; q1[k] = r1[k]/32767.f; dt += q0[k]*q1[k]; }
+    float sg = dt < 0 ? -1.f : 1.f, l = 0, q[4];
+    for (int k = 0; k < 4; k++) { q[k] = q0[k]*(1 - a) + sg*q1[k]*a; l += q[k]*q[k]; }
+    l = 1.f/sqrtf(l + 1e-12f); for (int k = 0; k < 4; k++) Q[i*4 + k] = q[k]*l;
+    for (int k = 0; k < 3; k++) T[i*3 + k] = ply.b[i].t[k];
+  }
+  for (int j = 0; j < c.nT; j++) { int b = c.tb[j]; const float* A = &c.tr[((size_t)j*c.nF + f0)*3]; const float* B = &c.tr[((size_t)j*c.nF + f1)*3]; for (int k = 0; k < 3; k++) T[b*3 + k] = A[k]*(1 - a) + B[k]*a; }
+}
+static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,z,w) and translation
+  int nB = ply.nB; static float Qa[80*4], Ta[80*3], Qb[80*4], Tb[80*3], Gq[80*4], Gt[80*3];
+  plyPose(ply.cur, ply.tc, Qa, Ta);
+  if (ply.bl < 1.f && ply.prv >= 0) {
+    plyPose(ply.prv, ply.tp, Qb, Tb); float w = ply.bl*ply.bl*(3.f - 2.f*ply.bl);
+    for (int i = 0; i < nB; i++) {
+      float dt = 0; for (int k = 0; k < 4; k++) dt += Qa[i*4 + k]*Qb[i*4 + k]; float sg = dt < 0 ? -1.f : 1.f, l = 0, q[4];
+      for (int k = 0; k < 4; k++) { q[k] = Qb[i*4 + k]*sg*(1 - w) + Qa[i*4 + k]*w; l += q[k]*q[k]; }
+      l = 1.f/sqrtf(l + 1e-12f); for (int k = 0; k < 4; k++) Qa[i*4 + k] = q[k]*l;
+      for (int k = 0; k < 3; k++) Ta[i*3 + k] = Tb[i*3 + k]*(1 - w) + Ta[i*3 + k]*w;
+    }
+  }
+  for (int i = 0; i < nB; i++) {
+    const PlyBone& b = ply.b[i];
+    if (b.par < 0) { memcpy(&Gq[i*4], &Qa[i*4], 16); memcpy(&Gt[i*3], &Ta[i*3], 12); }
+    else { qmul(&Gq[b.par*4], &Qa[i*4], &Gq[i*4]); float r[3]; qrot(&Gq[b.par*4], &Ta[i*3], r); for (int k = 0; k < 3; k++) Gt[i*3 + k] = Gt[b.par*3 + k] + r[k]; }
+    float r[3]; qmul(&Gq[i*4], b.iq, &out[i*8]); qrot(&Gq[i*4], b.it, r);
+    out[i*8 + 4] = Gt[i*3] + r[0]; out[i*8 + 5] = Gt[i*3 + 1] + r[1]; out[i*8 + 6] = Gt[i*3 + 2] + r[2]; out[i*8 + 7] = 0.f;
+  }
+}
+static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, float amb) {   // model space: metres, y up, the face looks along +z
+  if (!ply.ready || ply.cur < 0) return;
+  static float bn[132*4]; plyBones(bn);
+  float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
+  glUseProgram(ply.prog);
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); glUniform1f(ply.uAmb, amb);
+  glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
+  glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
+  glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
+  glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 24, (void*)16); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 24, (void*)20);
+  static const float col[3][3] = {{.86f, .62f, .5f}, {.1f, .09f, .12f}, {.4f, .41f, .44f}};   // skin, eyes, underwear (the textures of the model are not in the repository)
+  for (int m = 0; m < 3; m++) { glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
+  glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glUseProgram(prog); useStream();
+}
+static void plyInventory() {   // the player stands in the inventory screen: drawn into the rectangle the page reserved for him (window.PLR, fractions of the canvas)
+  float r[4]; if (!ply.ready || !plyRect(r)) return;
+  int vx = (int)(r[0]*W), vw = (int)(r[2]*W), vh = (int)(r[3]*H), vy = H - (int)(r[1]*H) - vh; if (vw < 8 || vh < 8) return;
+  glEnable(GL_SCISSOR_TEST); glScissor(vx, vy, vw, vh); glClear(GL_DEPTH_BUFFER_BIT); glViewport(vx, vy, vw, vh); glEnable(GL_DEPTH_TEST);
+  float a = (float)vw/vh, f = 1.f/tanf(.2f), n = .1f, fa = 30.f, Pm[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
+  float V[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.93f,-4.7f,1}, VP[16]; mul(VP, Pm, V);
+  float ld[3] = {-.45f, .55f, .7f}; float l = sqrtf(ld[0]*ld[0] + ld[1]*ld[1] + ld[2]*ld[2]); for (int k = 0; k < 3; k++) ld[k] /= l;
+  plyDraw(VP, 0.f, 0.f, 0.f, -.28f, ld, .5f);
+  glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, W, H);
+}
 static void update(float dt) {
   PROF_SCOPE(1);
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
@@ -1077,8 +1206,9 @@ static void update(float dt) {
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2);
   if (hp <= 0) { hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; say("Ты умер. Ресурсы потеряны"); }
-  float sx = gf(3), sy = gf(4);
-  yaw -= gf(5)*.006f; pitch = fminf(fmaxf(pitch - gf(6)*.006f, -1.4f), 1.4f);
+  invOpen = gk(13);
+  float sx = invOpen ? 0.f : gf(3), sy = invOpen ? 0.f : gf(4), lkx = gf(5), lky = gf(6);
+  if (!invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(hypotf(sx, sy) > .95f ? 1.4f : 1.f);
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
   nodeStep(dt);
@@ -1086,14 +1216,19 @@ static void update(float dt) {
   collidePcs();
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   float gy = surfaceY(px, pz, py, meshH(px, pz));
-  bool jmp = false; if (gk(1) && py <= gy + .01f) { vy = 7.8f; jmp = true; }
+  bool jmp = false; if (gk(1) && !invOpen && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
+    float mg = hypotf(sx, sy); bool air = py > gy + .15f;
+    int want = invOpen ? ply.idle : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
+    plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/.2f);
+  } else plyLoad();
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
     int a0 = b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   mode = gk(2); updGhost();
-  if (gk(0) && cd <= 0) act();
+  if (gk(0) && cd <= 0 && !invOpen) act();
 }
 static float rockD(float dx, float dy, float dz, int sd, float rough) {
   float s = (float)(sd & 1023);
@@ -1524,6 +1659,7 @@ static void roadTex() {   // keep the 256x256 unit road mask centred on the play
   if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rdirty = false; }
   glUniform1i(uRm, 0); glUniform3f(uRmo, rox, roz, RWS);
 }
+
 static void render(float dt) {
   PROF_SCOPE(0);
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
@@ -1532,7 +1668,10 @@ static void render(float dt) {
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
-  float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -px,-(py+1.7f),-pz,1}, A[16], B[16];
+  bool tpv = plyTpv() != 0;   // third person camera (page address ?tp=1): the camera sits behind the player and the model is drawn
+  float cxp = px, cyp = py + 1.7f, czp = pz;
+  if (tpv) { float dd = 3.2f; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + .35f; czp += cosf(yaw)*cosf(pitch)*dd; }
+  float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
   static float tt = 0; tt += dt; float lt = .25f + .75f*k;
   {
@@ -1544,7 +1683,7 @@ static void render(float dt) {
     }
     glDisable(GL_DEPTH_TEST); txOn = 3; flush(I0, sky, 1);
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
-    glUniform3f(uSd, sd[0], sd[1], sd[2]); glUniform3f(uEy, px, py + 1.7f, pz); glUniform1f(uTm, tt);
+    glUniform3f(uSd, sd[0], sd[1], sd[2]); glUniform3f(uEy, cxp, cyp, czp); glUniform1f(uTm, tt);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
     float night = fminf(fmaxf(.5f - sn*3.f, 0.f), 1.f);
     if (night > .02f) {
@@ -1583,6 +1722,8 @@ static void render(float dt) {
   } else shDirty = true;
   glUniform1f(uSs, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
+  if (tpv && ply.ready) { float ld[3] = {L0[0], fmaxf(L0[1], .3f), L0[2]}, l = sqrtf(ld[0]*ld[0] + ld[1]*ld[1] + ld[2]*ld[2]); for (int q = 0; q < 3; q++) ld[q] /= l;
+    glEnable(GL_DEPTH_TEST); plyDraw(A, px, py, pz, yaw + 3.14159265f, ld, .25f + .5f*lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {
@@ -1590,6 +1731,7 @@ static void render(float dt) {
     disc(st.bx, st.by, m, .2f, .2f, .2f); disc(st.bx+sx, st.by+sy, 28*u, .8f, .8f, .8f);
   }
   txOn = 3; flush(I, sky, 1);
+  if (invOpen) plyInventory();
   hudT -= dt;
   if (hudT <= 0) {
     hudT = .1f; char b[220];
