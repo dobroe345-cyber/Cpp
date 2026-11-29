@@ -130,7 +130,7 @@ body.inv #invb{z-index:8}
 #inv{position:fixed;inset:0;z-index:5;display:none;color:#fff;font:700 13px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;background:rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none}
 #inv.on{display:block}
 body.inv #bar,body.inv #stats{z-index:6}
-body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
+body.inv #anb,body.inv #anx,body.inv #am,body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
 .isl{position:relative;width:var(--s);height:var(--s);box-sizing:border-box;background:rgba(150,160,165,.42);border:0;border-radius:0}
 .isl .ii{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.5);text-transform:none;pointer-events:none}
 .isl em{position:absolute;right:5px;bottom:3px;font:700 12px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-transform:none}
@@ -153,6 +153,16 @@ body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv
 #mapb{right:calc(12px + env(safe-area-inset-right))}
 #wmb{right:calc(12px + var(--q) + 6px + env(safe-area-inset-right))}
 #mapb b,#wmb b{font-size:calc(var(--q)*.55)}
+#anb,#anx{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);right:calc(12px + (var(--q) + 6px)*2 + env(safe-area-inset-right));width:var(--q);height:var(--q);border-radius:0;border:0;gap:0;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#anb img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+#anx{display:none;background:rgba(214,64,52,.78);font-size:calc(var(--q)*.52);font-weight:700}
+body.emo #anb{display:none}body.emo #anx{display:flex}
+#am{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(5,10,12,.55)}
+#am.on{display:flex}
+#aring{position:relative;width:min(54vh,54vw);height:min(54vh,54vw);touch-action:none}
+#asv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ahole{position:absolute;inset:22%;border-radius:50%;background:rgba(22,26,28,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:3%;gap:6px}
+#ahole b{font-size:clamp(16px,4vh,30px)}#ahole span{font-size:clamp(11px,2.2vh,16px);opacity:.8}
 #invb{top:auto;right:auto;left:calc(50% + var(--s)*3 + 21px);bottom:calc(14px + env(safe-area-inset-bottom));width:var(--s);height:var(--s);border:0;border-radius:0;gap:0;font-size:10px;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #invb b{font-size:calc(var(--s)*.4)}
 body.inv #invb{background:rgba(150,160,165,.42)}
@@ -177,6 +187,8 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 <div id="x">+</div>
 <div id="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
+<button id="anb"><img src="icons/items/anim.png"></button><button id="anx">✕</button>
+<div id="am"><div id="aring"><svg id="asv" viewBox="0 0 200 200"></svg><div id="ahole"><b id="an"></b><span id="ad"></span></div></div></div>
 <button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ)</div></div>
 <button id="invb"><b>🎒</b>Инв</button>
@@ -269,6 +281,24 @@ bm.addEventListener('pointerdown',function(e){if(e.target===bm){e.preventDefault
 bMenu.addEventListener('pointerdown',function(e){e.preventDefault();bm.classList.add('on');hi(G[8]?G[8]-1:-1);});
 window.slotChanged=function(){bm.classList.remove('on');upd();};
 bUp.addEventListener('pointerdown',function(e){e.preventDefault();G[9]+=1;});bDn.addEventListener('pointerdown',function(e){e.preventDefault();G[9]-=1;});bRot.addEventListener('pointerdown',function(e){e.preventDefault();G[10]+=1;});})();
+(function(){var AN=[['Махать рукой','Поздороваться'],['Макарена','Танец'],['Весёлый танец','Танец'],['Сесть','Отдохнуть']],IC=['wave','macarena','silly','sit'],N=AN.length,am=document.getElementById('am'),ring=document.getElementById('aring'),sv=document.getElementById('asv'),nm=document.getElementById('an'),ds=document.getElementById('ad'),secs=[],icos=[];
+/* emote menu: the same ring as the building plan. A pick is sent to the game through G[14] (1..4 = play, -1 = stop); the game calls window.emoteState(v) when an emote starts or ends:
+   the animation button is replaced by the X button while one plays, and the camera moves behind the player */
+function pt(r,a){var t=(a-90)*Math.PI/180;return [100+r*Math.cos(t),100+r*Math.sin(t)];}
+AN.forEach(function(p,i){var a0=i*360/N+1.5,a1=(i+1)*360/N-1.5,o0=pt(100,a0),o1=pt(100,a1),i1=pt(60,a1),i0=pt(60,a0),path=document.createElementNS('http://www.w3.org/2000/svg','path');
+path.setAttribute('d','M'+o0+' A100 100 0 0 1 '+o1+' L'+i1+' A60 60 0 0 0 '+i0+' Z');path.setAttribute('class','sec');sv.appendChild(path);secs.push(path);
+var m=pt(80,(a0+a1)/2),im=document.createElement('img');im.src='icons/anim/'+IC[i]+'.png';im.className='ico';im.style.left=(m[0]/2)+'%';im.style.top=(m[1]/2)+'%';im.style.width=im.style.height='19%';im.style.margin='-9.5% 0 0 -9.5%';ring.appendChild(im);icos.push(im);});
+function hi(i){secs.forEach(function(s,k){s.setAttribute('class',k===i?'sec on':'sec');});icos.forEach(function(m,k){m.className=k===i?'ico on':'ico';});if(i>=0){nm.textContent=AN[i][0];ds.textContent=AN[i][1];}else{nm.textContent='Анимации';ds.textContent='Ведите пальцем и отпустите';}}
+function at(e){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2);if(d<.6)return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
+function closeM(){am.classList.remove('on');}
+ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
+ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
+ring.addEventListener('pointerup',function(e){e.preventDefault();var i=at(e);if(i>=0)window.G[14]=i+1;closeM();});
+ring.addEventListener('pointercancel',closeM);
+am.addEventListener('pointerdown',function(e){if(e.target===am){e.preventDefault();closeM();}});
+document.getElementById('anb').addEventListener('pointerdown',function(e){e.preventDefault();hi(-1);am.classList.add('on');});
+document.getElementById('anx').addEventListener('pointerdown',function(e){e.preventDefault();window.G[14]=-1;});
+window.emoteState=function(v){document.body.classList.toggle('emo',!!v);};})();
 (function(){var mp=document.getElementById('map'),mc=document.getElementById('mc'),cx=mc.getContext('2d'),mx=document.getElementById('mx');
 /* Full-screen map: the 2048 px picture built by the game (window.mapCanvas) is drawn through a view (sc = screen px per picture px,
    ox/oy = where its top-left corner is). One finger drags, two fingers zoom (pinch), mouse wheel / double tap zoom as well. */
