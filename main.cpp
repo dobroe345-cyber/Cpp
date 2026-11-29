@@ -62,7 +62,7 @@ static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
 
-EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12) window.G[i] = 0; return v; });
+EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14) window.G[i] = 0; return v; });
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
@@ -97,7 +97,9 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
-  "float ck(vec2 p){p+=vec2(n(p*4.7+vec2(3.,8.)),n(p*4.1+vec2(9.,2.)))*.42-.21;float a=abs(n(p*.62+vec2(11.,3.))-.5),b=abs(n(p*2.1+vec2(5.,17.))-.5),m1=smoothstep(.38,.62,n(p*.21+vec2(2.,9.))),m2=smoothstep(.5,.7,n(p*.37+vec2(31.,4.)));return max((1.-smoothstep(0.,.03,a))*m1,(1.-smoothstep(0.,.034,b))*m2*.85*(1.-smoothstep(14.,40.,d)));}"
+  "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
+  "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
+  "float hlf(vec2 p,float r){float a=n(p*.23+vec2(41.,7.))*.55+n(p*.71+vec2(3.,19.))*.3+n(p*2.3+vec2(8.,2.))*.15+(n(p*5.7+vec2(13.,3.))-.5)*.1;return a-(.64-.1*(1.-smoothstep(.5,.93,r)));}"   // > 0 where the asphalt is broken away (more towards the road edge)
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
@@ -114,8 +116,8 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),fine=n(p*3.)*.5+n(p*13.)*.5;"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
-  "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);al=mix(al,mountainRock,max(smoothstep(.1,.2,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)));"
-  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(30.,80.,d));vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.86+.28*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.05,.05,.055),cr*.95);vec3 gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2);gv=mix(gv,vec3(.3,.42,.14),smoothstep(.5,.75,n(p*6.+2.))*.5*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*max(ra,pa));}"
+  "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){vec3 ww=vec3(0.),wn=pow(abs(Nf),vec3(3.));wn/=wn.x+wn.y+wn.z;float wsum=0.;if(wn.y>.04&&rfd>.01){ww+=wn.y*wk(p*.42);wsum+=wn.y;}if(wn.x>.04&&rfd>.01){ww+=wn.x*wk(vec2(p.y,hh)*.42+vec2(7.,3.));wsum+=wn.x;}if(wn.z>.04&&rfd>.01){ww+=wn.z*wk(vec2(p.x,hh)*.42+vec2(2.,11.));wsum+=wn.z;}if(wsum>0.)ww/=wsum;else ww=vec3(1.,1.,.5);float tr1=wn.y*n(p*9.)+wn.x*n(vec2(p.y,hh)*9.+3.)+wn.z*n(vec2(p.x,hh)*9.+7.),tr2=wn.y*n(p*31.)+wn.x*n(vec2(p.y,hh)*31.+3.)+wn.z*n(vec2(p.x,hh)*31.+7.);float st1=n(vec2(hh*1.6+n(p*.15)*2.2,5.)),st2=n(vec2(hh*7.+n(p*.8)*1.5,9.));vec3 rb=mix(vec3(.27,.27,.26),vec3(.66,.6,.5),st1);rb=mix(rb,vec3(.46,.38,.31),smoothstep(.6,.85,st2)*.55);rb*=(.88+.22*ww.z)*(.72+.55*tr1)*(.84+.3*tr2);rb*=.72+.42*smoothstep(0.,.5,ww.y);rb=mix(rb,vec3(.2,.32,.1),smoothstep(.8,.95,Nf.y)*smoothstep(.5,.7,n(p*.7))*.4);rb=mix(rb,vec3(.05,.045,.045),(1.-smoothstep(0.,.022+.035*n(p*2.),ww.y))*.92*rfd);rb=mix(mountainRock*(.8+.4*st1),rb,rfd);al=mix(al,rb,rkm);vec3 Np=normalize(Nf+vec3(ww.z-.5,0.,h(vec2(ww.z*31.,7.))-.5)*.5*rfd);float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)));li=mix(li,lf,rkm*(.5+.5*rfd));}"
+  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*n(p*9.));dt=mix(dt,vec3(.16,.29,.075),smoothstep(.4,.62,n(p*2.6+9.))*.85);dt=mix(dt,vec3(.09,.07,.05),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,vec3(.22,.36,.1),smoothstep(.45,.7,n(p*5.+2.))*.6*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
   "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,e=.25,fd=1.-smoothstep(25.,90.,d),h0=wv(p),hx=wv(p+vec2(e,0.)),hz=wv(p+vec2(0.,e));vec3 N=normalize(vec3((h0-hx)*2.*fd,1.,(h0-hz)*2.*fd)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),fr=pow(1.-max(dot(N,V),0.),4.);"
   "vec3 base=mix(mix(vec3(.3,.78,.72),vec3(.08,.5,.72),clamp(dp/1.5,0.,1.)),vec3(.03,.22,.5),clamp((dp-1.5)/3.,0.,1.));vec3 Ls=L.y>0.?L:-L;float sp=pow(max(dot(reflect(-V,N),Ls),0.),140.);"
@@ -211,7 +213,11 @@ static float hgtB(float x, float z) {
     h += (hs - h)*rk*.75f*sst(5.f, 10.f, h);
   }
   float cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // sea cliffs
-  if (cl > 0.f) { float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7); h = fmaxf(h, h + (top - h)*cl*fminf(1.f, fmaxf(0.f, (dc - 14.f)/18.f))*(1.f - sst(45.f, 90.f, dc))); }
+  {   // crags: ridged lumps of 8..14 units on the mountains, rocky hills and sea cliffs - sharp ribs and notches instead of smooth slopes
+    float cg = rdg(pn(x*.085f + 3, z*.085f))*.6f + rdg(pn(x*.13f, z*.13f + 9))*.4f, cm = 2.2f*rk + 3.6f*m2*pass + 2.4f*cl*sst(10.f, 22.f, dc)*(1.f - sst(45.f, 90.f, dc));
+    h += (cg - .35f)*cm*sst(3.f, 9.f, h);
+  }
+  if (cl > 0.f) { float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f; h = fmaxf(h, h + (top - h)*cl*fminf(1.f, fmaxf(0.f, (dc - 14.f)/18.f))*(1.f - sst(45.f, 90.f, dc))); }
   h += ((pn(x*.075f + 1, z*.075f) - .5f)*1.1f + (pn(x*.095f, z*.095f + 5) - .5f)*(.45f + 1.2f*rk))*sst(2.5f, 6.f, h);   // surface roughness
   {   // no ponds: away from the shore the ground never dips down to the water, so the only water is the sea. The floor rises from the sea bed over the beach to dry land
     float fl = -1.f + 1.15f*sst(4.f, 12.f, dc) + 1.85f*sst(12.f, 50.f, dc);
@@ -1079,8 +1085,10 @@ struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vecto
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
   vector<PlyBone> b; vector<PlyClip> c; GLint uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uAmb = -1, uYaw = -1;
-  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0; float tc = 0, tp = 0, bl = 1;
+  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
+EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
+static int emote = 0; static float emK = 0.f;   // emote: 0 none, 1..4 = the clip being played (the page's menu); emK: 0..1 blend of the camera into the third person view
 static void qmul(const float* a, const float* b, float* o) {
   o[0] = a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1]; o[1] = a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0];
   o[2] = a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3]; o[3] = a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2];
@@ -1109,6 +1117,7 @@ static void plyLoad() {
     k.rot.resize((size_t)k.nF*ply.nB*4); memcpy(k.rot.data(), p + o, k.rot.size()*2); o += k.rot.size()*2;
     k.tr.resize((size_t)k.nT*k.nF*3); if (k.nT) memcpy(k.tr.data(), p + o, k.tr.size()*4); o += k.tr.size()*4;
     if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c;
+    else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c;
     ply.c.push_back(k);
   }
   const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;varying vec3 vn;"
@@ -1219,7 +1228,20 @@ static void update(float dt) {
       if (t[4] > 1.5f && t[4] < 2.5f) { for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0 && polys[q].x.size() > 12) {   // 2 = onto the first road, looking along it
           size_t k = polys[q].x.size()/2; float dx = polys[q].x[k + 1] - polys[q].x[k], dz = polys[q].z[k + 1] - polys[q].z[k]; t[0] = polys[q].x[k]; t[1] = polys[q].z[k]; t[2] = atan2f(-dx, -dz); t[3] = t[5]; break; }
         t[4] = 0.f; }
-      else if (t[4] > 2.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
+      else if (t[4] > 3.5f && t[4] < 4.5f) { bool hit = false;   // 4 = at the foot of the nearest high mountain wall, looking up at it
+        for (float r = 60.f; r < WE*.9f && !hit; r += 14.f) for (float a = 0.f; a < 6.28f && !hit; a += .09f) { float x = r*cosf(a), z = r*sinf(a), h = hgt(x, z); if (h < 42.f) continue;
+          float gx = hgt(x + 3.f, z) - hgt(x - 3.f, z), gz = hgt(x, z + 3.f) - hgt(x, z - 3.f), gl = hypotf(gx, gz); if (gl < 2.2f) continue;
+          float dd = t[6] > 1.f ? t[6] : 24.f, bx = x - gx/gl*dd, bz = z - gz/gl*dd; if (hgt(bx, bz) < (dd > 40.f ? 2.f : 20.f) || hgt(bx, bz) > h - 14.f) continue;
+          t[0] = bx; t[1] = bz; t[2] = atan2f(-gx, -gz); t[3] = t[5]; hit = true; }
+        if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
+      else if (t[4] > 4.5f && t[4] < 5.5f) { bool hit = false;   // 5 = on the beach in front of a sea cliff, looking at it
+        for (float r = 60.f; r < WE*.95f && !hit; r += 6.f) for (float a = 0.f; a < 6.28f && !hit; a += .05f) { float x = r*cosf(a), z = r*sinf(a), h = hgt(x, z); if (h < -.1f || h > 1.6f) continue;
+          float ix = x - cosf(a)*14.f, iz = z - sinf(a)*14.f; if (hgt(ix, iz) < 9.f || hgt(x + cosf(a)*14.f, z + sinf(a)*14.f) > .5f) continue;
+          t[0] = x; t[1] = z; t[2] = atan2f(cosf(a), sinf(a)); t[3] = t[5]; hit = true; }
+        if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
+      else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
         for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
           float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
         if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
@@ -1235,7 +1257,7 @@ static void update(float dt) {
   inBush = false; tod += dt/240; if (tod > 1) tod -= 1; cd -= dt; msgT -= dt;
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2);
-  if (hp <= 0) { hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; say("Ты умер. Ресурсы потеряны"); }
+  if (hp <= 0) { hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; if (emote) { emote = 0; emoteInfo(0); } nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; say("Ты умер. Ресурсы потеряны"); }
   invOpen = gk(13);
   float sx = invOpen ? 0.f : gf(3), sy = invOpen ? 0.f : gf(4), lkx = gf(5), lky = gf(6);
   if (!invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
@@ -1250,9 +1272,13 @@ static void update(float dt) {
   vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
     float mg = hypotf(sx, sy); bool air = py > gy + .15f;
-    int want = invOpen ? ply.idle : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
+    int rq = gk(14);   // the page's animation menu: 1..4 = play that emote, -1 = the X button
+    if (emote && (rq < 0 || invOpen || mg > .12f || jmp || air || gk(0))) { emote = 0; emoteInfo(0); }   // the emote holds until the player moves, jumps, strikes or presses X
+    else if (rq > 0 && rq <= 4 && ply.em[rq - 1] >= 0 && !invOpen && !air && mg <= .12f) { emote = rq; emoteInfo(rq); ply.tc = 0.f; }
+    int want = invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
     plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/.2f);
   } else plyLoad();
+  emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
     int a0 = b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
@@ -1470,11 +1496,21 @@ static float ns2(float x, float z) {   // = n() of the shader
   float a = hs2(ix, iz), b = hs2(ix + 1.f, iz), c = hs2(ix, iz + 1.f), d = hs2(ix + 1.f, iz + 1.f);
   return (a + (b - a)*fx) + ((c + (d - c)*fx) - (a + (b - a)*fx))*fz;
 }
-static float crackAt(float x, float z) {   // 0..1, 1 = in the middle of a crack
-  { float wx = ns2(x*4.7f + 3.f, z*4.7f + 8.f)*.42f - .21f, wz = ns2(x*4.1f + 9.f, z*4.1f + 2.f)*.42f - .21f; x += wx; z += wz; }   // the same ragged warp as in the shader
-  float a = fabsf(ns2(x*.62f + 11.f, z*.62f + 3.f) - .5f), b = fabsf(ns2(x*2.1f + 5.f, z*2.1f + 17.f) - .5f);
-  float m1 = sst(.38f, .62f, ns2(x*.21f + 2.f, z*.21f + 9.f)), m2 = sst(.5f, .7f, ns2(x*.37f + 31.f, z*.37f + 4.f));
-  return fmaxf((1.f - sst(0.f, .03f, a))*m1, (1.f - sst(0.f, .034f, b))*m2*.85f);
+static float wkE(float x, float z) {   // F2 - F1 of the shader's wk(): 0 on the borders between the Worley cells
+  float ix = floorf(x), iz = floorf(z), fx = x - ix, fz = z - iz, f1 = 9.f, f2 = 9.f;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { float cx = ix + i, cz = iz + j, rx = i + .12f + .76f*hs2(cx, cz) - fx, rz = j + .12f + .76f*hs2(cx + 17.3f, cz + 5.1f) - fz, dd = rx*rx + rz*rz;
+    if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
+  return sqrtf(f2) - sqrtf(f1);
+}
+static float crackAt(float x, float z) {   // 0..1, 1 = in the middle of a crack (same as ck() of the shader)
+  { float wx = ns2(x*5.3f + 3.f, z*5.3f + 8.f)*.2f - .1f, wz = ns2(x*4.7f + 9.f, z*4.7f + 2.f)*.2f - .1f; x += wx; z += wz; }
+  float e1 = wkE(x*.55f, z*.55f)/.55f, e2 = wkE(x*.15f + 7.f, z*.15f + 3.f)/.15f, m1 = sst(.3f, .52f, ns2(x*.17f + 2.f, z*.17f + 9.f)), m2 = sst(.22f, .45f, ns2(x*.09f + 31.f, z*.09f + 4.f));
+  float w1 = .014f + .03f*ns2(x*3.1f + 5.f, z*3.1f + 1.f), w2 = .02f + .035f*ns2(x*1.7f + 2.f, z*1.7f + 6.f);
+  return fmaxf((1.f - sst(0.f, w1*2.f, e1))*m1, (1.f - sst(0.f, w2*2.f, e2))*m2);
+}
+static float holeAt(float x, float z, float rc) {   // > 0 where the asphalt is broken away (same as hlf() of the shader): dirt and grass show through
+  float a = ns2(x*.23f + 41.f, z*.23f + 7.f)*.55f + ns2(x*.71f + 3.f, z*.71f + 19.f)*.3f + ns2(x*2.3f + 8.f, z*2.3f + 2.f)*.15f + (ns2(x*5.7f + 13.f, z*5.7f + 3.f) - .5f)*.1f;
+  return a - (.64f - .1f*(1.f - sst(.5f, .93f, rc)));
 }
 static inline void roadT(float x, float z, int& t0, int& t1, int& t2) {   // road / trail / platform coverage (0..255) of the mask around the player
   int i = (int)floorf((x - rox)/(RWS/RWN)), j = (int)floorf((z - roz)/(RWS/RWN)); if (i < 0 || j < 0 || i >= RWN || j >= RWN) { t0 = t1 = t2 = 0; return; }
@@ -1501,7 +1537,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
     float sl, h = meshH(x, z, &sl); if (h < 1.5f || sl > .48f || biomeAt(x, z) > .3f) continue;
     int t0, t1, t2; roadT(x, z, t0, t1, t2); float rc = t0/255.f;
     if (t1 > 40 || t2 > 6) continue;   // trails and platforms stay bare
-    if (rc > .5f) {   // asphalt: only a few tufts that grow out of the cracks
+    if (rc > .5f && holeAt(x, z, rc) < .02f) {   // intact asphalt: only a few tufts that grow out of the cracks (where it is broken away the lawn code below grows grass in the dirt)
       for (int s = 0; s < 4; s++) {
         float sx = gx + (s & 1)*.5f + .5f*(.15f + .7f*vn(gx*5 + s, gz*3 + 7)), sz = gz + (s >> 1)*.5f + .5f*(.15f + .7f*vn(gz*5 + s, gx*3 + 9)); int u0, u1, u2; roadT(sx, sz, u0, u1, u2);
         if (u0 < 150 || u1 > 40 || u2 > 6 || crackAt(sx, sz) < .6f || vn(gx*13 + s*3, gz*17 + 5) > (lod == 0 ? .7f : .45f)) continue;
@@ -1512,7 +1548,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
       }
       continue;
     }
-    if (rc > .02f) { float e = 1.f - rc*2.f; if (vn(gx*7 + 3, gz*11 + 1) > .9f*e*e) continue; }   // gravel shoulder: weeds, fewer towards the asphalt
+    if (rc > .02f && rc <= .5f) { float e = 1.f - rc*2.f; if (vn(gx*7 + 3, gz*11 + 1) > .9f*e*e) continue; }   // gravel shoulder: weeds, fewer towards the asphalt
     if (density < (lod == 0 ? .1f : .2f)) continue;
     // colour: big patches from lush green to dry straw, a little variation per clump; tall grass in some patches
     float kind = fminf(1.f, fmaxf(0.f, .55f*pn(x*.06f + 9.f, z*.06f - 4.f) + .45f*vn(gx + 5, gz + 1) + (rc > .02f ? .15f : 0.f)));
@@ -1763,9 +1799,11 @@ static void render(float dt) {
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
-  bool tpv = plyTpv() != 0;   // third person camera (page address ?tp=1): the camera sits behind the player and the model is drawn
-  float cxp = px, cyp = py + 1.7f, czp = pz;
-  if (tpv) { float dd = 3.2f; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + .35f; czp += cosf(yaw)*cosf(pitch)*dd; }
+  bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
+  float emE = emK*emK*(3.f - 2.f*emK); bool tpv = tpf || emE > .3f;
+  float cxp = px, cyp = py + 1.7f - (tpf ? 0.f : .75f*emE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  if (tpf || emE > 0.f) { float dd = tpf ? 3.2f : 3.6f*emE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
+    float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
   static float tt = 0; tt += dt; float lt = .25f + .75f*k;
@@ -1818,7 +1856,7 @@ static void render(float dt) {
   glUniform1f(uSs, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
   if (tpv && ply.ready) { float ld[3] = {L0[0], fmaxf(L0[1], .3f), L0[2]}, l = sqrtf(ld[0]*ld[0] + ld[1]*ld[1] + ld[2]*ld[2]); for (int q = 0; q < 3; q++) ld[q] /= l;
-    glEnable(GL_DEPTH_TEST); plyDraw(A, px, py, pz, yaw + 3.14159265f, ld, .25f + .5f*lt); }
+    glEnable(GL_DEPTH_TEST); plyDraw(A, px, py, pz, yaw + 3.14159265f*(tpf ? 1.f : 1.f - emE), ld, .25f + .5f*lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {

@@ -190,7 +190,7 @@ sys.path.insert(0,'/home/claude/fbx')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHAR = os.path.join(ROOT, 'models/assets_Creatures/humans/Human_Rust.fbx')
 ANIM = os.path.join(ROOT, 'Animations/Anim_human') + '/'
-CLIPS = [('idle','Idle.fbx'), ('walk','Standard Walk.fbx'), ('run','Running.fbx'), ('jump','Jumping.fbx'), ('crouch','Crouching Idle2.fbx'), ('crwalk','Crouched Walking.fbx')]
+CLIPS = [('idle','Idle.fbx'), ('walk','Standard Walk.fbx'), ('run','Running.fbx'), ('jump','Jumping.fbx'), ('crouch','Crouching Idle2.fbx'), ('crwalk','Crouched Walking.fbx'), ('wave','Waving.fbx'), ('macarena','Macarena Dance.fbx'), ('silly','Silly Dancing.fbx'), ('sit','Sitting Idle.fbx')]
 FPS = 24
 
 def mat2quat(m):
