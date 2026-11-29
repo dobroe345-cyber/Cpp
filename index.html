@@ -433,7 +433,7 @@ var d1=Math.abs(td-.12);d1=Math.min(d1,1-d1);var d2=Math.abs(td-.52);d2=Math.min
 vol('morning',Math.max(0,1-d1/.2)*.45);vol('evening',Math.max(0,1-d2/.3)*.45);};
 })();
 (function(){var hu=document.getElementById('hud');
-function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}
+function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
 window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();var m=a[10]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
 (function(){

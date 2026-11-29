@@ -9,7 +9,11 @@
 //   * pieces:    spatial hash grid (collision, aiming, snapping), cached matrices, sleeping doors, instanced drawing
 //   * streaming: everything near the player is generated / baked with a small per-frame time budget, far chunks are released
 //   * adaptation lattice and keep-clear map are sparse (memory grows with road length, not with the map area)
-//   * draw order: opaque -> terrain -> grass -> alpha-tested -> water (early z, no overdraw of the heavy terrain shader)
+//   * draw order: opaque -> terrain -> grass -> alpha-tested -> clouds (only on visible sky) -> water (early z, no overdraw of the heavy terrain shader)
+//   * shader variants: the one big shader is compiled once per material (tx is a constant there), and only the leaf / cloud variants
+//                contain `discard` -> tile GPUs (iPad / iPhone) keep hidden surface removal for everything opaque; uniforms are mirrored lazily
+//   * the shadow map is redrawn BEFORE the frame starts on the screen (no mid-frame render target switch, tile GPUs store / reload the screen otherwise)
+//   * instance matrices: one buffer upload per pass and kind (plants / pieces) instead of one per species and detail level
 //  Profiling: build with -DPROF, open the browser console: one "PROF {...}" line every 15 frames (CPU ms, draw calls, MB uploaded).
 //  Recommended build: see build.sh  (-O3 -flto -sGL_TRACK_ERRORS=0 -sMALLOC=emmalloc -sALLOW_MEMORY_GROWTH=1 ...)
 // =====================================================================================================
@@ -26,6 +30,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <unordered_map>
+#include <string>
 using namespace std;
 
 
@@ -55,7 +60,7 @@ struct Blk { float x, z, w, d; bool wall; float y; };       // building piece
 struct Fin { int id; float x, y, bx, by; };        // finger
 
 static vector<V> vb; static vector<Blk> blks;
-static GLint uM, uFog, uLit, uTx, uSd, uEy, uTm, uLm, uSm, uSs, uShLm; static GLuint prog, shProg, shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
+static GLuint shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
@@ -133,6 +138,37 @@ static GLuint sh(GLenum t, const char* s) {
   GLint ok = 0; glGetShaderiv(o, GL_COMPILE_STATUS, &ok);
   if (!ok) { char log[600]; glGetShaderInfoLog(o, 600, 0, log); shfail(log); }
   return o;
+}
+// ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
+// Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
+// variant always sees exactly the state the single program used to see.
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_SLM, U_SMM, U_SINST, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 16, 16, 1};   // 16 mat4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
+struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
+static Prog PV[V_N]; static int curV = -1; static float uVal[U_N][16]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
+static void uPut(const Prog& P, int id) { GLint l = P.loc[id]; if (l < 0) return; const float* v = uVal[id];
+  switch (UKIND[id]) { case 16: glUniformMatrix4fv(l, 1, 0, v); break; case 3: glUniform3fv(l, 1, v); break; case 1: glUniform1f(l, v[0]); break; default: glUniform1i(l, (int)v[0]); } }
+static void uSet(int id, const float* v, int n) {
+  if (!memcmp(uVal[id], v, n*4)) return;   // same value: every program already has it or will get it when bound
+  memcpy(uVal[id], v, n*4); for (int k = 0; k < V_N; k++) PV[k].dirty |= 1u << id;
+  if (curV >= 0) { uPut(PV[curV], id); PV[curV].dirty &= ~(1u << id); }
+}
+static void uMat(int id, const float* m) { uSet(id, m, 16); }
+static void uV3(int id, const float* v) { uSet(id, v, 3); }
+static void uV3(int id, float a, float b, float c) { float v[3] = {a, b, c}; uSet(id, v, 3); }
+static void uF(int id, float a) { uSet(id, &a, 1); }
+static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P.p); curV = k; unsigned d = P.dirty; P.dirty = 0; for (int id = 0; d; id++, d >>= 1) if (d & 1) uPut(P, id); }
+static int txV(float t) { int i = (int)(t + .5f); return i <= 0 ? V_T0 : i == 1 ? V_T1 : i == 2 ? V_T2 : i == 3 ? V_T3 : i <= 5 ? V_T4 : i == 6 ? V_T6 : i == 7 ? V_T7 : V_T8; }
+static void useTx() { useV(txV(txU)); }   // back to the world program after another program (shadow, player model) was used
+static string strRep(string s, const string& a, const string& b) { size_t i = s.find(a); if (i != string::npos) s.replace(i, a.size(), b); return s; }
+static void mkProg(int k, const string& vs, const string& fs, bool shadow) {
+  GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs.c_str())); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs.c_str()));
+  const char* an[6] = {"p", "c", "i0", "i1", "i2", "i3"}; for (int a = 0; a < 6; a++) glBindAttribLocation(p, a, an[a]); glLinkProgram(p);
+  Prog& P = PV[k]; P.p = p; P.dirty = ~0u; for (int id = 0; id < U_N; id++) P.loc[id] = (shadow == (id >= U_SLM)) ? glGetUniformLocation(p, UNAME[id]) : -1;
+  glUseProgram(p); curV = k; const char* tn[6] = {"t0", "t1", "t2", "t3", "t4", "t5"}; for (int t = 0; t < (shadow ? 4 : 6); t++) glUniform1i(glGetUniformLocation(p, tn[t]), 2 + t);
+  curV = -1;   // bound, but its uniforms are not uploaded yet: the next useV() binds it properly
 }
 static void tv(float x, float y, float z, float r, float g, float b) { vb.push_back({x, y, z, r, g, b}); }
 // @@WORLD_BEGIN  (pure CPU code, no GL: seed, terrain, platforms, roads, trails, road mask, minimap)
@@ -782,7 +818,7 @@ static void disc(float cx, float cy, float rad, float r, float g, float b, int n
 }
 static GLuint streamVbo;   // the dynamic vertex buffer (sky, HUD, ghost)
 static void flush(const float* m, const float* fog, float lit) {
-  glUniformMatrix4fv(uM, 1, 0, m); glUniform3fv(uFog, 1, fog); glUniform1f(uLit, lit); glUniform1f(uTx, txOn);
+  uMat(U_M, m); uV3(U_FOG, fog); uF(U_LIT, lit); txU = txOn; useTx();
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 24, (void*)12);
   glBufferData(GL_ARRAY_BUFFER, vb.size()*sizeof(V), vb.data(), GL_STREAM_DRAW);
   glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vb.size()); vb.clear();
@@ -808,7 +844,7 @@ static float WHT[8] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0}, FIT[8] = {1, 1
 static const int COST[8] = {40, 20, 20, 20, 12, 8, 25, 15};
 static const char* MN[8] = {"foundation", "wall", "doorway", "window_wall", "half_wall", "low_wall", "ceiling", "door"};
 static const float ID4[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-static GLuint mVbo[8], mIbo[8], mTex[6], dummyTex, rTex; static bool mTexOk[6]; static int mCnt[8]; static bool mReady = false; static GLint uMm = -1, uShMm = -1, uGt = -1, uRm = -1, uRmo = -1;
+static GLuint mVbo[8], mIbo[8], mTex[6], dummyTex, rTex; static bool mTexOk[6]; static int mCnt[8]; static bool mReady = false;
 static float boff = 0, brot = 0; static int bhinge = 1;
 struct Gh { bool on, ok; int type; float x, y, z, yaw; int hinge; char why[48]; };
 static Gh gh = {};
@@ -824,7 +860,7 @@ static void pcMat(float* M, const Pc& p) {
 }
 static void drawModel(int m, const float* M, bool sh) {
   if (!mCnt[m]) return;
-  glUniformMatrix4fv(sh ? uShMm : uMm, 1, 0, M);
+  uMat(sh ? U_SMM : U_MM, M);
   glBindBuffer(GL_ARRAY_BUFFER, mVbo[m]); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 24, (void*)12);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[m]); glDrawElements(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0);
 }
@@ -1169,7 +1205,7 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   if (!ply.ready || ply.cur < 0) return;
   static float bn[132*4]; plyBones(bn);
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
-  glUseProgram(ply.prog);
+  glUseProgram(ply.prog); curV = -1;
   glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); glUniform1f(ply.uAmb, amb);
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
@@ -1178,7 +1214,7 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   static const float col[3][3] = {{.86f, .62f, .5f}, {.1f, .09f, .12f}, {.4f, .41f, .44f}};   // skin, eyes, underwear (the textures of the model are not in the repository)
   for (int m = 0; m < 3; m++) { glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glUseProgram(prog); useStream();
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); useTx(); useStream();
 }
 static void plyInventory() {   // the player stands in the inventory screen: drawn into the rectangle the page reserved for him (window.PLR, fractions of the canvas)
   float r[4]; if (!ply.ready || !plyRect(r)) return;
@@ -1461,7 +1497,7 @@ static void drawGrass(const Frus& f) {
     if (inFrus(f, g->cx*(float)GCN, g->y0 - .1f, g->cz*(float)GCN, g->cx*(float)GCN + GCN, g->y1 + .1f, g->cz*(float)GCN + GCN)) bufDraw(g->vbo, g->n); }
 }
 // ---- building pieces: instanced drawing (one draw call per piece type instead of one per piece) ----
-static bool instOk = false; static GLuint instVbo = 0; static GLint uInst = -1, uShInst = -1; static vector<float> imat[8];
+static bool instOk = false; static GLuint instVbo[4] = {0, 0, 0, 0}; static vector<float> imat[8];   // instance buffers: pieces / pieces shadow / plants / plants shadow (a buffer is never refilled in the frame that drew from it)
 static void drawPcsInst(const Frus& f, bool shadow) {
   if (!mReady || pcs.empty()) return;
   for (int m = 0; m < 8; m++) imat[m].clear();
@@ -1469,17 +1505,24 @@ static void drawPcsInst(const Frus& f, bool shadow) {
     float dx = p.x - px, dz = p.z - pz; if (!shadow && dx*dx + dz*dz > 16900.f) continue;
     if (!inFrus(f, p.x - 3.4f, p.y - 1.f, p.z - 3.4f, p.x + 3.4f, p.y + 6.f, p.z + 3.4f)) continue;
     imat[p.type].insert(imat[p.type].end(), pcx[i].M, pcx[i].M + 16); }
-  GLint ui = shadow ? uShInst : uInst, um = shadow ? uShMm : uMm;
+  int ui = shadow ? U_SINST : U_INST, um = shadow ? U_SMM : U_MM; int off[8], tot = 0;
+  for (int m = 0; m < 8; m++) { off[m] = tot; tot += (int)imat[m].size()/16; }
+  GLuint ib = instVbo[shadow ? 1 : 0];
+  if (instOk && tot) {   // all piece matrices of this pass in one upload, the draws pick their slice with the attribute offset
+    static vector<float> all; all.clear(); for (int m = 0; m < 8; m++) all.insert(all.end(), imat[m].begin(), imat[m].end());
+    glBindBuffer(GL_ARRAY_BUFFER, ib); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)all.size()*4, all.data(), GL_STREAM_DRAW);
+    for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribDivisorANGLE(2 + k, 1); }
+    uF(ui, 1.f);
+  }
   for (int m = 0; m < 8; m++) { int n = (int)imat[m].size()/16; if (!n) continue;
     glBindBuffer(GL_ARRAY_BUFFER, mVbo[m]); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[m]);
     if (instOk) {
-      glBindBuffer(GL_ARRAY_BUFFER, instVbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)n*64, imat[m].data(), GL_STREAM_DRAW);
-      for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(k*16)); glVertexAttribDivisorANGLE(2 + k, 1); }
-      glUniform1f(ui, 1.f); glDrawElementsInstancedANGLE(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0, n); glUniform1f(ui, 0.f);
-      for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); }
-    } else for (int q = 0; q < n; q++) { glUniformMatrix4fv(um, 1, 0, &imat[m][q*16]); glDrawElements(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0); }
+      glBindBuffer(GL_ARRAY_BUFFER, ib); for (int k = 0; k < 4; k++) glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(off[m]*64 + k*16));
+      glDrawElementsInstancedANGLE(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0, n);
+    } else for (int q = 0; q < n; q++) { uMat(um, &imat[m][q*16]); glDrawElements(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0); }
   }
-  glUniformMatrix4fv(um, 1, 0, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  if (instOk && tot) { uF(ui, 0.f); for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); } }
+  uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 // ---- plants: the GLB models (3 detail levels each) are uploaded once, every plant node is one instance (scale / yaw / snow in its matrix) ----
 struct TrPart { GLuint vbo, ibo; int n; };   // n = number of indices (0: this part does not exist)
@@ -1534,23 +1577,31 @@ static void trDraw(const Frus& f, bool shadow) {   // all plants near the player
     }
   }
   if (!any) return;
-  GLint ui = shadow ? uShInst : uInst, um = shadow ? uShMm : uMm; int tris = 0, insts = 0;
+  int ui = shadow ? U_SINST : U_INST, um = shadow ? U_SMM : U_MM; int tris = 0, insts = 0, v0 = curV;
+  static int off[NSP][3]; GLuint ib = instVbo[shadow ? 3 : 2];
+  if (instOk) {   // every list of this pass in one upload (the trunks and the leaves of a list share it), the draws pick their slice with the attribute offset
+    static vector<float> all; all.clear();
+    for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) { off[s][l] = (int)all.size()/16; all.insert(all.end(), tinst[s][l].begin(), tinst[s][l].end()); }
+    glBindBuffer(GL_ARRAY_BUFFER, ib); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)all.size()*4, all.data(), GL_STREAM_DRAW);
+    for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribDivisorANGLE(2 + k, 1); }
+    uF(ui, 1.f);
+  }
   for (int part = 0; part < 2; part++) for (int s = 0; s < NSP; s++) {   // opaque trunks first, then the alpha-tested leaves
     const TrSp& t = TS[s]; if (!t.ok || (tinst[s][0].empty() && tinst[s][1].empty() && tinst[s][2].empty())) continue;
     bool bound = false;
     for (int l = 0; l < 3; l++) { int n = (int)tinst[s][l].size()/16; const TrPart& q = t.p[l][part]; if (!n || !q.n) continue;
       tris += n*q.n/3; if (part == 0) insts += n;
+      if (part == 1) useV(shadow ? V_SHLEAF : V_LEAF);   // only the leaf cards need the alpha test
       if (!bound) { for (int k = 0; k < 4; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, t.tex[k]); } glActiveTexture(GL_TEXTURE0); bound = true; }
       glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo);
       if (instOk) {
-        glBindBuffer(GL_ARRAY_BUFFER, instVbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)n*64, tinst[s][l].data(), GL_STREAM_DRAW);
-        for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(k*16)); glVertexAttribDivisorANGLE(2 + k, 1); }
-        glUniform1f(ui, 1.f); glDrawElementsInstancedANGLE(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0, n); glUniform1f(ui, 0.f);
-        for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); }
-      } else for (int m = 0; m < n; m++) { glUniformMatrix4fv(um, 1, 0, &tinst[s][l][m*16]); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
+        glBindBuffer(GL_ARRAY_BUFFER, ib); for (int k = 0; k < 4; k++) glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(off[s][l]*64 + k*16));
+        glDrawElementsInstancedANGLE(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0, n);
+      } else for (int m = 0; m < n; m++) { uMat(um, &tinst[s][l][m*16]); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
     }
   }
-  restoreModelTex(); glUniformMatrix4fv(um, 1, 0, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
+  if (instOk) { uF(ui, 0.f); for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); } }
+  useV(v0); restoreModelTex(); uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   static int fcnt = 0; if (!shadow && (++fcnt & 15) == 0) trStat(tris, insts);   // for the test page: what the plants cost this frame
 }
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
@@ -1621,10 +1672,10 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
   Frus lf; frustumFrom(lf, LM);
   glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, 2048, 2048);
   glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST);
-  glUseProgram(shProg); glUniformMatrix4fv(uShLm, 1, 0, LM); glUniformMatrix4fv(uShMm, 1, 0, ID4); glUniform1f(uShInst, 0.f);
+  useV(V_SH); uMat(U_SLM, LM); uMat(U_SMM, ID4); uF(U_SINST, 0.f);
   drawCells(lf, 0, true); trDraw(lf, true); drawPlats(lf, true); drawPcsInst(lf, true);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
-  glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); glUseProgram(prog);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
 static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
   float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
@@ -1632,19 +1683,32 @@ static void shadowUpdate(const float* L0) {   // the shadow map is cached: redra
   shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
   lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
 }
-static void setU(const float* A, const float* sky, float lit, float tx) { glUniformMatrix4fv(uM, 1, 0, A); glUniform3fv(uFog, 1, sky); glUniform1f(uLit, lit); glUniform1f(uTx, tx); txOn = tx; }
+static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); txOn = tx; txU = tx; useTx(); }
+static void drawClouds(const float* sky, float lt) {   // cloud layer: full-screen quad on the far plane, view ray per corner, clouds shaded per pixel
+  // Drawn after the opaque world with depth test LEQUAL: a pixel already covered by terrain / plants / rocks fails the test, so the expensive
+  // cloud shader only runs where the sky is visible. The result is the same as drawing it first (those pixels were overwritten by the world anyway).
+  float a = (float)W/H, I0[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+  float th_ = tanf(.55f), fx = -sinf(yaw)*cosf(pitch), fy = sinf(pitch), fz = -cosf(yaw)*cosf(pitch), rx = cosf(yaw), rz = -sinf(yaw), ux = sinf(yaw)*sinf(pitch), uy = cosf(pitch), uz = cosf(yaw)*sinf(pitch);
+  const float cxs[4] = {-1, 1, 1, -1}, cys[4] = {-1, -1, 1, 1};
+  auto V4 = [&](int i) { float sx = cxs[i]*th_*a, sy = cys[i]*th_; tv(cxs[i], cys[i], 1, fx + rx*sx + ux*sy, fy + uy*sy, fz + rz*sx + uz*sy); };
+  V4(0); V4(1); V4(2); V4(0); V4(2); V4(3);
+  glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE);
+  txOn = 7; glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); flush(I0, sky, lt); glDisable(GL_BLEND);
+  glDepthMask(GL_TRUE); glDepthFunc(GL_LESS);
+}
 static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   PROF_SCOPE(15);
-  glUniform1f(uInst, 0.f); glUniformMatrix4fv(uMm, 1, 0, ID4);
+  uF(U_INST, 0.f); uMat(U_MM, ID4);
   collectTerrain();
   setU(A, sky, lo, 0.f); drawCells(fr, 0, false); drawPlats(fr, false);            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
   if (mReady) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
   setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 3. terrain
   setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 4. grass (wind in the vertex shader)
   setU(A, sky, lo, 0.f); trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
-  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 6. water
+  drawClouds(sky, lt);                                                               // 6. clouds, only where the sky is still visible
+  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
-  if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); glUniform1f(uGt, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); glUniform1f(uGt, 0.f); glUniformMatrix4fv(uMm, 1, 0, ID4); }
+  if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
 }
 static void quadUV(float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz, float e) {
@@ -1655,12 +1719,15 @@ static bool rdirty = true;
 static void roadTex() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units) and bind it for the terrain shader
   float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
   glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex);
-  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rdirty = false; }
-  glUniform1i(uRm, 0); glUniform3f(uRmo, rox, roz, RWS);
+  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RWN, RWN, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rdirty = false; }   // the texture was allocated once at start: refill it, no reallocation
+  uF(U_RM, 0.f); uV3(U_RMO, rox, roz, RWS);
 }
 
 static void render(float dt) {
   PROF_SCOPE(0);
+  float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
+  bool shOn = shOk && L0[1] > .08f;
+  if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
@@ -1682,7 +1749,7 @@ static void render(float dt) {
     }
     glDisable(GL_DEPTH_TEST); txOn = 3; flush(I0, sky, 1);
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
-    glUniform3f(uSd, sd[0], sd[1], sd[2]); glUniform3f(uEy, cxp, cyp, czp); glUniform1f(uTm, tt);
+    uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
     float night = fminf(fmaxf(.5f - sn*3.f, 0.f), 1.f);
     if (night > .02f) {
@@ -1703,23 +1770,12 @@ static void render(float dt) {
     if (sn > -.06f) body(sd, 75.f, 0.f);
     if (md[1] > -.06f) body(md, 40.f, 1.f);
     txOn = 4; flush(A, sky, 1); glDisable(GL_BLEND);
-    {   // cloud layer: full-screen quad, view ray per corner, clouds shaded per pixel
-      float th_ = tanf(.55f), fx = -sinf(yaw)*cosf(pitch), fy = sinf(pitch), fz = -cosf(yaw)*cosf(pitch), rx = cosf(yaw), rz = -sinf(yaw), ux = sinf(yaw)*sinf(pitch), uy = cosf(pitch), uz = cosf(yaw)*sinf(pitch);
-      const float cxs[4] = {-1, 1, 1, -1}, cys[4] = {-1, -1, 1, 1};
-      auto V4 = [&](int i) { float sx = cxs[i]*th_*a, sy = cys[i]*th_; tv(cxs[i], cys[i], 0, fx + rx*sx + ux*sy, fy + uy*sy, fz + rz*sx + uz*sy); };
-      V4(0); V4(1); V4(2); V4(0); V4(2); V4(3);
-      txOn = 7; glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); flush(I0, sky, lt); glDisable(GL_BLEND); txOn = 3;
-    }
+    // the cloud layer is drawn by drawWorld(), right after the opaque world: only the pixels where the sky is still visible pay for it
     glEnable(GL_DEPTH_TEST); txOn = 1;
   }
-  float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
-  bool shOn = shOk && L0[1] > .08f;
   frustumFrom(fr, A);
-  if (shOn) {
-    shadowUpdate(L0);
-    glUniformMatrix4fv(uLm, 1, 0, shLM); glUniform1i(uSm, 1); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0);
-  } else shDirty = true;
-  glUniform1f(uSs, shOn ? 1.f : 0.f);
+  if (shOn) { uMat(U_LM, shLM); uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
+  uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
   if (tpv && ply.ready) { float ld[3] = {L0[0], fmaxf(L0[1], .3f), L0[2]}, l = sqrtf(ld[0]*ld[0] + ld[1]*ld[1] + ld[2]*ld[2]); for (int q = 0; q < 3; q++) ld[q] /= l;
     glEnable(GL_DEPTH_TEST); plyDraw(A, px, py, pz, yaw + 3.14159265f, ld, .25f + .5f*lt); }
@@ -1774,22 +1830,29 @@ int main() {
 #ifdef NO_INST
   instOk = false;
 #endif
-  GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, VS)); glAttachShader(p, sh(GL_FRAGMENT_SHADER, FS));
-  glBindAttribLocation(p, 0, "p"); glBindAttribLocation(p, 1, "c"); glBindAttribLocation(p, 2, "i0"); glBindAttribLocation(p, 3, "i1"); glBindAttribLocation(p, 4, "i2"); glBindAttribLocation(p, 5, "i3"); glLinkProgram(p); glUseProgram(p); prog = p;
-  uInst = glGetUniformLocation(p, "inst"); uM = glGetUniformLocation(p, "m"); uFog = glGetUniformLocation(p, "fog"); uLit = glGetUniformLocation(p, "lit"); uTx = glGetUniformLocation(p, "tx"); uSd = glGetUniformLocation(p, "sd"); uEy = glGetUniformLocation(p, "ey"); uTm = glGetUniformLocation(p, "tm"); uLm = glGetUniformLocation(p, "lm"); uSm = glGetUniformLocation(p, "sm"); uSs = glGetUniformLocation(p, "ss"); uMm = glGetUniformLocation(p, "mm"); uGt = glGetUniformLocation(p, "gt"); uRm = glGetUniformLocation(p, "rm"); uRmo = glGetUniformLocation(p, "rmo"); glUniform1i(uRm, 0); glUniformMatrix4fv(uMm, 1, 0, ID4); { const char* tn[6] = {"t0", "t1", "t2", "t3", "t4", "t5"}; for (int k = 0; k < 6; k++) glUniform1i(glGetUniformLocation(p, tn[k]), 2 + k); }
+  {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
+    const string vs0 = VS, fs0 = FS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+    const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
+    for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
+      string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
+      if (k != V_LEAF) fs = strRep(fs, LEAFCUT, ""); if (k != V_T7) fs = strRep(fs, CLOUDCUT, "");
+      mkProg(k, vs, fs, false); }
+  }
+  uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }   // road / trail / platform mask
-  GLuint bf; glGenBuffers(1, &bf); glBindBuffer(GL_ARRAY_BUFFER, bf); streamVbo = bf; tcIndices(); glGenBuffers(1, &instVbo); glBindBuffer(GL_ARRAY_BUFFER, bf);
+  GLuint bf; glGenBuffers(1, &bf); glBindBuffer(GL_ARRAY_BUFFER, bf); streamVbo = bf; tcIndices(); glGenBuffers(4, instVbo); glBindBuffer(GL_ARRAY_BUFFER, bf);
   glEnableVertexAttribArray(0); glEnableVertexAttribArray(1);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 24, (void*)12);
   {
     const char* svs = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 lm;uniform mat4 mm;uniform float inst;varying float z;varying vec3 vc;void main(){mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vec4 w=M*vec4(p,1.);w.w=1.;gl_Position=lm*w;z=gl_Position.z*.5+.5;vc=c;}";
     const char* sfs = "precision highp float;varying float z;varying vec3 vc;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;"
       "void main(){if(vc.b>29.5){float id=vc.b-29.5;vec2 tc=vc.rg;float a=id<1.?texture2D(t0,tc).a:(id<2.?texture2D(t1,tc).a:(id<3.?texture2D(t2,tc).a:texture2D(t3,tc).a));if(a<.5)discard;}vec4 e=fract(z*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}";
-    shProg = glCreateProgram(); glAttachShader(shProg, sh(GL_VERTEX_SHADER, svs)); glAttachShader(shProg, sh(GL_FRAGMENT_SHADER, sfs));
-    glBindAttribLocation(shProg, 0, "p"); glBindAttribLocation(shProg, 1, "c"); glBindAttribLocation(shProg, 2, "i0"); glBindAttribLocation(shProg, 3, "i1"); glBindAttribLocation(shProg, 4, "i2"); glBindAttribLocation(shProg, 5, "i3"); glLinkProgram(shProg); uShInst = glGetUniformLocation(shProg, "inst"); uShLm = glGetUniformLocation(shProg, "lm"); uShMm = glGetUniformLocation(shProg, "mm"); glUseProgram(shProg); glUniformMatrix4fv(uShMm, 1, 0, ID4); { const char* tn[4] = {"t0", "t1", "t2", "t3"}; for (int k = 0; k < 4; k++) glUniform1i(glGetUniformLocation(shProg, tn[k]), 2 + k); } glUseProgram(p);
+    const string SHCUT = "if(vc.b>29.5){float id=vc.b-29.5;vec2 tc=vc.rg;float a=id<1.?texture2D(t0,tc).a:(id<2.?texture2D(t1,tc).a:(id<3.?texture2D(t2,tc).a:texture2D(t3,tc).a));if(a<.5)discard;}";
+    mkProg(V_SH, svs, strRep(sfs, SHCUT, ""), true); mkProg(V_SHLEAF, svs, sfs, true);   // casters without / with the alpha test (only leaf cards have vc.b > 29.5)
+    uMat(U_SMM, ID4); useV(V_T1);
     glGenTextures(1, &shTex); glBindTexture(GL_TEXTURE_2D, shTex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 2048, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -1798,6 +1861,13 @@ int main() {
     glGenFramebuffers(1, &shFbo); glBindFramebuffer(GL_FRAMEBUFFER, shFbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, shTex, 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
     shOk = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE; glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  }
+  {   // warm every program once with the state it is drawn with (drivers finish compiling on the first draw: that hitch now happens while loading)
+    V d[3] = {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}; glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBufferData(GL_ARRAY_BUFFER, sizeof d, d, GL_STREAM_DRAW); attribs();
+    for (int k = 0; k < V_N; k++) { bool sh_ = k >= V_SH; if (sh_ && !shOk) continue; if (sh_) glBindFramebuffer(GL_FRAMEBUFFER, shFbo);
+      bool bl = k == V_T2 || k == V_T4 || k == V_T6 || k == V_T7; if (bl) { glEnable(GL_BLEND); glBlendFunc((k == V_T4 || k == V_T6) ? GL_ONE : GL_SRC_ALPHA, (k == V_T4 || k == V_T6) ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA); }
+      useV(k); glDrawArrays(GL_TRIANGLES, 0, 3); if (bl) glDisable(GL_BLEND); if (sh_) glBindFramebuffer(GL_FRAMEBUFFER, 0); }
+    useV(V_T1);
   }
   py = meshH(0, 0);
   emscripten_set_main_loop(loop, 0, 1);
