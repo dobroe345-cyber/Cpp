@@ -115,6 +115,16 @@ body.inv #jb{display:none!important}
 #wp .acts #wgo{flex:2;background:#3b8f4a;border-color:rgba(255,255,255,.55);font-size:16px}
 #wgen{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1218;color:#fff;font:700 18px -apple-system,system-ui,sans-serif}
 #wgen.on{display:flex}
+#gm{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(4,10,16,.72)}
+#gm.on{display:flex}
+#gp{width:min(420px,92vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:16px 18px 14px;color:#fff;font:600 15px/1.35 -apple-system,system-ui,sans-serif;background:rgba(22,28,32,.97);border:1px solid rgba(255,255,255,.22);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55);-webkit-user-select:none;user-select:none}
+#gp h2{margin:0 0 2px;font:800 20px/1.2 -apple-system,system-ui,sans-serif}
+#gp p{margin:0 0 10px;font-weight:500;font-size:13px;opacity:.7}
+#gp button{position:static;display:block;width:100%;height:auto;min-height:44px;margin:0 0 6px;padding:7px 12px;text-align:left;color:#fff;font:700 15px/1.25 -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);border-radius:9px;box-shadow:none}
+#gp button small{display:block;font-weight:500;font-size:12px;opacity:.75}
+#gp button.on{background:rgba(240,180,50,.92);border-color:#fff;color:#2a1c00}
+#gp #gcl{margin-top:10px;text-align:center}
+@media(max-height:480px){#gp{padding:10px 14px}#gp button{min-height:36px;padding:4px 10px}#gp p{display:none}}
 #wgen i{width:34px;height:34px;border:4px solid rgba(255,255,255,.2);border-top-color:#f0b432;border-radius:50%;animation:wsp .8s linear infinite}
 @keyframes wsp{to{transform:rotate(360deg)}}
 #wp .acts{position:sticky;bottom:-14px;margin:10px -18px -14px;padding:10px 18px 14px;background:rgba(22,28,32,.97)}
@@ -131,7 +141,7 @@ body.inv #invb{z-index:8}
 #inv{position:fixed;inset:0;z-index:5;display:none;color:#fff;font:700 13px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;background:rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none}
 #inv.on{display:block}
 body.inv #bar,body.inv #stats{z-index:6}
-body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
+body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #gfxb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
 .isl{position:relative;width:var(--s);height:var(--s);box-sizing:border-box;background:rgba(150,160,165,.42);border:0;border-radius:0}
 .isl .ii{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.5);text-transform:none;pointer-events:none}
 .isl em{position:absolute;right:5px;bottom:3px;font:700 12px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-transform:none}
@@ -150,10 +160,11 @@ body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv
 #iqc img{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
 /* hp / thirst / hunger in the top-right corner; the map and world buttons are small squares under them; the inventory button is a slot at the right of the hotbar */
 #stats{top:calc(6px + env(safe-area-inset-top));bottom:auto;right:calc(12px + env(safe-area-inset-right))}
-#mapb,#wmb{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);width:var(--q);height:var(--q);border-radius:0;border:0;gap:0;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#mapb,#wmb,#gfxb{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);width:var(--q);height:var(--q);border-radius:0;border:0;gap:0;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #mapb{right:calc(12px + env(safe-area-inset-right))}
 #wmb{right:calc(12px + var(--q) + 6px + env(safe-area-inset-right))}
-#mapb b,#wmb b{font-size:calc(var(--q)*.55)}
+#gfxb{right:calc(12px + var(--q)*2 + 12px + env(safe-area-inset-right))}
+#mapb b,#wmb b,#gfxb b{font-size:calc(var(--q)*.55)}
 #invb{top:auto;right:auto;left:calc(50% + var(--s)*3 + 21px);bottom:calc(14px + env(safe-area-inset-bottom));width:var(--s);height:var(--s);border:0;border-radius:0;gap:0;font-size:10px;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #invb b{font-size:calc(var(--s)*.4)}
 body.inv #invb{background:rgba(150,160,165,.42)}
@@ -173,12 +184,28 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 </style>
 </head>
 <body>
-<canvas id="canvas"></canvas><script>if(/[?&]blur=0/.test(location.search))document.documentElement.classList.add('nb');</script>
+<canvas id="canvas"></canvas><script>
+/* Graphics quality (⚙️ menu). Every level below "Максимальное" trades a little picture for speed; "Максимальное" is the picture the game always had.
+   GQ = [render pixel ratio cap, lighter shadows, lighter clouds, automatic sharpness]; blur = blur behind the on-screen buttons.
+   GDEF = the level a first launch gets. ?gq=<0..6> in the address picks a level for that visit only (for testing). */
+var GQL=[
+ {n:'Минимум',d:'Самая низкая чёткость, простые тени и облака, без размытия под кнопками',q:[.75,1,1,0],b:0},
+ {n:'Низкое',d:'Сниженная чёткость, простые тени и облака, без размытия под кнопками',q:[1,1,1,0],b:0},
+ {n:'Среднее',d:'Чуть сниженная чёткость, простые тени и облака',q:[1.25,1,1,0],b:1},
+ {n:'Высокое',d:'Полная чёткость, простые тени',q:[1.5,1,0,0],b:1},
+ {n:'Максимальное',d:'Как было всегда',q:[1.5,0,0,0],b:1},
+ {n:'Ультра',d:'Ещё чётче, в полном разрешении экрана (тяжелее, чем раньше)',q:[2,0,0,0],b:1},
+ {n:'Авто',d:'Максимальная картинка; чёткость сама снижается, когда кадров меньше 55',q:[1.5,0,0,1],b:1}],
+ GDEF=4,GKEY='minirust.gfx.v1';
+function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=(window.GQV|0)+1;window.GQI=i;document.documentElement.classList.toggle('nb',!L.b);
+ if(keep){try{localStorage.setItem(GKEY,String(i));}catch(e){}}}
+(function(){var m=location.search.match(/[?&]gq=(\d)/),i=GDEF;if(m&&+m[1]<GQL.length)i=+m[1];else{try{var v=localStorage.getItem(GKEY);if(v!==null&&+v>=0&&+v<GQL.length)i=+v;}catch(e){}}gqSet(i,false);})();
+</script>
 <div id="hud">Загрузка…</div>
 <div id="x">+</div>
 <div id="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
-<button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button>
+<button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button><button id="gfxb"><b>⚙️</b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ)</div></div>
 <button id="invb"><b>🎒</b>Инв</button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
@@ -208,6 +235,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 <div class="acts"><button id="wgo">Создать мир</button><button id="wcl">Закрыть</button></div>
 </div></div>
 <div id="wgen"><i></i><span>Генерация мира…</span></div>
+<div id="gm"><div id="gp"><h2>⚙️ Графика</h2><p>Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается.</p><div id="gl"></div><button id="gcl">Закрыть</button></div></div>
 <script>
 window.G=new Float64Array(16);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a"};
@@ -489,6 +517,12 @@ $('wgen').classList.add('on');requestAnimationFrame(function(){requestAnimationF
 window.worldReady=function(s,np,rk,tk){$('wgen').classList.remove('on');cfg.seed=s;
 $('winfo').textContent='Сид '+s+' · платформ '+np+' · дорог '+(rk/1000).toFixed(1)+' км · троп '+(tk/1000).toFixed(1)+' км';};
 })();
+(function(){var gm=document.getElementById('gm'),gl=document.getElementById('gl');
+GQL.forEach(function(L,i){var b=document.createElement('button');b.innerHTML=L.n+(i===GDEF?' · по умолчанию':'')+'<small>'+L.d+'</small>';b.addEventListener('click',function(){gqSet(i,true);ui();});gl.appendChild(b);});
+function ui(){Array.prototype.forEach.call(gl.children,function(b,i){b.classList.toggle('on',i===window.GQI);});}
+document.getElementById('gfxb').addEventListener('pointerdown',function(e){e.preventDefault();ui();gm.classList.add('on');});
+document.getElementById('gcl').addEventListener('click',function(){gm.classList.remove('on');});
+gm.addEventListener('pointerdown',function(e){if(e.target===gm)gm.classList.remove('on');});})();
 function hudEl(){return document.getElementById('hud');}   // not a global `hud` variable: game.js defines a function with that name
 function fail(m){var g=document.getElementById('wgen');if(g)g.classList.remove('on');var h=hudEl();h.style.color='#ffb4a8';h.style.whiteSpace='pre-wrap';h.textContent=m;}
 window.onerror=function(m){fail('Ошибка: '+m);};

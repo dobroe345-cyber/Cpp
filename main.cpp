@@ -61,11 +61,10 @@ struct Fin { int id; float x, y, bx, by; };        // finger
 
 static vector<V> vb; static vector<Blk> blks;
 static GLuint shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
-// Optional quality settings from the page address (none of them is active unless the address asks for it):
-//   ?res=1 / ?res=0.75 ... caps the render pixel ratio (default 1.5), ?res=auto lowers it only while the frame rate is under 55 and raises it back,
-//   ?sh=lo 5 shadow samples instead of 9, ?cl=lo 3 cloud noise octaves instead of 5, ?blur=0 (page only) no blur behind the buttons.
-EM_JS(float, qRes, (), { var q = location.search.match(/[?&]res=(auto|[0-9.]+)/); if (!q) return 0; return q[1] == "auto" ? -1 : (parseFloat(q[1]) || 0); });
-EM_JS(int, qLo, (const char* k), { return new RegExp("[?&]" + UTF8ToString(k) + "=lo").test(location.search) ? 1 : 0; });
+// Graphics quality, chosen in the game's settings (⚙️ button, page: window.GQ / window.GQV). The page sends
+//   [render pixel ratio cap, lighter shadows 0/1, lighter clouds 0/1, automatic sharpness 0/1]; "Максимальное" = [1.5, 0, 0, 0] = the picture as it always was.
+EM_JS(int, gqVer, (), { return window.GQV | 0; });
+EM_JS(float, gqGet, (int i), { var q = window.GQ; return q && q.length > i ? +q[i] : (i == 0 ? 1.5 : 0); });
 EM_JS(int, meterOn, (), { return /[?&]fps=1/.test(location.search) ? 1 : 0; });
 EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; w.CPUN = (w.CPUN || 0) + 1; });
 
@@ -1820,53 +1819,66 @@ static void newWorld() {   // (re)generate everything from the menu settings
 #endif
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
-static float resOpt = 0, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4; static int aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
-static void autoRes(double now, float kMax) {   // ?res=auto: once a second, if fewer than 55 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
+static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
+static void autoReset() { autoS = 1; aPrevS = 0; aWait = 4; aBack = 30; aN = 0; aGood = 0; aT0 = 0; aRaise = -1e9; aHold = emscripten_get_now() + 3000; }
+static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 55 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
   aN++; if (aT0 == 0) { aT0 = now; aN = 0; return; }
   if (now - aT0 < 1000) return;
   float fps = aN*1000.f/(float)(now - aT0); aT0 = now; aN = 0;
   if (now < aHold) return;
   float sMin = fminf(1.f, .75f/kMax);
-  if (aPrevS > 0) { if (fps < aPrevFps + 2.f) { autoS = aPrevS; aHold = now + 30000; } aPrevS = 0; return; }   // fewer pixels did not help (Low Power Mode cap, CPU bound): undo, retry later
-  if (fps < 55.f) { if (now - aRaise < 3500) aWait = fminf(aWait*2, 64.f);
+  if (aPrevS > 0) {   // judge the last step down
+    if (fps < aPrevFps + 2.f) { autoS = aPrevS; aHold = now + aBack*1000.0; aBack = fminf(aBack*2, 600.f); }   // fewer pixels did not help (Low Power Mode cap, processor bound): undo; each retry waits twice as long (30 s .. 10 min)
+    else aBack = 30;
+    aPrevS = 0; return; }
+  if (fps < 55.f) { if (now - aRaise < 3500) aWait = fminf(aWait*2, 600.f);   // a step up that cost frames: wait twice as long before the next one (up to 10 min)
     float ns = fmaxf(floorf(autoS*sqrtf(fps/58.f)*20.f)/20.f, sMin); if (ns >= autoS) ns = fmaxf(autoS - .05f, sMin);
     if (ns < autoS) { aPrevS = autoS; aPrevFps = fps; autoS = ns; } aGood = 0; }
-  else if (fps > 58.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .1f); aGood = 0; aRaise = now; } }
+  else if (fps > 58.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
   else aGood = 0;
+}
+static void buildWorldProgs();
+static void gqPoll() {   // the settings menu changed the quality level: take the new values, rebuild the world shaders if their variant changed
+  int v = gqVer(); if (v == gqV) return; gqV = v;
+  int sh_ = gqGet(1) > .5f, cl = gqGet(2) > .5f, au = gqGet(3) > .5f; kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f;
+  if (au && !gqAuto) autoReset(); gqAuto = au;
+  if (sh_ != gqSh || cl != gqCl) { gqSh = sh_; gqCl = cl; buildWorldProgs(); }
 }
 static void loop() {
   double now = emscripten_get_now(); float dt = fminf((float)((now-last)/1000), .05f); last = now;
   double cw, ch; emscripten_get_element_css_size("#canvas", &cw, &ch);
-  K = fminf((float)emscripten_get_device_pixel_ratio(), 1.5f);
-  if (resOpt > 0) K = fminf(K, resOpt); else if (resOpt < 0) { autoRes(now, K); K *= autoS; }
+  gqPoll();
+  K = fminf((float)emscripten_get_device_pixel_ratio(), kCap);
+  if (gqAuto) { autoRes(now, K); K *= autoS; }
   int nw = (int)(cw*K), nh = (int)(ch*K);
   if (nw != W || nh != H) { W = nw; H = nh; emscripten_set_canvas_element_size("#canvas", W, H); }
   if (W < 2 || H < 2) return;
-  if (!wInit || gk(12)) { newWorld(); wInit = true; aHold = emscripten_get_now() + 4000; }
+  if (!wInit || gk(12)) { newWorld(); wInit = true; aHold = fmax(aHold, emscripten_get_now() + 4000); }
   streamWorld(false); update(dt); render(dt);
   if (meter) cpuOut(emscripten_get_now() - now);
 #ifdef PROF
   profFrame();
 #endif
 }
+static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
+  string fs0 = FS;   // lighter shadows: 4+1 samples instead of 9; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
+  if (gqSh) { fs0 = strRep(fs0, "i<8;i++){float a=float(i)*.785;", "i<4;i++){float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "return mix(1.,s/9.,", "return mix(1.,s/5.,"); }
+  if (gqCl) fs0 = strRep(fs0, "for(int i=0;i<5;i++){s+=a*n(p);", "for(int i=0;i<3;i++){s+=a*n(p);");
+  const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+  const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
+  for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
+    string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
+    if (k != V_LEAF) fs = strRep(fs, LEAFCUT, ""); if (k != V_T7) fs = strRep(fs, CLOUDCUT, "");
+    GLuint old = PV[k].p; mkProg(k, vs, fs, false); if (old) glDeleteProgram(old); }
+}
 int main() {
   EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
-  resOpt = qRes(); meter = meterOn();
+  meter = meterOn(); gqV = gqVer(); kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f; gqSh = gqGet(1) > .5f; gqCl = gqGet(2) > .5f; gqAuto = gqGet(3) > .5f; if (gqAuto) autoReset();
   auto gctx = emscripten_webgl_create_context("#canvas", &a); emscripten_webgl_make_context_current(gctx); emscripten_webgl_enable_extension(gctx, "OES_standard_derivatives"); instOk = emscripten_webgl_enable_extension(gctx, "ANGLE_instanced_arrays");
 #ifdef NO_INST
   instOk = false;
 #endif
-  {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
-    string fs0 = FS;
-    if (qLo("sh")) { fs0 = strRep(fs0, "i<8;i++){float a=float(i)*.785;", "i<4;i++){float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "return mix(1.,s/9.,", "return mix(1.,s/5.,"); }
-    if (qLo("cl")) fs0 = strRep(fs0, "for(int i=0;i<5;i++){s+=a*n(p);", "for(int i=0;i<3;i++){s+=a*n(p);");
-    const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
-    const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
-    for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
-      string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
-      if (k != V_LEAF) fs = strRep(fs, LEAFCUT, ""); if (k != V_T7) fs = strRep(fs, CLOUDCUT, "");
-      mkProg(k, vs, fs, false); }
-  }
+  buildWorldProgs();
   uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
