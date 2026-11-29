@@ -153,7 +153,7 @@ body.inv #jb{display:none!important}
 #gm .gap.p{background:#5c7a2f;color:#fff}
 #gm .gc,#gm .gdd,#gm .gx{flex-direction:row}#gm .gc{justify-content:flex-start}#gm button b{font-size:inherit;font-weight:700}
 .gh svg.f{fill:#cf432b;stroke:none}
-#gm.on~#fpsm{display:none!important}
+#gm.on~#fpsm,#map.on~#fpsm,#inv.on~#fpsm{display:none!important}
 #gm button.gv{position:static;flex:0 0 46%;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:6px 6px 6px 0;padding:0;height:auto;min-height:36px;border:0;border-radius:0;box-shadow:none;background:#5c7a2f;color:#fff;font:inherit;font-weight:700;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}#gm button.gv.of{background:rgba(0,0,0,.3);color:rgba(205,200,194,.75)}
 .ge{padding:22px 16px;font-weight:500;font-size:clamp(12px,1.4vw,15px);letter-spacing:0;text-transform:none;color:rgba(214,209,203,.6);background:rgba(255,255,255,.045)}
 @media(max-width:620px){#gsl{flex-basis:54px}#gsq{display:none}#gm .gc{padding:0;justify-content:center}#gm .gc span{display:none}.gv,#gm .gdd,#gdl{flex-basis:52%;width:52%}}
@@ -574,7 +574,7 @@ function draw(){var h='';
   h+='</div></div>';rows(sel).forEach(function(r){h+='<div class="gr"><span>'+r[0]+'</span><div class="gv'+(r[1]==='Выкл'?' of':'')+'">'+r[1]+'</div></div>';});
   h+='</div><div class="gn">'+esc(L.d)+'. Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается на этом устройстве.</div>';
   h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
- }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду в левом верхнем углу экрана. Выбор запоминается на этом устройстве.</div>';
+ }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);
@@ -662,7 +662,7 @@ fetch('models/player.bin?v='+BV).then(function(r){return r.ok?r.arrayBuffer():nu
 <script>/* FPS counter: only the number of frames per second, top left (clear of the health bars, the joystick and the buttons); switched on in Settings -> Игра (remembered on the device) or with ?fps=1 in the address */
 (function(){var K='mr_fps',d=document.createElement('div'),on=false,last=0,n=0,t0=0,raf=0;
 try{on=localStorage.getItem(K)==='1';}catch(e){}if(/[?&]fps=1/.test(location.search))on=true;
-d.id='fpsm';d.style.cssText='position:fixed;z-index:9;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));padding:3px 8px;background:rgba(0,0,0,.35);color:#fff;font:600 15px/1.2 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;border-radius:6px;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;display:none';d.textContent='– FPS';document.body.appendChild(d);
+d.id='fpsm';d.style.cssText='position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));padding:3px 8px;background:rgba(0,0,0,.35);color:#fff;font:600 15px/1.2 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;border-radius:6px;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;display:none';d.textContent='– FPS';document.body.appendChild(d);
 function f(ts){if(!on){raf=0;return;}if(last)n++;last=ts;if(!t0)t0=ts;if(ts-t0>=1000){d.textContent=Math.round(n*1000/(ts-t0))+' FPS';window.CPUA=0;window.CPUN=0;n=0;t0=ts;}raf=requestAnimationFrame(f);}
 function apply(){d.style.display=on?'block':'none';if(on&&!raf){last=0;n=0;t0=0;d.textContent='– FPS';raf=requestAnimationFrame(f);}}
 window.fpsOn=function(){return on;};window.fpsSet=function(v){on=!!v;try{localStorage.setItem(K,on?'1':'0');}catch(e){}apply();};apply();})();
