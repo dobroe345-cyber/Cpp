@@ -115,16 +115,48 @@ body.inv #jb{display:none!important}
 #wp .acts #wgo{flex:2;background:#3b8f4a;border-color:rgba(255,255,255,.55);font-size:16px}
 #wgen{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1218;color:#fff;font:700 18px -apple-system,system-ui,sans-serif}
 #wgen.on{display:flex}
-#gm{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(4,10,16,.72)}
-#gm.on{display:flex}
-#gp{width:min(420px,92vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:16px 18px 14px;color:#fff;font:600 15px/1.35 -apple-system,system-ui,sans-serif;background:rgba(22,28,32,.97);border:1px solid rgba(255,255,255,.22);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.55);-webkit-user-select:none;user-select:none}
-#gp h2{margin:0 0 2px;font:800 20px/1.2 -apple-system,system-ui,sans-serif}
-#gp p{margin:0 0 10px;font-weight:500;font-size:13px;opacity:.7}
-#gp button{position:static;display:block;width:100%;height:auto;min-height:44px;margin:0 0 6px;padding:7px 12px;text-align:left;color:#fff;font:700 15px/1.25 -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);border-radius:9px;box-shadow:none}
-#gp button small{display:block;font-weight:500;font-size:12px;opacity:.75}
-#gp button.on{background:rgba(240,180,50,.92);border-color:#fff;color:#2a1c00}
-#gp #gcl{margin-top:10px;text-align:center}
-@media(max-height:480px){#gp{padding:10px 14px}#gp button{min-height:36px;padding:4px 10px}#gp p{display:none}}
+#gm{position:fixed;inset:0;z-index:8;display:none;color:#d6d1cb;font:700 15px/1.2 "Roboto Condensed","Arial Narrow",-apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:radial-gradient(ellipse 70% 60% at 8% 75%,rgba(110,28,14,.5),rgba(0,0,0,0) 70%),radial-gradient(ellipse 60% 50% at 95% 10%,rgba(60,60,60,.35),rgba(0,0,0,0) 70%),rgba(22,21,20,.97);-webkit-user-select:none;user-select:none}
+#gm.on{display:block}
+#gs{display:flex;height:100%;box-sizing:border-box;gap:clamp(14px,4.5vw,64px);padding:calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-top)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-right)) calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-bottom)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-left))}
+#gsl{flex:0 0 clamp(190px,27vw,300px);display:flex;flex-direction:column;gap:clamp(14px,4.5vh,50px);min-height:0}
+#gsq{position:relative;flex:0 0 auto;background:rgba(255,255,255,.08)}
+#gsq input{display:block;width:100%;box-sizing:border-box;height:clamp(36px,6vh,44px);padding:0 44px 0 14px;border:0;outline:0;background:transparent;color:#e2ddd7;font:inherit;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+#gsq input::placeholder{color:rgba(230,225,220,.38)}
+#gsq svg{position:absolute;right:13px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:rgba(230,225,220,.75);stroke-width:2.4}
+#gcats{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0;-webkit-overflow-scrolling:touch}
+#gm .gc{position:static;display:flex;align-items:center;gap:14px;flex:0 0 auto;width:100%;height:clamp(38px,7vh,50px);margin:0;padding:0 16px;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;background:rgba(255,255,255,.075);color:#cdc8c2;font:inherit;font-size:clamp(12px,1.45vw,15px);text-align:left;text-transform:uppercase;white-space:nowrap;overflow:hidden;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
+#gm .gc span{overflow:hidden;text-overflow:ellipsis}
+#gm .gc svg{flex:0 0 auto;width:20px;height:20px;fill:currentColor;opacity:.8}
+#gm .gc.on{background:#5c7a2f;color:#fff}#gm .gc.on svg{opacity:1}
+#gsr{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+.gh{display:flex;align-items:center;gap:14px;margin:4px 0 clamp(10px,2.5vh,22px);font-size:clamp(20px,2.9vw,28px);color:#ebe6e0}
+.gh svg{flex:0 0 auto;width:1.1em;height:1.1em;fill:none;stroke:#cf432b;stroke-width:2.3}
+.gh .gx{position:static;margin-left:auto;display:flex;align-items:center;justify-content:center;width:auto;height:clamp(34px,5.5vh,42px);padding:0 16px;border:0;border-radius:0;box-shadow:none;background:rgba(255,255,255,.1);color:#e2ddd7;font:inherit;font-size:clamp(12px,1.4vw,14px);text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
+.gb{background:rgba(0,0,0,.22)}
+.gr{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:clamp(42px,7.4vh,54px);padding:0 0 0 16px;font-size:clamp(12px,1.45vw,15px)}
+.gr:nth-child(odd){background:rgba(255,255,255,.045)}
+.gr>span{min-width:0}
+.gv{flex:0 0 46%;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:6px 6px 6px 0;background:rgba(0,0,0,.3);color:#cdc8c2;text-align:center}
+.gv.of{color:rgba(205,200,194,.6)}
+#gm .gdd{position:static;flex:0 0 46%;display:flex;align-items:stretch;align-self:stretch;margin:6px 6px 6px 0;padding:0;height:auto;border:0;border-radius:0;box-shadow:none;background:rgba(0,0,0,.3);color:#efeae4;font:inherit;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
+#gm .gdd b{flex:1;display:flex;align-items:center;padding:0 14px;font-weight:700}
+#gm .gdd i{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:clamp(34px,5vh,42px);background:rgba(255,255,255,.14);font-style:normal}
+#gm .gdd i svg{width:14px;height:14px;fill:none;stroke:#e8e3dd;stroke-width:3;transition:transform .15s}
+#gm .gdd.op i svg{transform:rotate(180deg)}
+#gdl{display:none;position:absolute;z-index:3;right:6px;top:calc(100% - 4px);width:46%;max-height:min(330px,60vh);overflow:auto;background:#262523;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.6);padding:4px}
+#gdl.on{display:block}
+#gm .gi{position:static;display:block;width:100%;height:auto;min-height:clamp(36px,6vh,42px);margin:0;padding:6px 14px;box-sizing:border-box;border:0;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0;box-shadow:none;background:transparent;color:#d6d1cb;font:inherit;text-align:left;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
+#gm .gi.on{background:#5c7a2f;color:#fff}
+#gm .gi small{display:block;margin-top:2px;font-weight:500;font-size:11px;letter-spacing:0;text-transform:none;opacity:.7}
+.gn{padding:12px 16px;font-weight:500;font-size:clamp(12px,1.35vw,14px);line-height:1.35;letter-spacing:0;text-transform:none;color:rgba(214,209,203,.75)}
+#gm .gap{position:static;display:block;width:100%;height:clamp(44px,7.4vh,54px);margin:clamp(10px,2.4vh,20px) 0 clamp(18px,4vh,34px);padding:0;border:0;border-radius:0;box-shadow:none;background:rgba(255,255,255,.12);color:rgba(230,225,220,.55);font:inherit;font-size:clamp(13px,1.6vw,16px);text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
+#gm .gap.p{background:#5c7a2f;color:#fff}
+#gm .gc,#gm .gdd,#gm .gx{flex-direction:row}#gm .gc{justify-content:flex-start}#gm button b{font-size:inherit;font-weight:700}
+.gh svg.f{fill:#cf432b;stroke:none}
+#gm.on~#fpsm{top:auto!important;left:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;right:calc(8px + env(safe-area-inset-right))!important}
+.ge{padding:22px 16px;font-weight:500;font-size:clamp(12px,1.4vw,15px);letter-spacing:0;text-transform:none;color:rgba(214,209,203,.6);background:rgba(255,255,255,.045)}
+@media(max-width:620px){#gsl{flex-basis:54px}#gsq{display:none}#gm .gc{padding:0;justify-content:center}#gm .gc span{display:none}.gv,#gm .gdd,#gdl{flex-basis:52%;width:52%}}
+@media(max-height:420px){#gsl{gap:10px}#gm .gc{height:34px}.gr{min-height:38px}}
 #wgen i{width:34px;height:34px;border:4px solid rgba(255,255,255,.2);border-top-color:#f0b432;border-radius:50%;animation:wsp .8s linear infinite}
 @keyframes wsp{to{transform:rotate(360deg)}}
 #wp .acts{position:sticky;bottom:-14px;margin:10px -18px -14px;padding:10px 18px 14px;background:rgba(22,28,32,.97)}
@@ -193,8 +225,8 @@ var GQL=[
  {n:'Низкое',d:'Сниженная чёткость, простые тени и облака, без размытия под кнопками',q:[1,1,1,0],b:0},
  {n:'Среднее',d:'Чуть сниженная чёткость, простые тени и облака',q:[1.25,1,1,0],b:1},
  {n:'Высокое',d:'Полная чёткость, простые тени',q:[1.5,1,0,0],b:1},
- {n:'Максимальное',d:'Как было всегда',q:[1.5,0,0,0],b:1},
- {n:'Ультра',d:'Ещё чётче, в полном разрешении экрана (тяжелее, чем раньше)',q:[2,0,0,0],b:1},
+ {n:'Максимальное',d:'Полная чёткость, мягкие тени, подробные облака',q:[1.5,0,0,0],b:1},
+ {n:'Ультра',d:'Полное разрешение экрана и самые подробные облака (тяжелее всего)',q:[2,0,0,0],b:1},
  {n:'Авто',d:'Максимальная картинка; чёткость сама снижается, когда кадров меньше 55',q:[1.5,0,0,1],b:1}],
  GDEF=4,GKEY='minirust.gfx.v1';
 function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=(window.GQV|0)+1;window.GQI=i;document.documentElement.classList.toggle('nb',!L.b);
@@ -235,7 +267,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div class="acts"><button id="wgo">Создать мир</button><button id="wcl">Закрыть</button></div>
 </div></div>
 <div id="wgen"><i></i><span>Генерация мира…</span></div>
-<div id="gm"><div id="gp"><h2>⚙️ Графика</h2><p>Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается.</p><div id="gl"></div><button id="gcl">Закрыть</button></div></div>
+<div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
 window.G=new Float64Array(16);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a"};
@@ -517,12 +549,47 @@ $('wgen').classList.add('on');requestAnimationFrame(function(){requestAnimationF
 window.worldReady=function(s,np,rk,tk){$('wgen').classList.remove('on');cfg.seed=s;
 $('winfo').textContent='Сид '+s+' · платформ '+np+' · дорог '+(rk/1000).toFixed(1)+' км · троп '+(tk/1000).toFixed(1)+' км';};
 })();
-(function(){var gm=document.getElementById('gm'),gl=document.getElementById('gl');
-GQL.forEach(function(L,i){var b=document.createElement('button');b.innerHTML=L.n+(i===GDEF?' · по умолчанию':'')+'<small>'+L.d+'</small>';b.addEventListener('click',function(){gqSet(i,true);ui();});gl.appendChild(b);});
-function ui(){Array.prototype.forEach.call(gl.children,function(b,i){b.classList.toggle('on',i===window.GQI);});}
-document.getElementById('gfxb').addEventListener('pointerdown',function(e){e.preventDefault();ui();gm.classList.add('on');});
-document.getElementById('gcl').addEventListener('click',function(){gm.classList.remove('on');});
-gm.addEventListener('pointerdown',function(e){if(e.target===gm)gm.classList.remove('on');});})();
+(function(){var gm=document.getElementById('gm'),cats=document.getElementById('gcats'),R=document.getElementById('gsr'),si=document.getElementById('gsi'),cur='gfx',sel=window.GQI;
+function ic(d){return '<svg viewBox="0 0 24 24">'+d+'</svg>';}
+var C=[['game','Игра',ic('<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>')],
+ ['audio','Аудио',ic('<path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.3 3.3 0 0 0 0-4.6zM17.6 6a8.6 8.6 0 0 1 0 12l-1.2-1.2a6.9 6.9 0 0 0 0-9.6z"/>')],
+ ['scr','Экран',ic('<path d="M2 4h20v13H13v2h4v2H7v-2h4v-2H2zm2 2v9h16V6z"/>')],
+ ['gfx','Графика',ic('<path d="M3 5h18v14H3zm2 2v10h14V7zm2 2h6v5H7z"/>')],
+ ['fx','Эффекты',ic('<path d="M3 4h18v16H3zm2 13h14l-4.5-6-3.5 4.5-2.5-3z"/>')],
+ ['ui','Интерфейс',ic('<path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/>')],
+ ['ctl','Управление',ic('<path d="M12 2a6 6 0 0 1 6 6v8a6 6 0 0 1-12 0V8a6 6 0 0 1 6-6zm-1 2.1A4 4 0 0 0 8 8v1h3zm2 0V9h3V8a4 4 0 0 0-3-3.9z"/>')],
+ ['keys','Назначение клавиш',ic('<path d="M2 6h20v12H2zm2 2v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zM4 11v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zM7 14v2h10v-2z"/>')],
+ ['acc','Специальные возможности',ic('<path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM4 7.5l1-1.8c2.2.9 4.5 1.3 7 1.3s4.8-.4 7-1.3l1 1.8c-1.9.8-3.9 1.3-6 1.5V22h-2v-6h-0v6H10V9c-2.1-.2-4.1-.7-6-1.5z"/>')],
+ ['gest','Жесты',ic('<path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-2.5 0-4.3-1.2-5.6-3.3L3.3 13a1.5 1.5 0 0 1 2.5-1.6L9 15z"/>')]];
+var HI={gfx:'<path d="M4 6h16v10H4zM9 20h6M12 16v4"/>',fps:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',other:'<path d="M4 6h16v10H4zM9 20h6M12 16v4"/>'};
+function hd(t,k,x){return '<div class="gh">'+(HI[k]?ic(HI[k]):k)+'<span>'+t+'</span>'+(x?'<button class="gx" id="gcl">✕ Закрыть</button>':'')+'</div>';}
+var SH=['Очень низкая','Низкая','Средняя','Высокая','Высокая','Максимальная','Авто'];
+function rows(i){var L=GQL[i],q=L.q;return [['Чёткость картинки',SH[i]],['Тени',q[1]?'Простые':'Мягкие'],['Облака',i===5?'Очень подробные':(q[2]?'Простые':'Подробные')],['Размытие под кнопками',L.b?'Вкл':'Выкл'],['Авто-чёткость',q[3]?'Вкл':'Выкл']];}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function draw(){var h='';
+ if(cur==='gfx'){var L=GQL[sel]||GQL[GDEF];
+  h+=hd('Графика','gfx',1)+'<div class="gb"><div class="gr"><span>Качество графики</span><button class="gdd" id="gdd"><b>'+esc(L.n)+'</b><i><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></i></button><div id="gdl">';
+  GQL.forEach(function(Q,i){h+='<button class="gi'+(i===sel?' on':'')+'" data-i="'+i+'">'+esc(Q.n)+(i===GDEF?' · по умолчанию':'')+'<small>'+esc(Q.d)+'</small></button>';});
+  h+='</div></div>';rows(sel).forEach(function(r){h+='<div class="gr"><span>'+r[0]+'</span><div class="gv'+(r[1]==='Выкл'?' of':'')+'">'+r[1]+'</div></div>';});
+  h+='</div><div class="gn">'+esc(L.d)+'. Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается на этом устройстве.</div>';
+  h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
+ }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
+ R.innerHTML=h;
+ document.getElementById('gcl').addEventListener('click',close);
+ var dd=document.getElementById('gdd'),dl=document.getElementById('gdl');
+ if(dd){dd.addEventListener('click',function(e){e.stopPropagation();var o=!dl.classList.contains('on');dl.classList.toggle('on',o);dd.classList.toggle('op',o);});
+  Array.prototype.forEach.call(dl.children,function(b){b.addEventListener('click',function(e){e.stopPropagation();sel=+b.dataset.i;draw();});});
+  document.getElementById('gap').addEventListener('click',function(){if(sel!==window.GQI){gqSet(sel,true);draw();}});}}
+function side(){var q=(si.value||'').trim().toLowerCase(),h='';C.forEach(function(c){if(q&&c[1].toLowerCase().indexOf(q)<0)return;h+='<button class="gc'+(c[0]===cur?' on':'')+'" data-c="'+c[0]+'">'+c[2]+'<span>'+c[1]+'</span></button>';});
+ cats.innerHTML=h;Array.prototype.forEach.call(cats.children,function(b){b.addEventListener('click',function(){cur=b.dataset.c;side();draw();});});}
+function open(){sel=window.GQI;cur='gfx';si.value='';side();draw();gm.classList.add('on');}
+function close(){gm.classList.remove('on');si.blur();}
+si.addEventListener('input',side);
+R.addEventListener('click',function(){var dl=document.getElementById('gdl'),dd=document.getElementById('gdd');if(dl&&dl.classList.contains('on')){dl.classList.remove('on');dd.classList.remove('op');}});
+gm.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')close();});
+['pointerdown','touchstart','touchmove','wheel'].forEach(function(t){gm.addEventListener(t,function(e){e.stopPropagation();},{passive:true});});
+window.gfxOpen=open;
+document.getElementById('gfxb').addEventListener('pointerdown',function(e){e.preventDefault();open();});})();
 function hudEl(){return document.getElementById('hud');}   // not a global `hud` variable: game.js defines a function with that name
 function fail(m){var g=document.getElementById('wgen');if(g)g.classList.remove('on');var h=hudEl();h.style.color='#ffb4a8';h.style.whiteSpace='pre-wrap';h.textContent=m;}
 window.onerror=function(m){fail('Ошибка: '+m);};
@@ -590,7 +657,7 @@ if(/[?&]tp=1/.test(location.search))window.TPV=1;   /* third person camera: the 
 fetch('models/player.bin?v='+BV).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)window.PLB=b;}).catch(function(){});
 })();</script>
 <script>/* frame meter, only with ?fps=1 in the address: frames per second, the slowest frame of the last second, and the number of hitches (frames over 25 ms) since the start */
-if(/[?&]fps=1/.test(location.search))(function(){var d=document.createElement('div');d.style.cssText='position:fixed;z-index:9;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));padding:4px 8px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;border-radius:4px;pointer-events:none;white-space:pre';document.body.appendChild(d);
+if(/[?&]fps=1/.test(location.search))(function(){var d=document.createElement('div');d.id='fpsm';d.style.cssText='position:fixed;z-index:9;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));padding:4px 8px;background:rgba(0,0,0,.6);color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;border-radius:4px;pointer-events:none;white-space:pre';document.body.appendChild(d);
 var last=0,n=0,worst=0,t0=0,hitch=0,warm=0;function f(ts){if(last){var dt=ts-last;n++;if(dt>worst)worst=dt;if(dt>25&&warm>3)hitch++;}last=ts;if(!t0)t0=ts;
 if(ts-t0>=1000){warm++;var cv=document.getElementById('canvas'),cn=window.CPUN||0;d.textContent=Math.round(n*1000/(ts-t0))+' FPS · худший кадр '+Math.round(worst)+' мс\nрывков (>25 мс): '+hitch+'\nигра на ЦП '+(cn?(window.CPUA/cn).toFixed(1):'–')+' мс · '+cv.width+'×'+cv.height;window.CPUA=0;window.CPUN=0;n=0;worst=0;t0=ts;}requestAnimationFrame(f);}requestAnimationFrame(f);})();
 </script>

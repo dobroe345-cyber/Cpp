@@ -102,7 +102,7 @@ EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.wo
 EM_JS(void, mapImg, (const unsigned char* p, int m, float e), { var c = document.createElement('canvas'); c.width = c.height = m; var g = c.getContext('2d'), d = g.createImageData(m, m); d.data.set(HEAPU8.subarray(p, p + m*m*4)); g.putImageData(d, 0, 0); window.mapCanvas = c; window.MAPE = e; window.MAPM = m; });
 
 static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
-  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.16*sin(tm*.7)+.1*sin(dot(p.xz,vec2(.06,.045))-tm*1.15);q.y+=o;}"
+  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.14*sin(tm*.7)+.09*sin(dot(p.xz,vec2(.06,.045))-tm*1.15)+.12*sin(dot(p.xz,vec2(.12,.05))-tm*.8);q.y+=o;}"
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
@@ -110,7 +110,6 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
   "float ck(vec2 p){p+=vec2(n(p*4.7+vec2(3.,8.)),n(p*4.1+vec2(9.,2.)))*.42-.21;float a=abs(n(p*.62+vec2(11.,3.))-.5),b=abs(n(p*2.1+vec2(5.,17.))-.5),m1=smoothstep(.38,.62,n(p*.21+vec2(2.,9.))),m2=smoothstep(.5,.7,n(p*.37+vec2(31.,4.)));return max((1.-smoothstep(0.,.03,a))*m1,(1.-smoothstep(0.,.034,b))*m2*.85*(1.-smoothstep(14.,40.,d)));}"
-  "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
   "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float s=(q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;for(int i=0;i<8;i++){float a=float(i)*.785;vec2 o=vec2(cos(a),sin(a))*.0011;s+=(q.z-bs>up(texture2D(sm,q.xy+o)))?0.:1.;}float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s/9.,1.-smoothstep(.8,1.,e));}"
@@ -129,13 +128,21 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);al=mix(al,mountainRock,max(smoothstep(.1,.2,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)));"
   "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(30.,80.,d));vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.86+.28*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.05,.05,.055),cr*.95);vec3 gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2);gv=mix(gv,vec3(.3,.42,.14),smoothstep(.5,.75,n(p*6.+2.))*.5*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*max(ra,pa));}"
   "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
-  "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,e=.25,fd=1.-smoothstep(25.,90.,d),h0=wv(p),hx=wv(p+vec2(e,0.)),hz=wv(p+vec2(0.,e));vec3 N=normalize(vec3((h0-hx)*2.*fd,1.,(h0-hz)*2.*fd)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),fr=pow(1.-max(dot(N,V),0.),4.);"
-  "vec3 base=mix(mix(vec3(.3,.78,.72),vec3(.08,.5,.72),clamp(dp/1.5,0.,1.)),vec3(.03,.22,.5),clamp((dp-1.5)/3.,0.,1.));vec3 Ls=L.y>0.?L:-L;float sp=pow(max(dot(reflect(-V,N),Ls),0.),140.);"
-  "c=mix(base,fog*1.08,clamp(fr*.9+.1,0.,1.))+sp*mix(vec3(1.,.95,.8)*3.,vec3(.7,.8,1.)*1.2,nt)*clamp(Ls.y*3.,0.,1.);c*=mix(.5+.5*lit,.5,nt)*mix(vec3(1.),vec3(.6,.75,1.2),nt);"
-  "float fm=1.-smoothstep(0.,.6,dp+(n(p*1.3+tm*.15)-.5)*.7);fm=clamp(fm*(.55+.45*sin(dp*10.+tm*1.8+n(p*.8)*5.)),0.,1.)*step(-.3,dp);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(clamp(.4+dp*.45,.4,.97),fm);}"
-  "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
-  "else if(tx>6.5){vec3 rd=normalize(vc);if(rd.y<.02)discard;float t=(260.-ey.y)/rd.y;vec2 P=(ey.xz+rd.xz*t)*.0032+vec2(tm*.0035,tm*.0012);float d0=fb(P)+.08*(n(P*9.)-.5);vec2 sl=normalize(sd.xz+vec2(.0001,0.))*.03;float d1=fb(P+sl)+.08*(n(P*9.+sl*9.)-.5);"
-  "float dens=smoothstep(.5,.76,d0),fade=smoothstep(.02,.2,rd.y),lg=clamp(.6+(d0-d1)*4.5,0.,1.),nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);vec3 lc=mix(vec3(.5,.58,.76),vec3(1.,.98,.94),lg)*(1.-.3*dens*dens);lc+=vec3(.3,.28,.22)*(1.-dens)*dens*2.*lg;c=lc*mix(.45+.55*lit,.4,nt)*mix(vec3(1.),vec3(.55,.65,1.1),nt);a=dens*fade*.96;}"
+  "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,fd=1.-smoothstep(30.,110.,d),hw=0.,ph;vec2 g=vec2(0.),k;"   // sea: six directional waves (analytic slopes) + one rippled noise octave near the eye
+  "k=vec2(.31,.12);ph=dot(k,p)-tm*.9;hw+=.35*sin(ph);g+=.35*k*cos(ph);k=vec2(-.17,.29);ph=dot(k,p)-tm*1.1;hw+=.22*sin(ph);g+=.22*k*cos(ph);"
+  "k=vec2(.62,-.45);ph=dot(k,p)-tm*1.6;hw+=.08*sin(ph);g+=.08*k*cos(ph);k=vec2(-.9,-.7);ph=dot(k,p)-tm*2.1;hw+=.04*sin(ph);g+=.04*k*cos(ph);"
+  "k=vec2(1.7,.6);ph=dot(k,p)-tm*2.9;g+=.02*k*cos(ph)*fd;k=vec2(-.5,2.1);ph=dot(k,p)-tm*3.4;g+=.015*k*cos(ph)*fd;"
+  "vec2 rq=p*1.3+vec2(tm*.3,tm*.2);float r0=n(rq),rx=n(rq+vec2(.2,0.)),rz=n(rq+vec2(0.,.2));g+=vec2(rx-r0,rz-r0)*.9*fd;"
+  "vec3 N=normalize(vec3(-g.x,1.,-g.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=clamp(L.y*2.5+.2,0.,1.),nv=max(dot(N,V),0.),fr=.02+.98*pow(1.-nv,5.);"
+  "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));"
+  "float dk=1.-exp(-max(dp,0.)*.55);vec3 bd=mix(vec3(.1,.6,.58),vec3(.02,.19,.36),dk)*(.3+.7*si);"
+  "bd+=vec3(.05,.45,.38)*pow(max(dot(V,-L)*.5+.5,0.),3.)*clamp(hw*1.3+.35,0.,1.)*si*.4;"
+  "float cz=abs(n(p*.9+vec2(tm*.21,tm*.13))-n(p*1.2-vec2(tm*.17,-tm*.11)));bd+=vec3(.6,.85,.8)*(1.-smoothstep(0.,.07,cz))*(1.-dk)*fd*si*.35;"
+  "vec3 Ls=L.y>0.?L:-L;float rl=max(dot(R,Ls),0.),sp=pow(rl,240.)*1.6+pow(rl,28.)*.06;"
+  "c=mix(bd,skr,fr)+sp*mix(vec3(1.,.95,.8)*2.5,vec3(.7,.8,1.)*1.1,nt)*clamp(Ls.y*3.,0.,1.);c*=mix(.5+.5*lit,.5,nt)*mix(vec3(1.),vec3(.6,.75,1.2),nt);"
+  "float wc=smoothstep(.5,.66,hw+(r0-.5)*.35)*smoothstep(1.5,4.,dp)*fd*.55;"
+  "float fm=1.-smoothstep(0.,.6,dp+(n(p*1.3+tm*.15)-.5)*.7);fm=clamp(fm*(.55+.45*sin(dp*10.+tm*1.8+n(p*.8)*5.)),0.,1.)*step(-.3,dp);fm=max(fm,wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(clamp(.45+dk*.6+fr*.35,.45,.98),fm);}"
+"else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx>5.5){c=vc;}"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+vec3(1.,1.,.96)*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,vc.z);}"
   "float ff=tx>3.5?0.:clamp(d/110.,0.,1.);gl_FragColor=vec4(mix(c,fog,ff),a);}";
@@ -1790,16 +1797,79 @@ static void shadowUpdate(const float* L0) {   // the shadow map is cached: redra
   lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
 }
 static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); txOn = tx; txU = tx; useTx(); }
-static void drawClouds(const float* sky, float lt) {   // cloud layer: full-screen quad on the far plane, view ray per corner, clouds shaded per pixel
-  // Drawn after the opaque world with depth test LEQUAL: a pixel already covered by terrain / plants / rocks fails the test, so the expensive
-  // cloud shader only runs where the sky is visible. The result is the same as drawing it first (those pixels were overwritten by the world anyway).
-  float a = (float)W/H, I0[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-  float th_ = tanf(.55f), fx = -sinf(yaw)*cosf(pitch), fy = sinf(pitch), fz = -cosf(yaw)*cosf(pitch), rx = cosf(yaw), rz = -sinf(yaw), ux = sinf(yaw)*sinf(pitch), uy = cosf(pitch), uz = cosf(yaw)*sinf(pitch);
+// ---- volumetric clouds ----
+// A slab of cloud between y = 170 and 330, ray-marched (density from a tiling noise texture, one light sample towards the sun per step) into a small
+// off-screen texture (a quarter of the screen width and height, half on "Ультра") at the START of the frame, before the screen is touched (no mid-frame
+// render target switch on tile GPUs). After the opaque world the texture is laid over the screen with depth test LEQUAL on the far plane, so only
+// the pixels where the sky is still visible read it (one texture fetch per pixel).
+static const char* CVS = "attribute vec3 p;attribute vec3 c;varying vec3 vr;void main(){vr=c;gl_Position=vec4(p.xy,1.,1.);}";
+static const char* CFS = "precision highp float;varying vec3 vr;uniform vec3 ey;uniform vec3 sd;uniform vec3 fog;uniform vec3 zen;uniform float lit;uniform float tm;uniform float ns;uniform sampler2D cn;"
+  "const float B0=170.,B1=330.;"
+  "float D(vec3 p){float h=(p.y-B0)/(B1-B0);vec2 q=p.xz*.00042+vec2(tm*.0007,tm*.00025);float cv=texture2D(cn,q).r;cv+=(texture2D(cn,q*1.9+vec2(h*.11,h*.07)).g-.5)*.18;"
+  "float ht=clamp((cv-.43)*2.6,0.,1.),dd=clamp((ht-h)*3.,0.,1.)*smoothstep(0.,.07,h)*step(h,1.);if(dd<=0.)return 0.;dd-=(texture2D(cn,q*3.7+vec2(h*.37,-h*.23)).a)*.3*(1.-dd*.5);return clamp(dd*1.6,0.,1.);}"
+  "void main(){vec3 rd=normalize(vr);if(rd.y<.012){gl_FragColor=vec4(0.);return;}"
+  "float t0=max((B0-ey.y)/rd.y,0.),t1=min((B1-ey.y)/rd.y,t0+520.),dt=(t1-t0)/ns,t=t0+dt*.5;"
+  "vec3 L=normalize(sd);float si=clamp(L.y*2.5+.2,0.,1.),nt=1.-clamp(L.y*4.+.6,0.,1.),mu=dot(rd,L),ph=.75+1.1*pow(max(mu,0.),6.);"
+  "vec3 sc=mix(vec3(1.,.62,.38),vec3(1.,.97,.92),smoothstep(.05,.4,L.y))*si*1.15,ab=fog*.85+vec3(.03),at=mix(fog,zen,.5)*1.05+vec3(.04);"
+  "float T=1.;vec3 C=vec3(0.);for(int i=0;i<16;i++){if(float(i)>=ns||T<.04)break;vec3 p=ey+rd*t;float d=D(p);"
+  "if(d>.001){float h=(p.y-B0)/(B1-B0),dl=D(p+L*28.)+D(p+L*70.)*.6,li=exp(-dl*1.7);vec3 col=sc*li*ph+mix(ab,at,h)*(.75+.25*li);float a=1.-exp(-d*dt*.018);C+=T*a*col;T*=1.-a;}t+=dt;}"
+  "float fd=smoothstep(.012,.11,rd.y),al=(1.-T)*fd;C=mix(C*fd,fog*al,smoothstep(900.,4200.,t0)*.85);"
+  "C*=mix(.45+.55*lit,.4,nt)*mix(vec3(1.),vec3(.55,.65,1.1),nt);gl_FragColor=vec4(C,al);}";
+static const char* CCS = "precision mediump float;uniform sampler2D ct;uniform vec2 sc;uniform vec2 tx1;void main(){vec2 u=gl_FragCoord.xy*sc;gl_FragColor=.25*(texture2D(ct,u+vec2(tx1.x,tx1.y))+texture2D(ct,u+vec2(-tx1.x,tx1.y))+texture2D(ct,u+vec2(tx1.x,-tx1.y))+texture2D(ct,u-tx1));}";   // 4 bilinear taps = a soft tent filter over the small texture (no blocky up-scaling)
+static GLuint cpProg = 0, ccProg = 0, cFbo = 0, cTex = 0, cnTex = 0; static int cW = 0, cH = 0, cloudDv = 4; static float cloudNs = 10; static GLint cpU[8], ccU[2];
+static GLuint cProg(const char* vs, const char* fs) { GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs)); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs));
+  glBindAttribLocation(p, 0, "p"); glBindAttribLocation(p, 1, "c"); glLinkProgram(p); return p; }
+static void cloudInit() {
+  cpProg = cProg(CVS, CFS); ccProg = cProg(CVS, CCS);
+  const char* un[7] = {"ey", "sd", "fog", "zen", "lit", "tm", "ns"}; for (int i = 0; i < 7; i++) cpU[i] = glGetUniformLocation(cpProg, un[i]);
+  glUseProgram(cpProg); glUniform1i(glGetUniformLocation(cpProg, "cn"), 0); glUseProgram(ccProg); glUniform1i(glGetUniformLocation(ccProg, "ct"), 0); ccU[0] = glGetUniformLocation(ccProg, "sc"); ccU[1] = glGetUniformLocation(ccProg, "tx1"); curV = -1;
+  // tiling value-noise texture, 256 x 256: r = big shapes (4 cells across, 5 octaves), g = medium (16), b = fine (32), a = 8
+  const int N = 256; vector<unsigned char> b(N*N*4); vector<float> v(N*N); const int F0[4] = {4, 16, 32, 8};
+  auto hv = [](int x, int y, unsigned sd) { unsigned h = (unsigned)x*374761393u + (unsigned)y*668265263u + sd*2246822519u; h = (h ^ (h >> 13))*1274126177u; return ((h ^ (h >> 16)) & 0xffff)/65535.f; };
+  for (int ch = 0; ch < 4; ch++) { float mn = 1e9f, mx = -1e9f;
+    for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float sum = 0, a = .5f, tot = 0; int f = F0[ch];
+      for (int o = 0; o < 5 && f <= N/2; o++, f *= 2, a *= .5f) { float fx = x*(float)f/N, fy = y*(float)f/N; int ix = (int)fx, iy = (int)fy; float ux = fx - ix, uy = fy - iy; ux = ux*ux*(3 - 2*ux); uy = uy*uy*(3 - 2*uy);
+        unsigned sd = ch*7 + o + 1; int x0 = ix % f, x1 = (ix + 1) % f, y0 = iy % f, y1 = (iy + 1) % f;
+        sum += a*((hv(x0, y0, sd)*(1 - ux) + hv(x1, y0, sd)*ux)*(1 - uy) + (hv(x0, y1, sd)*(1 - ux) + hv(x1, y1, sd)*ux)*uy); tot += a; }
+      float q = sum/tot; v[y*N + x] = q; mn = fminf(mn, q); mx = fmaxf(mx, q); }
+    for (int i = 0; i < N*N; i++) b[i*4 + ch] = (unsigned char)fminf(255.f, (v[i] - mn)/(mx - mn + 1e-6f)*255.f + .5f); }
+  glGenTextures(1, &cnTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, cnTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, N, N, 0, GL_RGBA, GL_UNSIGNED_BYTE, b.data());
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  glGenTextures(1, &cTex); glGenFramebuffers(1, &cFbo);
+}
+static void cloudQuad(bool rays) {   // full-screen quad; with rays: the view ray of every corner in the colour slot (same camera as the world)
+  float a = (float)W/H, th_ = tanf(.55f), fx = -sinf(yaw)*cosf(pitch), fy = sinf(pitch), fz = -cosf(yaw)*cosf(pitch), rx = cosf(yaw), rz = -sinf(yaw), ux = sinf(yaw)*sinf(pitch), uy = cosf(pitch), uz = cosf(yaw)*sinf(pitch);
   const float cxs[4] = {-1, 1, 1, -1}, cys[4] = {-1, -1, 1, 1};
-  auto V4 = [&](int i) { float sx = cxs[i]*th_*a, sy = cys[i]*th_; tv(cxs[i], cys[i], 1, fx + rx*sx + ux*sy, fy + uy*sy, fz + rz*sx + uz*sy); };
+  auto V4 = [&](int i) { float sx = cxs[i]*th_*a, sy = cys[i]*th_; if (rays) tv(cxs[i], cys[i], 1, fx + rx*sx + ux*sy, fy + uy*sy, fz + rz*sx + uz*sy); else tv(cxs[i], cys[i], 1, 0, 0, 0); };
   V4(0); V4(1); V4(2); V4(0); V4(2); V4(3);
-  glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE);
-  txOn = 7; glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); flush(I0, sky, lt); glDisable(GL_BLEND);
+  glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBufferData(GL_ARRAY_BUFFER, vb.size()*sizeof(V), vb.data(), GL_STREAM_DRAW); attribs(); glDrawArrays(GL_TRIANGLES, 0, 6); vb.clear();
+}
+static void cloudPass(const float* sky, const float* top, float lt, float dt) {   // ray-march the clouds into the small texture (frame start)
+  static float ctm = 0; ctm += dt;
+  int w = (W + cloudDv - 1)/cloudDv, h = (H + cloudDv - 1)/cloudDv; if (w < 1) w = 1; if (h < 1) h = 1;
+  if (w != cW || h != cH) { cW = w; cH = h; glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, cTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindFramebuffer(GL_FRAMEBUFFER, cFbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, cTex, 0); }
+  float ex = px, ey = py + 1.7f, ez = pz;
+  if (plyTpv() != 0) { float dd = 3.2f; ex += sinf(yaw)*cosf(pitch)*dd; ey += -sinf(pitch)*dd + .35f; ez += cosf(yaw)*cosf(pitch)*dd; }
+  float th = tod*6.2832f;
+  glBindFramebuffer(GL_FRAMEBUFFER, cFbo); glViewport(0, 0, w, h); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND);
+  glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
+  glUseProgram(cpProg); curV = -1;
+  glUniform3f(cpU[0], ex, ey, ez); glUniform3f(cpU[1], .62f*cosf(th), sinf(th), -.78f*cosf(th)); glUniform3fv(cpU[2], 1, sky); glUniform3fv(cpU[3], 1, top);
+  glUniform1f(cpU[4], lt); glUniform1f(cpU[5], ctm); glUniform1f(cpU[6], cloudNs);
+  glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, cnTex);
+  cloudQuad(true);
+  glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H);
+}
+static void cloudComp() {   // lay the cloud texture over the pixels where the sky is still visible (far plane, LEQUAL), premultiplied alpha
+  glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE); glUseProgram(ccProg); curV = -1;
+  glUniform2f(ccU[0], 1.f/(cloudDv*cW), 1.f/(cloudDv*cH)); glUniform2f(ccU[1], 1.f/cW, 1.f/cH);
+  glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, cTex);
+  glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); cloudQuad(false); glDisable(GL_BLEND);
+  glBindTexture(GL_TEXTURE_2D, rTex);
   glDepthMask(GL_TRUE); glDepthFunc(GL_LESS);
 }
 static void drawWorld(const float* A, const float* sky, float lt, float lo) {
@@ -1811,7 +1881,7 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 3. terrain
   setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 4. grass (wind in the vertex shader)
   setU(A, sky, lo, 0.f); trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
-  drawClouds(sky, lt);                                                               // 6. clouds, only where the sky is still visible
+  cloudComp();                                                                       // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
   if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
@@ -1833,6 +1903,7 @@ static void render(float dt) {
   bool shOn = shOk && L0[1] > .08f;
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
+  cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
@@ -1933,12 +2004,14 @@ static void autoRes(double now, float kMax) {   // "Авто": once a second, if
   else if (fps > 58.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
   else aGood = 0;
 }
+static void cloudCfg() { cloudDv = kCap > 1.9f ? 2 : 4; cloudNs = gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
 static void buildWorldProgs();
 static void gqPoll() {   // the settings menu changed the quality level: take the new values, rebuild the world shaders if their variant changed
   int v = gqVer(); if (v == gqV) return; gqV = v;
   int sh_ = gqGet(1) > .5f, cl = gqGet(2) > .5f, au = gqGet(3) > .5f; kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f;
   if (au && !gqAuto) autoReset(); gqAuto = au;
   if (sh_ != gqSh || cl != gqCl) { gqSh = sh_; gqCl = cl; buildWorldProgs(); }
+  cloudCfg();
 }
 static void loop() {
   double now = emscripten_get_now(); float dt = fminf((float)((now-last)/1000), .05f); last = now;
@@ -1959,7 +2032,6 @@ static void loop() {
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;   // lighter shadows: 4+1 samples instead of 9; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
   if (gqSh) { fs0 = strRep(fs0, "i<8;i++){float a=float(i)*.785;", "i<4;i++){float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "return mix(1.,s/9.,", "return mix(1.,s/5.,"); }
-  if (gqCl) fs0 = strRep(fs0, "for(int i=0;i<5;i++){s+=a*n(p);", "for(int i=0;i<3;i++){s+=a*n(p);");
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
@@ -1969,12 +2041,12 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
 }
 int main() {
   EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
-  meter = meterOn(); gqV = gqVer(); kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f; gqSh = gqGet(1) > .5f; gqCl = gqGet(2) > .5f; gqAuto = gqGet(3) > .5f; if (gqAuto) autoReset();
+  meter = meterOn(); gqV = gqVer(); kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f; gqSh = gqGet(1) > .5f; gqCl = gqGet(2) > .5f; gqAuto = gqGet(3) > .5f; if (gqAuto) autoReset(); cloudCfg();
   auto gctx = emscripten_webgl_create_context("#canvas", &a); emscripten_webgl_make_context_current(gctx); emscripten_webgl_enable_extension(gctx, "OES_standard_derivatives"); instOk = emscripten_webgl_enable_extension(gctx, "ANGLE_instanced_arrays");
 #ifdef NO_INST
   instOk = false;
 #endif
-  buildWorldProgs();
+  buildWorldProgs(); cloudInit();
   uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
