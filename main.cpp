@@ -140,10 +140,10 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float cz=abs(n(p*.9+vec2(tm*.21,tm*.13))-n(p*1.2-vec2(tm*.17,-tm*.11)));bd+=vec3(.6,.85,.8)*(1.-smoothstep(0.,.07,cz))*(1.-dk)*fd*si*.35;"
   "vec3 Ls=L.y>0.?L:-L;float rl=max(dot(R,Ls),0.),sp=pow(rl,240.)*1.6+pow(rl,28.)*.06;"
   "c=mix(bd,skr,fr)+sp*mix(vec3(1.,.95,.8)*2.5,vec3(.7,.8,1.)*1.1,nt)*clamp(Ls.y*3.,0.,1.);c*=mix(.5+.5*lit,.5,nt)*mix(vec3(1.),vec3(.6,.75,1.2),nt);"
-  "float sn=n(p*.3+vec2(7.,3.))-.5,dq=dp-.12+sn*.16+(n(p*1.7)-.5)*.08,ew=fwidth(dq)+.004,lc=smoothstep(.45,.55,n(p*2.2+vec2(tm*.15,-tm*.1))*.65+n(p*7.3-tm*.2)*.35);"
+  "float sn=n(p*.3+vec2(7.,3.))-.5,dq=dp-.03+sn*.05+(n(p*1.7)-.5)*.03,ew=fwidth(dq)+.004,lc=smoothstep(.45,.55,n(p*2.2+vec2(tm*.15,-tm*.1))*.65+n(p*7.3-tm*.2)*.35);"
   "float wc=smoothstep(.62,.66,hw+(r0-.5)*.35)*lc*smoothstep(1.5,4.,dp)*fd*.7;"
   "float ef=1.-smoothstep(.07,.07+ew*1.5,dq),sw=fract(dq*1.6+tm*.18+sn*.6),bn=smoothstep(0.,ew*1.6+.02,sw)*(1.-smoothstep(.1,.12+ew*1.6,sw))*(1.-smoothstep(.25,1.,dq));"   // edge line + surf lines rolling in, broken into lace
-  "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(clamp(.45+dk*.6+fr*.35,.45,.98),fm)*smoothstep(-.012,.012,dq);}"
+  "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(clamp(.45+dk*.6+fr*.35,.45,.98),fm)*smoothstep(-.01,.01,dp);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx>5.5){c=vc;}"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+vec3(1.,1.,.96)*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,vc.z);}"
@@ -316,8 +316,9 @@ static TChunk* tcMake(int cx, int cz) {
     if (fminf(fminf(a, b), fminf(d, e)) > .5f) continue;
     static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};
     if (fmaxf(fmaxf(a, b), fmaxf(d, e)) < -1.2f) { for (int k = 0; k < 6; k++) { int ii = i + Q[k][0], jj = j + Q[k][1]; V t = {(cx*TCN + ii)*5.f, -.2f, (cz*TCN + jj)*5.f, -.2f - c->h[jj*TCV + ii], 0, 0}; c->wv.push_back(t); } continue; }
-    // shore cell: 4x4 sub-quads with the depth of the smooth terrain function, so the water edge and the foam follow a smooth line, not the 5 m triangles
-    float sh[5][5]; for (int sj = 0; sj < 5; sj++) for (int si = 0; si < 5; si++) sh[sj][si] = -.2f - hgt((cx*TCN + i)*5.f + si*1.25f, (cz*TCN + j)*5.f + sj*1.25f);
+    // shore cell: 4x4 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
+    float sh[5][5]; for (int sj = 0; sj < 5; sj++) for (int si = 0; si < 5; si++) { float u = si*.25f, v = sj*.25f;
+      sh[sj][si] = -.2f - (u >= v ? a + (b - a)*u + (e - b)*v : a + (e - d)*u + (d - a)*v); }
     for (int sj = 0; sj < 4; sj++) for (int si = 0; si < 4; si++) for (int k = 0; k < 6; k++) { int ii = si + Q[k][0], jj = sj + Q[k][1];
       V t = {(cx*TCN + i)*5.f + ii*1.25f, -.2f, (cz*TCN + j)*5.f + jj*1.25f, sh[jj][ii], 0, 0}; c->wv.push_back(t); }
   }
