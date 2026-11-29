@@ -968,7 +968,6 @@ static float rayArea(const Ray& r, float cx, float cz, float yaw, float y) {   /
 static void updGhost() {
   float ev9 = gf(9), ev10 = gf(10); int sel = mode == 1 ? gk(8) - 1 : mode == 2 ? 7 : -1;
   gh.on = false; if (!mReady) return;
-  if (mode == 1 && sel < 0) { say("Нажмите кнопку меню построек"); return; }
   if (sel < 0) return;
   if (sel == 0) { boff = fminf(fmaxf(boff + ev9*.25f, -3.f), 6.f); brot += ev10*.2618f; } else if (sel == 7 && ev10 > .5f) bhinge = -bhinge;
   gh.on = true; gh.ok = false; gh.type = sel; gh.hinge = bhinge; gh.why[0] = 0; gh.yaw = brot;
@@ -984,7 +983,7 @@ static void updGhost() {
       float d = rayArea(rr, wx, wz, p.yaw, p.y + FT); if (d < bd) { bd = d; nb = &p; bx = wx; bz = wz; }
     }
     bool snap = nb != 0;
-    if (!snap && !hit) { WHY("Слишком далеко"); say(gh.why); return; }
+    if (!snap && !hit) { WHY("Слишком далеко"); return; }
     float x = snap ? bx : ax, z = snap ? bz : az, yw = snap ? nb->yaw : brot, mx = -1e9f, mn = 1e9f; Pc t = {0, x, 0, z, yw, 1, 0, 0};
     for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float wx, wz; loc2w(t, i*CELLW*.25f, j*CELLW*.25f, wx, wz); float h = meshH(wx, wz); mx = fmaxf(mx, h); mn = fminf(mn, h); }
     float top = snap ? nb->y + FT : mx + .25f + boff, lo = mx + .15f, hi = mn + FT;
@@ -1026,18 +1025,18 @@ static void updGhost() {
     if (!found) WHY("Наведите на дверной проём"); else okp = true;
   }
   if (okp && wood < COST[sel]) { WHY("Не хватает дерева"); okp = false; }
-  gh.ok = okp;
-  if (!okp && gh.why[0]) say(gh.why);
+  gh.ok = okp;   // the reason (gh.why) is only shown when the player presses the action button
 }
 static void place() {
-  if (!gh.on) { say("Выберите постройку в меню"); return; }
+  if (!gh.on) return;
   if (!gh.ok) { if (gh.why[0]) say(gh.why); return; }
   pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}); wood -= COST[gh.type]; sfx(1); shDirty = true;
 }
 static void act() {
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
-  if (mode) { place(); return; }
+  if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item
   for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
+  if (mode == 3) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); } return; }   // bare hands: drink, open doors, nothing to chop
   NChunk* bc = 0; int bi = -1; float bd = 4.5f, cxn = floorf(px/NCS), czn = floorf(pz/NCS);
   for (int j = (int)czn - 1; j <= (int)czn + 1; j++) for (int i = (int)cxn - 1; i <= (int)cxn + 1; i++) {
     NChunk* c = ncFind(i, j); if (!c) continue;
@@ -1800,7 +1799,6 @@ int main() {
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, shTex, 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
     shOk = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE; glBindFramebuffer(GL_FRAMEBUFFER, 0);
   }
-  say("Лево: ходьба · Право: камера"); msgT = 6;
   py = meshH(0, 0);
   emscripten_set_main_loop(loop, 0, 1);
 }

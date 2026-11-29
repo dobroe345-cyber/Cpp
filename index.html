@@ -18,11 +18,13 @@ button.on{background:rgba(240,180,50,.85);border-color:#fff;color:#2a1c00}
 #jump{right:calc(160px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%}
 #bar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}
 #bar button{position:static;width:84px;height:76px;border-radius:16px}
-#pad{position:fixed;left:calc(30px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);background:rgba(255,255,255,.07);color:rgba(255,255,255,.75);font:600 13px/150px -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none}
-@media(max-height:480px){#hit{width:84px;height:84px}#jump{width:60px;height:60px;right:calc(124px + env(safe-area-inset-right))}#pad{width:110px;height:110px;line-height:110px}#bar button{width:68px;height:60px}button b{font-size:24px}}
+@media(max-height:480px){#hit{width:84px;height:84px}#jump{width:60px;height:60px;right:calc(124px + env(safe-area-inset-right))}#bar button{width:68px;height:60px}button b{font-size:24px}}
 #touch{position:fixed;inset:0;z-index:2;touch-action:none}
-#jb{position:fixed;display:none;z-index:2;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.55);pointer-events:none}
-#jk{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#jb{position:fixed;display:block;z-index:2;left:calc(30px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:120px;height:120px;box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.35);opacity:.75;pointer-events:none}
+#jb.act{opacity:1;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}
+#jk{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+@media(max-height:480px){#jb{width:100px;height:100px;left:calc(24px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom))}#jk{width:40px;height:40px;margin:-20px 0 0 -20px}}
+body.inv #jb{display:none!important}
 #hud{padding:10px 14px}
 #hud span{display:inline-block;margin-right:6px;padding:3px 9px;background:rgba(0,0,0,.45);border-radius:4px;font-size:15px}
 #hud em{display:block;margin-top:8px;font-style:normal;font-size:17px}
@@ -128,7 +130,7 @@ body.inv #invb{z-index:8}
 #inv{position:fixed;inset:0;z-index:5;display:none;color:#fff;font:700 13px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;background:rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none}
 #inv.on{display:block}
 body.inv #bar,body.inv #stats{z-index:6}
-body.inv #hit,body.inv #jump,body.inv #pad,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
+body.inv #hit,body.inv #jump,body.inv #mapb,body.inv #wmb,body.inv #hud,body.inv #x,body.inv #ctl,body.inv #bm,body.inv #vig{display:none!important}
 .isl{position:relative;width:var(--s);height:var(--s);box-sizing:border-box;background:rgba(150,160,165,.42);border:0;border-radius:0}
 .isl .ii{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.5);text-transform:none;pointer-events:none}
 .isl em{position:absolute;right:5px;bottom:3px;font:700 12px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-transform:none}
@@ -153,7 +155,20 @@ body.inv #hit,body.inv #jump,body.inv #pad,body.inv #mapb,body.inv #wmb,body.inv
 #mapb b,#wmb b{font-size:calc(var(--q)*.55)}
 #invb{top:auto;right:auto;left:calc(50% + var(--s)*3 + 21px);bottom:calc(14px + env(safe-area-inset-bottom));width:var(--s);height:var(--s);border:0;border-radius:0;gap:0;font-size:10px;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #invb b{font-size:calc(var(--s)*.4)}
-body.inv #invb{background:rgba(64,128,190,.75)}
+body.inv #invb{background:rgba(150,160,165,.42)}
+/* hotbar + inventory slots: every slot can be selected; the selected one is whitish, the others are dark (no blue) */
+#bar button{position:relative;background:rgba(150,160,165,.21)}
+#bar button.on{background:rgba(150,160,165,.42)}
+#invb{background:rgba(150,160,165,.21)}
+.ii{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;text-transform:none;pointer-events:none}
+.si,#bar button .si{position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.cn{position:absolute;right:5px;bottom:3px;font:700 12px/1 -apple-system,system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);text-transform:none;pointer-events:none}
+#bar button em{z-index:1}
+#bar button.src .si,#bar button.src .ii,#bar button.src .cn,.isl.src .si,.isl.src .ii,.isl.src .cn{opacity:.3}
+#bar button.tg,.isl.tg,#bar button.hd,.isl.hd{background:rgba(255,255,255,.4)}
+#dg{position:fixed;z-index:9;left:0;top:0;width:var(--s);height:var(--s);display:none;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+#dg.on{display:block}
+#dg .ii{font-size:calc(var(--s)*.55)}
 </style>
 </head>
 <body>
@@ -163,7 +178,7 @@ body.inv #invb{background:rgba(64,128,190,.75)}
 <div id="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
 <button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button>
-<div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; пальцем — перемещение, двумя — масштаб</div></div>
+<div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ)</div></div>
 <button id="invb"><b>🎒</b>Инв</button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
@@ -171,10 +186,9 @@ body.inv #invb{background:rgba(64,128,190,.75)}
 <div id="vig"></div>
 <button id="jump"><b>⤒</b>Прыжок</button>
 <button id="hit"><b>🪓</b><span id="hl">Удар</span></button>
-<div id="bar"><button data-s="0" class="on"><em>1</em><b>🪓</b><small>Топор</small></button><button data-s="1"><em>2</em><img src="icons/items/plan.png"><small>План</small></button><button data-s="2"><em>3</em><img src="icons/items/door.png"><small>Дверь · 15</small></button><button class="no"><em>4</em></button><button class="no"><em>5</em></button><button class="no"><em>6</em></button></div>
-<div id="touch"></div><div id="jb"><i id="jk"></i></div>
+<div id="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
+<div id="touch"></div><div id="jb"><i id="jk"></i></div><div id="dg"></div>
 <div id="stats"><div class="st" id="hp"><u>✚</u><i></i><b>100</b></div><div class="st" id="th"><u>💧</u><i></i><b>100</b></div><div class="st" id="hu"><u>🍖</u><i></i><b>100</b></div></div>
-<div id="pad">ходьба</div>
 <div id="wm"><div id="wp">
 <h2>🌍 Генерация мира</h2>
 <p class="sub">Каждый сид — новый остров. Дороги, тропы и платформы подстраиваются под рельеф, а земля под ними выравнивается.</p>
@@ -421,24 +435,27 @@ vol('morning',Math.max(0,1-d1/.2)*.45);vol('evening',Math.max(0,1-d2/.3)*.45);};
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
-window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();hu.innerHTML='<span>🪵 '+a[3]+'</span><span>🪨 '+a[4]+'</span><span>🔩 '+a[5]+'</span><span>🟡 '+a[6]+'</span>'+(a[10]?'<em>'+a[10]+'</em>':'');};})();
+window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();var m=a[10]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
 (function(){
 var t=document.getElementById('touch'),jb=document.getElementById('jb'),jk=document.getElementById('jk'),sid=-1,lid=-1,bx=0,by=0,lx=0,ly=0,R=60;
+/* the joystick always sits at the bottom-left; a thumb that lands elsewhere on the left half of the screen drags its base along (floating stick) */
 function sv(e){var dx=e.clientX-bx,dy=e.clientY-by,l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l;}G[3]=dx/R;G[4]=dy/R;jk.style.transform='translate('+dx+'px,'+dy+'px)';}
+function home(){jb.classList.remove('act');jb.style.left=jb.style.top=jb.style.bottom='';jk.style.transform='';}
 t.addEventListener('pointerdown',function(e){e.preventDefault();try{t.setPointerCapture(e.pointerId);}catch(x){}
-if(e.clientX<innerWidth/2&&sid<0){sid=e.pointerId;bx=e.clientX;by=e.clientY;jb.style.display='block';jb.style.left=(bx-R)+'px';jb.style.top=(by-R)+'px';sv(e);}
+if(e.clientX<innerWidth/2&&sid<0){sid=e.pointerId;var r=jb.getBoundingClientRect(),cx;R=r.width/2;cx=r.left+R;var cy=r.top+R;
+if(Math.hypot(e.clientX-cx,e.clientY-cy)<R*1.5){bx=cx;by=cy;}else{bx=e.clientX;by=e.clientY;jb.style.left=(bx-R)+'px';jb.style.top=(by-R)+'px';jb.style.bottom='auto';}
+jb.classList.add('act');sv(e);}
 else if(lid<0){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
 t.addEventListener('pointermove',function(e){if(e.pointerId===sid)sv(e);else if(e.pointerId===lid){G[5]+=e.clientX-lx;G[6]+=e.clientY-ly;lx=e.clientX;ly=e.clientY;}});
-function up(e){if(e.pointerId===sid){sid=-1;G[3]=0;G[4]=0;jb.style.display='none';}else if(e.pointerId===lid)lid=-1;}
+function up(e){if(e.pointerId===sid){sid=-1;G[3]=0;G[4]=0;home();}else if(e.pointerId===lid)lid=-1;}
 t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
 })();
 (function(){
 function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();f();},{passive:false});}
-var hit=document.getElementById('hit'),hl=document.getElementById('hl'),sl=document.querySelectorAll('#bar button[data-s]');
+var hit=document.getElementById('hit');
 on(hit,'pointerdown',function(){G[0]=1;hit.classList.add('on');});
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){on(hit,t,function(){G[0]=0;hit.classList.remove('on');});});
 on(document.getElementById('jump'),'pointerdown',function(){G[1]=1;});
-sl.forEach(function(b){on(b,'pointerdown',function(){G[2]=+b.dataset.s;hl.textContent=G[2]?'Строить':'Удар';if(window.slotChanged)window.slotChanged();sl.forEach(function(x){x.classList.toggle('on',x===b);});});});
 })();
 (function(){
 var KEY='minirust.world.v3',$=function(i){return document.getElementById(i);},SZ=[3.2,4.4,5.7],SP=[5,8,12],KM=[2.0,2.8,3.6];
@@ -480,20 +497,60 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
 setTimeout(function(){if(hudEl().textContent.indexOf('Загрузка')===0)fail('Игра не запустилась за 10 секунд.\nПроверьте Settings → Pages → Source: GitHub Actions и вкладку Actions.');},10000);
 </script>
 <script>(function(){
-/* inventory screen: the player model (window.PLB = models/player.bin) is drawn by the game into the empty box #ipl, the rest is HTML */
-var inv=document.getElementById('inv'),ib=document.getElementById('invb'),ig=document.getElementById('ig'),pl=document.getElementById('ipl'),cl=document.getElementById('icl'),cv=document.getElementById('canvas');
-var ITEMS=[['🪵','Дерево'],['🪨','Камень'],['🔩','Металл'],['🟡','Сера']],open=false,i,d;
-for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);}
+/* Slots + inventory screen. The player model (window.PLB = models/player.bin) is drawn by the game into the empty box #ipl, the rest is HTML.
+   Items live in 30 slots: 0..23 = inventory grid, 24..29 = hotbar. Amounts of the resources come from the game (window.RES), one stack per resource.
+   Items can be moved (drag, or tap the item and then the target slot) ONLY while the inventory is open; outside of it a tap on a hotbar slot
+   just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
+var $=function(i){return document.getElementById(i);};
+var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hl=$('hl'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
+var IT={axe:{e:'🪓',m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
+  wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/Iron_ore.png',r:2},sulfur:{i:'icons/resources/sulfur_ore.png',r:3}},
+  RID=['wood','stone','metal','sulfur'],S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
+for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
 for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChild(d);}
-function fill(){var r=window.RES||[0,0,0,0],k=0,s=ig.children;for(i=0;i<24;i++)s[i].innerHTML='';
-for(i=0;i<4;i++){var n=+r[i]||0;if(n>0&&k<24){s[k].innerHTML='<span class="ii">'+ITEMS[i][0]+'</span><em>x'+n+'</em>';k++;}}}
+for(i=0;i<6;i++)els.push(bt[i]);
+for(i=0;i<30;i++){S.push(null);sig.push('');}
+S[24]='axe';S[25]='plan';S[26]='door';
+function cnt(id){var t=IT[id];return t.r===undefined?0:(+(window.RES||[])[t.r]||0);}
+function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'+t.i+'">':'<span class="ii">'+t.e+'</span>';return n>0?h+'<i class="cn">x'+n+'</i>':h;}
+function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=24?'<em>'+(k-23)+'</em>':'')+(id?icon(id,n):'');}
+function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
+function applyMode(){var id=sel>=0?S[24+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item */
+  if(window.G[2]!==m){window.G[2]=m;hl.textContent=(m===1||m===2)?'Строить':'Удар';hb.textContent=m===0?'🪓':m===3?'✊':'🔨';if(window.slotChanged)window.slotChanged();}
+  for(var k=0;k<6;k++)bt[k].classList.toggle('on',k===sel);}
+function marks(){for(var k=0;k<30;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
+function sync(){var r=window.RES||[],k,at,f,id,n;
+  for(k=0;k<4;k++){id=RID[k];n=+r[k]||0;at=S.indexOf(id);
+    if(n>0&&at<0){f=first(0,24);if(f<0)f=first(24,30);if(f>=0)S[f]=id;}
+    else if(n<=0&&at>=0){S[at]=null;if(held===at)held=-1;}}
+  for(k=0;k<30;k++)paint(k);applyMode();marks();}
+function pick(k){sel=sel===k?-1:k;applyMode();}
+function mv(a,b){if(a===b||a<0||b<0)return;var t=S[a];S[a]=S[b];S[b]=t;sync();}
+function slotAt(x,y){var b=-1,bd=1e9,lim=0,k,r,q;for(k=0;k<30;k++){r=els[k].getBoundingClientRect();if(!r.width)continue;q=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(q<bd){bd=q;b=k;lim=r.width*.7;}}return bd<=lim?b:-1;}
+function gmove(x,y){var w=dg.offsetWidth;dg.style.transform='translate('+(x-w/2)+'px,'+(y-w/2)+'px)';}
+els.forEach(function(e,k){e.addEventListener('pointerdown',function(ev){ev.preventDefault();
+  if(!open){if(k>=24)pick(k-24);return;}
+  drag={i:k,x:ev.clientX,y:ev.clientY,on:false,mv:false,id:ev.pointerId};try{e.setPointerCapture(ev.pointerId);}catch(x){}},{passive:false});});
+window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(S[drag.i]){drag.on=true;held=-1;dg.innerHTML=icon(S[drag.i],cnt(S[drag.i]));dg.classList.add('on');}}
+  if(drag.on){var y=e.clientY-26;gmove(e.clientX,y);tg=slotAt(e.clientX,y);marks();}});
+function end(e,cancel){if(!drag||e.pointerId!==drag.id)return;var dr=drag;drag=null;
+  if(dr.on){dg.classList.remove('on');if(!cancel){var t=slotAt(e.clientX,e.clientY-26);if(t>=0)mv(dr.i,t);}}
+  else if(!cancel&&!dr.mv&&open){if(held>=0){if(held!==dr.i)mv(held,dr.i);held=-1;}else if(S[dr.i])held=dr.i;}
+  tg=-1;marks();}
+window.addEventListener('pointerup',function(e){end(e,false);});
+window.addEventListener('pointercancel',function(e){end(e,true);});
 function rect(){var r=pl.getBoundingClientRect(),c=cv.getBoundingClientRect();window.PLR=[(r.left-c.left)/c.width,(r.top-c.top)/c.height,r.width/c.width,r.height/c.height];}
-function set(o){open=o;inv.classList.toggle('on',o);document.body.classList.toggle('inv',o);window.G[13]=o?1:0;if(o){rect();fill();}else window.PLR=null;}
-window.invRefresh=function(){if(open)fill();};
+function set(o){open=o;inv.classList.toggle('on',o);document.body.classList.toggle('inv',o);window.G[13]=o?1:0;
+  if(o)rect();else{window.PLR=null;dg.classList.remove('on');drag=null;held=-1;tg=-1;}
+  sync();}
+window.invRefresh=sync;
 ib.addEventListener('pointerdown',function(e){e.preventDefault();set(!open);},{passive:false});
 inv.addEventListener('pointerdown',function(e){if(e.target===inv||e.target===pl){e.preventDefault();set(false);}},{passive:false});
-window.addEventListener('keydown',function(e){if(e.key==='Tab'||e.key==='i'||e.key==='I'){e.preventDefault();set(!open);}else if(e.key==='Escape'&&open)set(false);});
+window.addEventListener('keydown',function(e){if(e.key==='Tab'||e.key==='i'||e.key==='I'){e.preventDefault();set(!open);}else if(e.key==='Escape'&&open)set(false);else if(!open&&e.key>='1'&&e.key<='6')pick(+e.key-1);});
 window.addEventListener('resize',function(){if(open)rect();});
+window.INV={slots:S,pick:pick,mv:mv,open:function(){return open;}};   /* for tests */
+sync();
 if(/[?&]tp=1/.test(location.search))window.TPV=1;   /* third person camera: the player model is visible in the world */
 fetch('models/player.bin?v='+BV).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)window.PLB=b;}).catch(function(){});
 })();</script>
