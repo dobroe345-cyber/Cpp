@@ -1797,8 +1797,8 @@ static void render(float dt) {
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
   bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
   float emE = emK*emK*(3.f - 2.f*emK); bool tpv = tpf || emE > .3f;
-  float cxp = px, cyp = py + 1.7f, czp = pz;
-  if (tpf || emE > 0.f) { float dd = tpf ? 3.2f : 3.4f*emE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + .35f*(tpf ? 1.f : emE); czp += cosf(yaw)*cosf(pitch)*dd;
+  float cxp = px, cyp = py + 1.7f - (tpf ? 0.f : .75f*emE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  if (tpf || emE > 0.f) { float dd = tpf ? 3.2f : 3.6f*emE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
