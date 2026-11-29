@@ -213,7 +213,7 @@ static float hgtB(float x, float z) {
     h += (hs - h)*rk*.75f*sst(5.f, 10.f, h);
   }
   float cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // sea cliffs
-  if (cl > 0.f) { float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f;   // a lumpy, not flat, top h = fmaxf(h, h + (top - h)*cl*fminf(1.f, fmaxf(0.f, (dc - 14.f)/18.f))*(1.f - sst(45.f, 90.f, dc))); }
+  if (cl > 0.f) { float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f; h = fmaxf(h, h + (top - h)*cl*fminf(1.f, fmaxf(0.f, (dc - 14.f)/18.f))*(1.f - sst(45.f, 90.f, dc))); }
   h += ((pn(x*.075f + 1, z*.075f) - .5f)*1.1f + (pn(x*.095f, z*.095f + 5) - .5f)*(.45f + 1.2f*rk))*sst(2.5f, 6.f, h);   // surface roughness
   {   // no ponds: away from the shore the ground never dips down to the water, so the only water is the sea. The floor rises from the sea bed over the beach to dry land
     float fl = -1.f + 1.15f*sst(4.f, 12.f, dc) + 1.85f*sst(12.f, 50.f, dc);
