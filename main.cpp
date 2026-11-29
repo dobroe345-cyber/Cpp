@@ -1185,8 +1185,8 @@ static void plyInventory() {   // the player stands in the inventory screen: dra
   float r[4]; if (!ply.ready || !plyRect(r)) return;
   int vx = (int)(r[0]*W), vw = (int)(r[2]*W), vh = (int)(r[3]*H), vy = H - (int)(r[1]*H) - vh; if (vw < 8 || vh < 8) return;
   glEnable(GL_SCISSOR_TEST); glScissor(vx, vy, vw, vh); glClear(GL_DEPTH_BUFFER_BIT); glViewport(vx, vy, vw, vh); glEnable(GL_DEPTH_TEST);
-  float a = (float)vw/vh, f = 1.f/tanf(.2f), n = .1f, fa = 30.f, Pm[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
-  float V[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.93f,-4.7f,1}, VP[16]; mul(VP, Pm, V);
+  float a = (float)vw/vh, f = fminf(4.35f, 4.7f*a/.62f), n = .1f, fa = 30.f, Pm[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
+  float V[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.92f,-4.7f,1}, VP[16]; mul(VP, Pm, V);
   float ld[3] = {-.45f, .55f, .7f}; float l = sqrtf(ld[0]*ld[0] + ld[1]*ld[1] + ld[2]*ld[2]); for (int k = 0; k < 3; k++) ld[k] /= l;
   plyDraw(VP, 0.f, 0.f, 0.f, -.28f, ld, .5f);
   glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, W, H);

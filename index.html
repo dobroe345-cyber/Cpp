@@ -121,8 +121,8 @@ button.on{background:rgba(240,180,50,.85);border-color:#fff;color:#2a1c00}
 #bar button,#bar button.on{border:0;border-radius:0;box-shadow:none}
 #mx{border:0}
 /* inventory */
-:root{--s:64px;--c:38px}
-@media(max-height:480px){:root{--s:50px;--c:30px}}
+:root{--s:64px;--q:40px;--sh:105px;--lw:max(120px,calc(50vw - var(--s)*3 - 15px - 24px - 3vw - env(safe-area-inset-left)))}
+@media(max-height:480px){:root{--s:50px;--q:34px;--sh:93px}}
 #invb{top:calc(12px + env(safe-area-inset-top));right:calc(142px + env(safe-area-inset-right));width:54px;height:54px;border-radius:12px}
 body.inv #invb{z-index:8}
 #inv{position:fixed;inset:0;z-index:5;display:none;color:#fff;font:700 13px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;background:rgba(0,0,0,.16);touch-action:none;-webkit-user-select:none;user-select:none}
@@ -135,15 +135,25 @@ body.inv #hit,body.inv #jump,body.inv #pad,body.inv #mapb,body.inv #wmb,body.inv
 #ibd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--s) + 12px + env(safe-area-inset-bottom))}
 #ihd{margin:0 0 6px;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #ig{display:grid;grid-template-columns:repeat(6,var(--s));gap:6px}
-#ipl{position:absolute;left:calc(3vw + env(safe-area-inset-left));top:6vh;width:24vw;height:62vh;pointer-events:none}
-#icl{position:absolute;left:calc(3vw + env(safe-area-inset-left));top:calc(6vh + 62vh + 10px);display:flex;gap:4px}
-#icl .isl{width:var(--c);height:var(--c)}
-#itm{position:absolute;left:calc(3vw + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));padding:9px 16px;background:rgba(150,160,165,.42);font-size:12px}
+#ilc{position:absolute;left:calc(3vw + env(safe-area-inset-left));top:6vh;bottom:calc(14px + var(--s) + 12px + env(safe-area-inset-bottom));width:var(--lw);display:flex;flex-direction:column}
+#ipl{flex:1;min-height:0;pointer-events:none}
+#icl{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+#icl .isl{width:auto;height:auto;aspect-ratio:1}
+#itm{position:absolute;left:calc(3vw + env(safe-area-inset-left));bottom:calc(14px + (var(--s) - 36px)/2 + env(safe-area-inset-bottom));height:36px;display:flex;align-items:center;padding:0 16px;background:rgba(150,160,165,.42);font-size:12px}
 #ict{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;min-width:210px;padding:11px 20px;background:rgba(150,160,165,.5);font-size:15px;letter-spacing:.8px}
 #ict i{font-style:normal;font-size:17px}
 #iqc{position:absolute;left:calc(50% + var(--s)*3 + 40px);bottom:calc(14px + var(--s) + 12px + 52px + env(safe-area-inset-bottom));font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #iqc .isl{margin-top:6px;width:calc(var(--s)*.75);height:calc(var(--s)*.75)}
 #iqc img{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
+/* hp / thirst / hunger in the top-right corner; the map and world buttons are small squares under them; the inventory button is a slot at the right of the hotbar */
+#stats{top:calc(6px + env(safe-area-inset-top));bottom:auto;right:calc(12px + env(safe-area-inset-right))}
+#mapb,#wmb{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);width:var(--q);height:var(--q);border-radius:0;border:0;gap:0;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#mapb{right:calc(12px + env(safe-area-inset-right))}
+#wmb{right:calc(12px + var(--q) + 6px + env(safe-area-inset-right))}
+#mapb b,#wmb b{font-size:calc(var(--q)*.55)}
+#invb{top:auto;right:auto;left:calc(50% + var(--s)*3 + 21px);bottom:calc(14px + env(safe-area-inset-bottom));width:var(--s);height:var(--s);border:0;border-radius:0;gap:0;font-size:10px;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#invb b{font-size:calc(var(--s)*.4)}
+body.inv #invb{background:rgba(64,128,190,.75)}
 </style>
 </head>
 <body>
@@ -154,8 +164,8 @@ body.inv #hit,body.inv #jump,body.inv #pad,body.inv #mapb,body.inv #wmb,body.inv
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
 <button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; пальцем — перемещение, двумя — масштаб</div></div>
-<button id="invb"><b>🎒</b></button>
-<div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ipl"></div><div id="icl"></div><div id="itm">Создать команду</div>
+<button id="invb"><b>🎒</b>Инв</button>
+<div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
 <div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
 <div id="vig"></div>
