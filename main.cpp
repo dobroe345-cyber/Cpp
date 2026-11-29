@@ -115,7 +115,9 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
-  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float s=(q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;for(int i=0;i<8;i++){float a=float(i)*.785;vec2 o=vec2(cos(a),sin(a))*.0011;s+=(q.z-bs>up(texture2D(sm,q.xy+o)))?0.:1.;}float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s/9.,1.-smoothstep(.8,1.,e));}"
+  "float shw1(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return (q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;}"   // one tap: for the grass blades (thin, many layers on top of each other when looking down)
+  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,s=(z>up(texture2D(sm,q.xy)))?0.:1.;for(int i=0;i<4;i++){float a=float(i)*1.571;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0011)))?0.:1.;}"
+  "if(s>.5&&s<4.5){for(int i=0;i<4;i++){float a=float(i)*1.571+.785;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0011)))?0.:1.;}s/=9.;}else s/=5.;float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"   // 5 taps; the other 4 only on a shadow edge (where the first five disagree): the same picture as 9 taps, in the lit / fully shadowed areas (almost everywhere) it is 5
   "void main(){if(tx>.5&&tx<1.5&&d>=110.){gl_FragColor=vec4(fog,1.);return;}vec3 c=vc;float a=1.;"
   "if(tx<.5){vec3 al=vc;vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));if(dot(N,ey-wp)<0.)N=-N;bool pc=vc.b>19.5,lfx=vc.b>29.5,rk=vc.r>5.&&!pc;"
   "if(rk){float m10=floor(vc.r/10.),mt=m10-1.,sn=0.;if(mt>7.5){mt-=8.;sn=1.;}vec3 bs=mt<.5?vec3(.62,.62,.64):(mt<1.5?vec3(.3,.2,.16):(mt<2.5?vec3(.2,.22,.17):(mt<3.5?vec3(.42,.4,.38):(mt<4.5?vec3(.2,.42,.16):(mt<5.5?vec3(.05,.15,.05):(mt<6.5?vec3(.08,.18,.07):vec3(.3,.26,.12)))))));"
@@ -147,7 +149,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float wc=smoothstep(.62,.66,hw+(r0-.5)*.35)*lc*smoothstep(1.5,4.,dp)*fd*.7;"
   "float ef=1.-smoothstep(.07,.07+ew*1.5,dq),sw=fract(dq*1.6+tm*.18+sn*.6),bn=smoothstep(0.,ew*1.6+.02,sw)*(1.-smoothstep(.1,.12+ew*1.6,sw))*(1.-smoothstep(.25,1.,dq));"   // edge line + surf lines rolling in, broken into lace
   "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(clamp(.45+dk*.6+fr*.35,.45,.98),fm)*smoothstep(-.01,.01,dp);}"
-"else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
+"else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx>5.5){c=vc;}"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+vec3(1.,1.,.96)*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,vc.z);}"
   "float ff=tx>3.5?0.:clamp(d/110.,0.,1.);gl_FragColor=vec4(mix(c,fog,ff),a);}";
@@ -1890,6 +1892,7 @@ static void cloudQuad(bool rays) {   // full-screen quad; with rays: the view ra
   V4(0); V4(1); V4(2); V4(0); V4(2); V4(3);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBufferData(GL_ARRAY_BUFFER, vb.size()*sizeof(V), vb.data(), GL_STREAM_DRAW); attribs(); glDrawArrays(GL_TRIANGLES, 0, 6); vb.clear();
 }
+static bool cloudOn = true;   // false while the camera looks so far down that no pixel can show sky: no cloud pass, no cloud layer
 static void cloudPass(const float* sky, const float* top, float lt, float dt) {   // ray-march the clouds into the small texture (frame start)
   static float ctm = 0; ctm += dt;
   int w = (W + cloudDv - 1)/cloudDv, h = (H + cloudDv - 1)/cloudDv; if (w < 1) w = 1; if (h < 1) h = 1;
@@ -1923,10 +1926,10 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   collectTerrain();
   setU(A, sky, lo, 0.f); drawCells(fr, 0, false); drawPlats(fr, false);            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
   if (mReady) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
-  setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 3. terrain
-  setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 4. grass (wind in the vertex shader)
+  setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
+  setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
   setU(A, sky, lo, 0.f); trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
-  cloudComp();                                                                       // 6. clouds (ray-marched at frame start), only where the sky is still visible
+  if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
   if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
@@ -1948,7 +1951,8 @@ static void render(float dt) {
   bool shOn = shOk && L0[1] > .08f;
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
-  cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
+  cloudOn = pitch > -.62f;   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
+  if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
@@ -2078,7 +2082,7 @@ static void loop() {
 }
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;   // lighter shadows: 4+1 samples instead of 9; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
-  if (gqSh) { fs0 = strRep(fs0, "i<8;i++){float a=float(i)*.785;", "i<4;i++){float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "return mix(1.,s/9.,", "return mix(1.,s/5.,"); }
+  if (gqSh) { fs0 = strRep(fs0, "float a=float(i)*1.571;", "float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "if(s>.5&&s<4.5){", "if(false){"); }
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
