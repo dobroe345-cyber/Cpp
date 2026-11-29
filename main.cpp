@@ -97,7 +97,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
-  "float ck(vec2 p){float a=abs(n(p*.62+vec2(11.,3.))-.5),b=abs(n(p*2.1+vec2(5.,17.))-.5),m1=smoothstep(.38,.62,n(p*.21+vec2(2.,9.))),m2=smoothstep(.5,.7,n(p*.37+vec2(31.,4.)));return max((1.-smoothstep(0.,.016,a))*m1,(1.-smoothstep(0.,.02,b))*m2*.8*(1.-smoothstep(14.,40.,d)));}"
+  "float ck(vec2 p){float a=abs(n(p*.62+vec2(11.,3.))-.5),b=abs(n(p*2.1+vec2(5.,17.))-.5),m1=smoothstep(.38,.62,n(p*.21+vec2(2.,9.))),m2=smoothstep(.5,.7,n(p*.37+vec2(31.,4.)));return max((1.-smoothstep(0.,.03,a))*m1,(1.-smoothstep(0.,.034,b))*m2*.85*(1.-smoothstep(14.,40.,d)));}"
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
@@ -115,7 +115,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);al=mix(al,mountainRock,max(smoothstep(.1,.2,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)));"
-  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(30.,80.,d));vec3 ac=vec3(.19,.19,.2)*(.8+.5*g2)*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.3,.29,.28),smoothstep(.62,.8,n(p*.9+3.))*.35);ac=mix(ac,vec3(.03,.03,.035),cr*.92);vec3 gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2);gv=mix(gv,vec3(.3,.42,.14),smoothstep(.5,.75,n(p*6.+2.))*.5*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*max(ra,pa));}"
+  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(30.,80.,d));vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.05,.05,.055),cr*.95);vec3 gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2);gv=mix(gv,vec3(.3,.42,.14),smoothstep(.5,.75,n(p*6.+2.))*.5*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*max(ra,pa));}"
   "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,e=.25,fd=1.-smoothstep(25.,90.,d),h0=wv(p),hx=wv(p+vec2(e,0.)),hz=wv(p+vec2(0.,e));vec3 N=normalize(vec3((h0-hx)*2.*fd,1.,(h0-hz)*2.*fd)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),fr=pow(1.-max(dot(N,V),0.),4.);"
   "vec3 base=mix(mix(vec3(.3,.78,.72),vec3(.08,.5,.72),clamp(dp/1.5,0.,1.)),vec3(.03,.22,.5),clamp((dp-1.5)/3.,0.,1.));vec3 Ls=L.y>0.?L:-L;float sp=pow(max(dot(reflect(-V,N),Ls),0.),140.);"
@@ -1473,7 +1473,7 @@ static float ns2(float x, float z) {   // = n() of the shader
 static float crackAt(float x, float z) {   // 0..1, 1 = in the middle of a crack
   float a = fabsf(ns2(x*.62f + 11.f, z*.62f + 3.f) - .5f), b = fabsf(ns2(x*2.1f + 5.f, z*2.1f + 17.f) - .5f);
   float m1 = sst(.38f, .62f, ns2(x*.21f + 2.f, z*.21f + 9.f)), m2 = sst(.5f, .7f, ns2(x*.37f + 31.f, z*.37f + 4.f));
-  return fmaxf((1.f - sst(0.f, .016f, a))*m1, (1.f - sst(0.f, .02f, b))*m2*.8f);
+  return fmaxf((1.f - sst(0.f, .03f, a))*m1, (1.f - sst(0.f, .034f, b))*m2*.85f);
 }
 static inline void roadT(float x, float z, int& t0, int& t1, int& t2) {   // road / trail / platform coverage (0..255) of the mask around the player
   int i = (int)floorf((x - rox)/(RWS/RWN)), j = (int)floorf((z - roz)/(RWS/RWN)); if (i < 0 || j < 0 || i >= RWN || j >= RWN) { t0 = t1 = t2 = 0; return; }
@@ -1660,8 +1660,14 @@ static void unloadFar() {
     else { if (dx*dx + dz*dz > 40000.f) for (int k = 0; k < 4; k++) if (c->c[k].built) cellFree(c->c[k]); ++it; } }
   for (auto it = gcm.begin(); it != gcm.end();) { GChunk* g = it->second; if (gcD2(g->cx, g->cz) > 6400.f) { bufPut(g->vbo); delete g; it = gcm.erase(it); } else ++it; }
 }
+static bool rdirty = true, rup = true;   // rup: the mask changed on the CPU and has to be uploaded to the GPU
+static void roadSync() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units); the grass bake and the terrain shader both read it
+  float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
+  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); rup = true; rdirty = false; }
+}
 static void streamWorld(bool force) {
   PROF_SCOPE(12);
+  roadSync();   // after a teleport the mask is still the old one: grass baked with it would grow all over the new road
   double t0 = emscripten_get_now(); const double BUD = force ? 1e9 : 3.0; auto over = [&]() { return emscripten_get_now() - t0 > BUD; };
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
   static vector<pair<float, int> > ord;
@@ -1742,11 +1748,9 @@ static void quadUV(float x, float y, float z, float ux, float uy, float uz, floa
   tv(x-ux-vx, y-uy-vy, z-uz-vz, 0, 0, e); tv(x+ux-vx, y+uy-vy, z+uz-vz, 1, 0, e); tv(x+ux+vx, y+uy+vy, z+uz+vz, 1, 1, e);
   tv(x-ux-vx, y-uy-vy, z-uz-vz, 0, 0, e); tv(x+ux+vx, y+uy+vy, z+uz+vz, 1, 1, e); tv(x-ux+vx, y+uy+vy, z-uz+vz, 0, 1, e);
 }
-static bool rdirty = true;
-static void roadTex() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units) and bind it for the terrain shader
-  float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
+static void roadTex() {   // bind the road mask for the terrain shader (and upload it when it changed)
   glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex);
-  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rdirty = false; }
+  roadSync(); if (rup) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rup = false; }
   glUniform1i(uRm, 0); glUniform3f(uRmo, rox, roz, RWS);
 }
 
