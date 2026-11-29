@@ -61,6 +61,14 @@ struct Fin { int id; float x, y, bx, by; };        // finger
 
 static vector<V> vb; static vector<Blk> blks;
 static GLuint shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
+// Optional quality settings from the page address (none of them is active unless the address asks for it):
+//   ?res=1 / ?res=0.75 ... caps the render pixel ratio (default 1.5), ?res=auto lowers it only while the frame rate is under 55 and raises it back,
+//   ?sh=lo 5 shadow samples instead of 9, ?cl=lo 3 cloud noise octaves instead of 5, ?blur=0 (page only) no blur behind the buttons.
+EM_JS(float, qRes, (), { var q = location.search.match(/[?&]res=(auto|[0-9.]+)/); if (!q) return 0; return q[1] == "auto" ? -1 : (parseFloat(q[1]) || 0); });
+EM_JS(int, qLo, (const char* k), { return new RegExp("[?&]" + UTF8ToString(k) + "=lo").test(location.search) ? 1 : 0; });
+EM_JS(int, meterOn, (), { return /[?&]fps=1/.test(location.search) ? 1 : 0; });
+EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; w.CPUN = (w.CPUN || 0) + 1; });
+
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
@@ -1812,27 +1820,47 @@ static void newWorld() {   // (re)generate everything from the menu settings
 #endif
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
+static float resOpt = 0, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4; static int aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
+static void autoRes(double now, float kMax) {   // ?res=auto: once a second, if fewer than 55 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
+  aN++; if (aT0 == 0) { aT0 = now; aN = 0; return; }
+  if (now - aT0 < 1000) return;
+  float fps = aN*1000.f/(float)(now - aT0); aT0 = now; aN = 0;
+  if (now < aHold) return;
+  float sMin = fminf(1.f, .75f/kMax);
+  if (aPrevS > 0) { if (fps < aPrevFps + 2.f) { autoS = aPrevS; aHold = now + 30000; } aPrevS = 0; return; }   // fewer pixels did not help (Low Power Mode cap, CPU bound): undo, retry later
+  if (fps < 55.f) { if (now - aRaise < 3500) aWait = fminf(aWait*2, 64.f);
+    float ns = fmaxf(floorf(autoS*sqrtf(fps/58.f)*20.f)/20.f, sMin); if (ns >= autoS) ns = fmaxf(autoS - .05f, sMin);
+    if (ns < autoS) { aPrevS = autoS; aPrevFps = fps; autoS = ns; } aGood = 0; }
+  else if (fps > 58.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .1f); aGood = 0; aRaise = now; } }
+  else aGood = 0;
+}
 static void loop() {
   double now = emscripten_get_now(); float dt = fminf((float)((now-last)/1000), .05f); last = now;
   double cw, ch; emscripten_get_element_css_size("#canvas", &cw, &ch);
   K = fminf((float)emscripten_get_device_pixel_ratio(), 1.5f);
+  if (resOpt > 0) K = fminf(K, resOpt); else if (resOpt < 0) { autoRes(now, K); K *= autoS; }
   int nw = (int)(cw*K), nh = (int)(ch*K);
   if (nw != W || nh != H) { W = nw; H = nh; emscripten_set_canvas_element_size("#canvas", W, H); }
   if (W < 2 || H < 2) return;
-  if (!wInit || gk(12)) { newWorld(); wInit = true; }
+  if (!wInit || gk(12)) { newWorld(); wInit = true; aHold = emscripten_get_now() + 4000; }
   streamWorld(false); update(dt); render(dt);
+  if (meter) cpuOut(emscripten_get_now() - now);
 #ifdef PROF
   profFrame();
 #endif
 }
 int main() {
-  EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0;
+  EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
+  resOpt = qRes(); meter = meterOn();
   auto gctx = emscripten_webgl_create_context("#canvas", &a); emscripten_webgl_make_context_current(gctx); emscripten_webgl_enable_extension(gctx, "OES_standard_derivatives"); instOk = emscripten_webgl_enable_extension(gctx, "ANGLE_instanced_arrays");
 #ifdef NO_INST
   instOk = false;
 #endif
   {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
-    const string vs0 = VS, fs0 = FS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+    string fs0 = FS;
+    if (qLo("sh")) { fs0 = strRep(fs0, "i<8;i++){float a=float(i)*.785;", "i<4;i++){float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "return mix(1.,s/9.,", "return mix(1.,s/5.,"); }
+    if (qLo("cl")) fs0 = strRep(fs0, "for(int i=0;i<5;i++){s+=a*n(p);", "for(int i=0;i<3;i++){s+=a*n(p);");
+    const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
     const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
     for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
       string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
