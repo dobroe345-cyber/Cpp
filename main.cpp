@@ -147,6 +147,7 @@ static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm"
 static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 16, 16, 1};   // 16 mat4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
+static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
 static Prog PV[V_N]; static int curV = -1; static float uVal[U_N][16]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
 static void uPut(const Prog& P, int id) { GLint l = P.loc[id]; if (l < 0) return; const float* v = uVal[id];
   switch (UKIND[id]) { case 16: glUniformMatrix4fv(l, 1, 0, v); break; case 3: glUniform3fv(l, 1, v); break; case 1: glUniform1f(l, v[0]); break; default: glUniform1i(l, (int)v[0]); } }
@@ -159,14 +160,14 @@ static void uMat(int id, const float* m) { uSet(id, m, 16); }
 static void uV3(int id, const float* v) { uSet(id, v, 3); }
 static void uV3(int id, float a, float b, float c) { float v[3] = {a, b, c}; uSet(id, v, 3); }
 static void uF(int id, float a) { uSet(id, &a, 1); }
-static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P.p); curV = k; unsigned d = P.dirty; P.dirty = 0; for (int id = 0; d; id++, d >>= 1) if (d & 1) uPut(P, id); }
+static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P.p); curV = k; unsigned d = P.dirty; P.dirty = 0; for (int id = 0; d && id < U_N; id++, d >>= 1) if (d & 1) uPut(P, id); }
 static int txV(float t) { int i = (int)(t + .5f); return i <= 0 ? V_T0 : i == 1 ? V_T1 : i == 2 ? V_T2 : i == 3 ? V_T3 : i <= 5 ? V_T4 : i == 6 ? V_T6 : i == 7 ? V_T7 : V_T8; }
 static void useTx() { useV(txV(txU)); }   // back to the world program after another program (shadow, player model) was used
 static string strRep(string s, const string& a, const string& b) { size_t i = s.find(a); if (i != string::npos) s.replace(i, a.size(), b); return s; }
 static void mkProg(int k, const string& vs, const string& fs, bool shadow) {
   GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs.c_str())); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs.c_str()));
   const char* an[6] = {"p", "c", "i0", "i1", "i2", "i3"}; for (int a = 0; a < 6; a++) glBindAttribLocation(p, a, an[a]); glLinkProgram(p);
-  Prog& P = PV[k]; P.p = p; P.dirty = ~0u; for (int id = 0; id < U_N; id++) P.loc[id] = (shadow == (id >= U_SLM)) ? glGetUniformLocation(p, UNAME[id]) : -1;
+  Prog& P = PV[k]; P.p = p; P.dirty = U_ALL; for (int id = 0; id < U_N; id++) P.loc[id] = (shadow == (id >= U_SLM)) ? glGetUniformLocation(p, UNAME[id]) : -1;
   glUseProgram(p); curV = k; const char* tn[6] = {"t0", "t1", "t2", "t3", "t4", "t5"}; for (int t = 0; t < (shadow ? 4 : 6); t++) glUniform1i(glGetUniformLocation(p, tn[t]), 2 + t);
   curV = -1;   // bound, but its uniforms are not uploaded yet: the next useV() binds it properly
 }
