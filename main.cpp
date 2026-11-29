@@ -103,12 +103,13 @@ EM_JS(void, mapImg, (const unsigned char* p, int m, float e), { var c = document
 
 static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
   "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.16*sin(tm*.7)+.1*sin(dot(p.xz,vec2(.06,.045))-tm*1.15);q.y+=o;}"
-  "else if(tx>7.5&&c.r>1.5){cc.r-=2.;float w=sin(tm*2.+p.x*.7+p.z*.5)*.03;q.x+=w;q.z+=w*.5;}"   // grass tips (red channel +2) sway in the vertex shader
+  "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
+  "float ck(vec2 p){p+=vec2(n(p*4.7+vec2(3.,8.)),n(p*4.1+vec2(9.,2.)))*.42-.21;float a=abs(n(p*.62+vec2(11.,3.))-.5),b=abs(n(p*2.1+vec2(5.,17.))-.5),m1=smoothstep(.38,.62,n(p*.21+vec2(2.,9.))),m2=smoothstep(.5,.7,n(p*.37+vec2(31.,4.)));return max((1.-smoothstep(0.,.03,a))*m1,(1.-smoothstep(0.,.034,b))*m2*.85*(1.-smoothstep(14.,40.,d)));}"
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
@@ -126,7 +127,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);al=mix(al,mountainRock,max(smoothstep(.1,.2,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)));"
-  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r),rg=smoothstep(.03,.3,rv.r),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);vec3 ac=vec3(.21,.21,.22)*(.8+.5*g2)*(.9+.2*n(p*1.5)),gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2),rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*max(ra,pa));}"
+  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(30.,80.,d));vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.86+.28*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.05,.05,.055),cr*.95);vec3 gv=mix(vec3(.45,.4,.34),vec3(.55,.5,.42),g2);gv=mix(gv,vec3(.3,.42,.14),smoothstep(.5,.75,n(p*6.+2.))*.5*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*max(ra,pa));}"
   "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,e=.25,fd=1.-smoothstep(25.,90.,d),h0=wv(p),hx=wv(p+vec2(e,0.)),hz=wv(p+vec2(0.,e));vec3 N=normalize(vec3((h0-hx)*2.*fd,1.,(h0-hz)*2.*fd)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),fr=pow(1.-max(dot(N,V),0.),4.);"
   "vec3 base=mix(mix(vec3(.3,.78,.72),vec3(.08,.5,.72),clamp(dp/1.5,0.,1.)),vec3(.03,.22,.5),clamp((dp-1.5)/3.,0.,1.));vec3 Ls=L.y>0.?L:-L;float sp=pow(max(dot(reflect(-V,N),Ls),0.),140.);"
@@ -334,7 +335,7 @@ struct Cfg { double seed; float size; int plat, loops, trails; };
 static vector<Poly> polys; static vector<Plat> plats;
 // ---- tunables (the seed, map size and the number of platforms / roads / trails come from the menu in index.html) ----
 // RHW/RSH: half width of the asphalt / of the gravel shoulder.  THW/TSH: the same for a trail.  PHX/PHZ: half size of a platform (24 x 18 units).
-static const float RHW = 3.f, RSH = 1.6f, THW = .8f, TSH = .8f, PHX = 12.f, PHZ = 9.f;
+static const float RHW = 3.8f, RSH = 2.f, THW = .8f, TSH = .8f, PHX = 12.f, PHZ = 9.f;
 static const float RMINH = 3.4f, TMINH = 3.f;          // roads / trails never go lower than this (the beach sand ends here)
 static float spX = 0, spZ = 0, spYaw = 0;              // spawn point (next to a road)
 static struct { int nPlat, nRoad, nTrail, unlinked; float roadLen, trailLen; } WS;
@@ -477,7 +478,7 @@ static void finalizePoly(Poly& P) {   // arc length, height profile, flatten the
   int n = (int)P.x.size(); if (n < 2) return;
   P.s.assign(n, 0.f); for (int i = 1; i < n; i++) P.s[i] = P.s[i-1] + hypotf(P.x[i] - P.x[i-1], P.z[i] - P.z[i-1]);
   profile(P);
-  bool road = P.type == 0; float core = road ? RHW + RSH + 2.4f : THW + 1.f, blend = road ? 9.f : 4.5f, wmax = road ? 1.f : .6f, kc = road ? 5.6f : 1.8f, dr = road ? 18.f : 9.f;
+  bool road = P.type == 0; float core = road ? RHW + RSH + 2.4f : THW + 1.f, blend = road ? 9.f : 4.5f, wmax = road ? 1.f : .6f, kc = road ? RHW + RSH + 1.f : 1.8f, dr = road ? 18.f : 9.f;
   vector<float>& DF = road ? gRd : gTd; aGen = (unsigned short)(aGen + 1); if (!aGen) aGen = 1;   // every polyline gets its own id (platforms use 0)
   for (int i = 0; i + 1 < n; i++) {
     float x0 = P.x[i], z0 = P.z[i], x1 = P.x[i+1], z1 = P.z[i+1];
@@ -736,10 +737,6 @@ static void rasterWindow(float cx, float cz) {
       unsigned char b = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - sd/2.4f))*255.f + .5f), m = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - ss*.5f))*255.f + .5f); if (b > t[2]) t[2] = b; if (sd < 1.8f) t[3] = m;
     }
   }
-}
-static bool roadCov(float x, float z) {   // CPU side lookup of the same mask (keeps grass off roads)
-  int i = (int)floorf((x - rox)/(RWS/RWN)), j = (int)floorf((z - roz)/(RWS/RWN)); if (i < 0 || j < 0 || i >= RWN || j >= RWN) return false;
-  const unsigned char* t = rbuf + (j*RWN + i)*4; return t[0] > 6 || t[1] > 40 || t[2] > 6;
 }
 // ---- minimap (whole island, hill-shaded, with roads, trails and platforms) ----
 static void mmLine(unsigned char* img, int M, float x0, float z0, float x1, float z1, float hw, float r, float g, float b, float a) {
@@ -1234,9 +1231,43 @@ static void plyInventory() {   // the player stands in the inventory screen: dra
   plyDraw(VP, 0.f, 0.f, 0.f, -.28f, ld, .5f);
   glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, W, H);
 }
+// ---- ore deposits: stone (node type 1), metal (5) and sulfur (6) boulders in small groups. A 44 unit lattice decides where a group may be (rocky hill country and the
+// feet of the mountains are favoured, open ground gets a few too, the desert and the snow are rich in sulfur / metal), pure function of the seed so every chunk agrees. ----
+static const float OCS = 44.f;
+static float rockyAt(float x, float z) {   // 0..1: rocky hill patches and the mountain massifs (same noise fields as the terrain)
+  float hil = sst(.3f, .72f, pn(x*.0045f - 9, z*.0045f + 13)), patch = sst(.55f, .74f, pn(x*.017f + 3, z*.017f))*(.35f + .65f*hil);
+  float ux = .8f*x - .6f*z, uz = .6f*x + .8f*z;
+  float wx = ux + (pn(x*.006f + 3, z*.006f) - .5f)*120.f + (pn(uz*.017f, ux*.017f + 3) - .5f)*30.f, wz = uz + (pn(x*.006f, z*.006f + 8) - .5f)*120.f + (pn(ux*.017f + 9, uz*.017f) - .5f)*30.f;
+  float reg = pn(wx*.0022f + 17, wz*.0022f - 5)*.55f + pn(wz*.0031f - 3, wx*.0031f + 29)*.3f + pn(wx*.013f, wz*.013f + 21)*.15f;
+  return fmaxf(patch, sst(.5f, .72f, reg));
+}
+static int oreCell(int i, int j, float* ox, float* oz, int* ot) {   // boulders of lattice cell (i, j): up to 4, returns the count
+  float cx = (i + .12f + .76f*vn(i*7 + 1, j*13 + 4))*OCS, cz = (j + .12f + .76f*vn(i*11 + 5, j*3 + 9))*OCS;
+  float sl, h = meshH(cx, cz, &sl); if (h < 3.2f || h > 78.f || hypotf(cx - spX, cz - spZ) < 16.f) return 0;
+  float bio = biomeAt(cx, cz), rk = rockyAt(cx, cz), p = .3f + .5f*rk + (bio > .3f ? .14f : 0.f);
+  if (vn(i*131 + 7, j*197 + 3) > p) return 0;
+  int want = 2 + (int)(vn(i*17 + 2, j*5 + 8)*3.f), n = 0;
+  for (int k = 0; k < want*4 && n < want; k++) {
+    float a = vn(i*23 + k*7, j*31 + k*3)*6.2832f, d = k ? 3.6f + 6.f*vn(i*5 + k*13, j*19 + k*11) : 0.f, x = cx + cosf(a)*d, z = cz + sinf(a)*d, s2;
+    float hh = meshH(x, z, &s2); if (hh < 2.8f || s2 > .4f || blockedAt(x, z) || hypotf(x - spX, z - spZ) < 8.f) continue;
+    bool near = false; for (int q = 0; q < n; q++) if (hypotf(x - ox[q], z - oz[q]) < 4.4f) near = true; if (near) continue;
+    float q = vn(i*41 + k*3, j*29 + k*17), bi = biomeAt(x, z);
+    int t = bi > 1.3f ? (q < .38f ? 1 : q < .76f ? 5 : 6) : bi > .3f ? (q < .28f ? 1 : q < .5f ? 5 : 6) : rk > .5f ? (q < .42f ? 1 : q < .82f ? 5 : 6) : (q < .72f ? 1 : q < .92f ? 5 : 6);
+    ox[n] = x; oz[n] = z; ot[n] = t; n++;
+  }
+  return n;
+}
 static void update(float dt) {
   PROF_SCOPE(1);
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
+      if (t[4] > 1.5f && t[4] < 2.5f) { for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0 && polys[q].x.size() > 12) {   // 2 = onto the first road, looking along it
+          size_t k = polys[q].x.size()/2; float dx = polys[q].x[k + 1] - polys[q].x[k], dz = polys[q].z[k + 1] - polys[q].z[k]; t[0] = polys[q].x[k]; t[1] = polys[q].z[k]; t[2] = atan2f(-dx, -dz); t[3] = t[5]; break; }
+        t[4] = 0.f; }
+      else if (t[4] > 2.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
+        for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
+          float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
+        if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
       if (t[4] > .5f) { bool hit = false; for (float r = 40.f; r < WE*.9f && !hit; r += 14.f) for (float a = 0.f; a < 6.28f && !hit; a += .09f) { float x = r*cosf(a), z = r*sinf(a), h = hgt(x, z), b = biomeAt(x, z);
           if (b >= t[0] && b <= t[1] && h >= t[2] && h < (t[6] > 0.f ? t[6] : 25.f) && fabsf(hgt(x + 3.f, z) - h) < .6f && fabsf(hgt(x, z + 3.f) - h) < .6f && fabsf(hgt(x - 3.f, z) - h) < .6f && fabsf(hgt(x, z - 3.f) - h) < .6f && !blockedAt(x, z) && (t[6] > 0.f || (pn(x*.018f + 31.f, z*.018f - 17.f) > .6f && pn(x*.055f - 8.f, z*.055f + 12.f) < .6f))) { t[0] = x; t[1] = z; t[2] = t[3]; t[3] = t[5]; hit = true; } }
         if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; } }
@@ -1363,6 +1394,16 @@ static void ncGen(int cx, int cz) {
   NChunk* c = new NChunk(); c->cx = cx; c->cz = cz; c->dead = 0; c->mod = false;
   for (int k = 0; k < 4; k++) { Cell& e = c->c[k]; e.vbo[0] = e.vbo[1] = 0; e.n[0] = e.n[1] = 0; e.y0 = 0; e.y1 = 1; e.band = -1; e.dirty = true; e.built = false; }
   c->x.reserve(48); c->z.reserve(48); c->y.reserve(48); c->t.reserve(48); c->sc.reserve(48); c->rt.reserve(48); c->sn.reserve(48); c->type.reserve(48); c->hp.reserve(48); c->cell.reserve(48);
+  // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk; the plants below keep off all of them.
+  float oX[56], oZ[56]; int oT[56], oN = 0;
+  for (int j = (int)floorf((cz*64.f - 12.f)/OCS); j <= (int)floorf((cz*64.f + 76.f)/OCS); j++) for (int i = (int)floorf((cx*64.f - 12.f)/OCS); i <= (int)floorf((cx*64.f + 76.f)/OCS); i++) {
+    float tx[4], tz[4]; int tt[4], n = oreCell(i, j, tx, tz, tt); for (int k = 0; k < n && oN < 56; k++) { oX[oN] = tx[k]; oZ[oN] = tz[k]; oT[oN] = tt[k]; oN++; } }
+  for (int q = 0; q < oN; q++) {
+    float x = oX[q], z = oZ[q]; if (x < cx*64.f || x >= cx*64.f + 64.f || z < cz*64.f || z >= cz*64.f + 64.f) continue;
+    float yy = fminf(meshH(x, z), fminf(fminf(meshH(x + 1.7f, z), meshH(x - 1.7f, z)), fminf(meshH(x, z + 1.7f), meshH(x, z - 1.7f))));
+    c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(oT[q]); c->hp.push_back(nodeHp(oT[q]));
+    c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
+  }
   // Deterministic jittered lattice: low-frequency noise makes forests, groves and clearings.
   for (int i = 0; i < 64; i++) {
     int gx = i % 8, gz = i / 8;
@@ -1371,6 +1412,7 @@ static void ncGen(int cx, int cz) {
     float sl, h = meshH(x, z, &sl), r = vn(cx*13 + i*3, cz*7 + i), bio = biomeAt(x, z);
     float stand = pn(x*.018f + 31.f, z*.018f - 17.f), clearing = pn(x*.055f - 8.f, z*.055f + 12.f);
     if (hypotf(x - spX, z - spZ) < 6.f || h < .8f || h > 62.f || sl > .42f || blockedAt(x, z)) continue;
+    { bool nearOre = false; for (int q = 0; q < oN; q++) { float dx = x - oX[q], dz = z - oZ[q]; if (dx*dx + dz*dz < 14.4f) { nearOre = true; break; } } if (nearOre) continue; }
     float chance = .18f + .68f*stand; if (clearing > .72f) chance *= .16f;
     if (r > chance) continue;
     int ty = plantPick(bio, h, stand, vn(cx*53 + i*17, cz*31 + i*5)); if (ty < 0) continue;
@@ -1461,43 +1503,93 @@ static void drawPlats(const Frus& f, bool shadow) {
 static const int GCN = 16;
 struct GChunk { int cx, cz; unsigned vbo; int n; signed char lod; float y0, y1; };
 static unordered_map<long long, GChunk*> gcm;
-static void grassBuild(GChunk* g, int lod) {   // static LOD batches: layered blades close-up, economical crossed tufts farther away
-  vb.clear(); const int nb = lod == 0 ? 3 : 2;
+// ---- asphalt cracks: the SAME function runs in the terrain shader (dark lines) and here (tufts of grass grow out of the cracks) ----
+static inline float fr1(float x) { return x - floorf(x); }
+static float hs2(float px, float pz) {   // = h() of the shader
+  float qx = fr1(px*.1031f), qy = fr1(pz*.1031f), qz = fr1(px*.1031f), d = qx*(qy + 33.33f) + qy*(qz + 33.33f) + qz*(qx + 33.33f);
+  qx += d; qy += d; qz += d; return fr1((qx + qy)*qz);
+}
+static float ns2(float x, float z) {   // = n() of the shader
+  float ix = floorf(x), iz = floorf(z), fx = x - ix, fz = z - iz; fx = fx*fx*fx*(fx*(fx*6.f - 15.f) + 10.f); fz = fz*fz*fz*(fz*(fz*6.f - 15.f) + 10.f);
+  float a = hs2(ix, iz), b = hs2(ix + 1.f, iz), c = hs2(ix, iz + 1.f), d = hs2(ix + 1.f, iz + 1.f);
+  return (a + (b - a)*fx) + ((c + (d - c)*fx) - (a + (b - a)*fx))*fz;
+}
+static float crackAt(float x, float z) {   // 0..1, 1 = in the middle of a crack
+  { float wx = ns2(x*4.7f + 3.f, z*4.7f + 8.f)*.42f - .21f, wz = ns2(x*4.1f + 9.f, z*4.1f + 2.f)*.42f - .21f; x += wx; z += wz; }   // the same ragged warp as in the shader
+  float a = fabsf(ns2(x*.62f + 11.f, z*.62f + 3.f) - .5f), b = fabsf(ns2(x*2.1f + 5.f, z*2.1f + 17.f) - .5f);
+  float m1 = sst(.38f, .62f, ns2(x*.21f + 2.f, z*.21f + 9.f)), m2 = sst(.5f, .7f, ns2(x*.37f + 31.f, z*.37f + 4.f));
+  return fmaxf((1.f - sst(0.f, .03f, a))*m1, (1.f - sst(0.f, .034f, b))*m2*.85f);
+}
+static inline void roadT(float x, float z, int& t0, int& t1, int& t2) {   // road / trail / platform coverage (0..255) of the mask around the player
+  int i = (int)floorf((x - rox)/(RWS/RWN)), j = (int)floorf((z - roz)/(RWS/RWN)); if (i < 0 || j < 0 || i >= RWN || j >= RWN) { t0 = t1 = t2 = 0; return; }
+  const unsigned char* t = rbuf + (j*RWN + i)*4; t0 = t[0]; t1 = t[1]; t2 = t[2];
+}
+// One blade of grass: a thin tapered leaf that bends over (base quad + drooping tip). The wind sways the middle a little and the tip a lot (red channel +2 / +4 flags it in the vertex shader).
+struct GCol { float br, bg, bb, mr, mg, mb, tr, tg, tb; };
+static void gblade(float x, float y, float z, float a, float H, float W, float lean, const GCol& c, float k) {
+  float dx = cosf(a), dz = sinf(a), ax = -dz*W, az = dx*W, mx = x + dx*lean*.3f, mz = z + dz*lean*.3f, my = y + H*.5f, tx = x + dx*lean, tz = z + dz*lean, ty = y + H*(1.f - .12f*fminf(lean/H, 1.f));
+  float mr = (c.mr)*k, mg = c.mg*k, mb = c.mb*k;
+  tv(x - ax, y, z - az, c.br*k, c.bg*k, c.bb*k); tv(x + ax, y, z + az, c.br*k, c.bg*k, c.bb*k); tv(mx + ax*.6f, my, mz + az*.6f, mr + 2.f, mg, mb);
+  tv(x - ax, y, z - az, c.br*k, c.bg*k, c.bb*k); tv(mx + ax*.6f, my, mz + az*.6f, mr + 2.f, mg, mb); tv(mx - ax*.6f, my, mz - az*.6f, mr + 2.f, mg, mb);
+  tv(mx - ax*.6f, my, mz - az*.6f, mr + 2.f, mg, mb); tv(mx + ax*.6f, my, mz + az*.6f, mr + 2.f, mg, mb); tv(tx, ty, tz, c.tr*k + 4.f, c.tg*k, c.tb*k);
+}
+static void gblade1(float x, float y, float z, float a, float H, float W, float lean, const GCol& c, float k) {   // far blades: one leaf triangle
+  float dx = cosf(a), dz = sinf(a), ax = -dz*W, az = dx*W;
+  tv(x - ax, y, z - az, c.br*k, c.bg*k, c.bb*k); tv(x + ax, y, z + az, c.br*k, c.bg*k, c.bb*k); tv(x + dx*lean, y + H*(1.f - .1f*fminf(lean/H, 1.f)), z + dz*lean, c.tr*k + 4.f, c.tg*k, c.tb*k);
+}
+static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up thin bent blades in clumps, farther away clumps of single leaf triangles
+  vb.clear();
   for (int gx = g->cx*GCN; gx < g->cx*GCN + GCN; gx++) for (int gz = g->cz*GCN; gz < g->cz*GCN + GCN; gz++) {
-    float density = vn(gx*3+1, gz*5+2); if (density < (lod == 0 ? .12f : .24f)) continue;
+    float density = vn(gx*3+1, gz*5+2);
     float x = gx + .12f + .76f*vn(gx, gz), z = gz + .12f + .76f*vn(gz+7, gx);
-    float sl, h = meshH(x, z, &sl); if (h < 1.5f || sl > .48f || biomeAt(x, z) > .3f || roadCov(x, z)) continue;
-    float patch = vn((int)floorf(x*.22f), (int)floorf(z*.22f)), kind = vn(gx+5, gz+1);
-    float baseH = .24f + .31f*vn(gx+3, gz+9), baseR = .10f + .10f*vn(gx+13, gz+2);
-    float br=.12f, bg=.29f, bb=.065f, tr=.39f, tg=.58f, tb=.16f;
-    if (kind < .28f) { br=.16f; bg=.31f; bb=.055f; tr=.55f; tg=.68f; tb=.19f; }
-    else if (kind > .78f) { br=.19f; bg=.25f; bb=.07f; tr=.43f; tg=.49f; tb=.13f; }
-    // Each blade is a tapered, slightly bent leaf; two crossed orientations give volume without texture overdraw.
-    for (int q = 0; q < nb; q++) {
-      float a = q*3.14159f/nb + vn(gx, gz+q)*3.14159f, dx=cosf(a), dz=sinf(a);
-      float width=baseR*(lod==0?1.f:1.25f), hh=baseH*(.72f+.65f*vn(gx+q, gz+11));
-      float lean=(vn(gx+q*7,gz+5)-.5f)*.32f;
-      float lx=-dz*width, lz=dx*width;
-      tv(x-lx,h,z-lz,br,bg,bb); tv(x+lx,h,z+lz,br,bg,bb);
-      tv(x+dx*lean+lx*.42f,h+hh*.68f,z+dz*lean+lz*.42f,tr,tg,tb);
-      tv(x-lx,h,z-lz,br,bg,bb); tv(x+dx*lean+lx*.42f,h+hh*.68f,z+dz*lean+lz*.42f,tr,tg,tb);
-      tv(x+dx*lean*1.5f,h+hh,z+dz*lean*1.5f,tr*.88f,tg*.94f,tb);
+    float sl, h = meshH(x, z, &sl); if (h < 1.5f || sl > .48f || biomeAt(x, z) > .3f) continue;
+    int t0, t1, t2; roadT(x, z, t0, t1, t2); float rc = t0/255.f;
+    if (t1 > 40 || t2 > 6) continue;   // trails and platforms stay bare
+    if (rc > .5f) {   // asphalt: only a few tufts that grow out of the cracks
+      for (int s = 0; s < 4; s++) {
+        float sx = gx + (s & 1)*.5f + .5f*(.15f + .7f*vn(gx*5 + s, gz*3 + 7)), sz = gz + (s >> 1)*.5f + .5f*(.15f + .7f*vn(gz*5 + s, gx*3 + 9)); int u0, u1, u2; roadT(sx, sz, u0, u1, u2);
+        if (u0 < 150 || u1 > 40 || u2 > 6 || crackAt(sx, sz) < .6f || vn(gx*13 + s*3, gz*17 + 5) > (lod == 0 ? .7f : .45f)) continue;
+        float hy = meshH(sx, sz), ht = .1f + .24f*vn(gx*3 + s, gz*7 + 2); const GCol cc = {.09f, .2f, .05f, .22f, .38f, .08f, .5f, .6f, .17f};
+        int nbk = lod == 0 ? 6 : 3; for (int q = 0; q < nbk; q++) { float a = vn(gx*11 + s*5 + q, gz*7 + q*3)*6.2832f, r = .05f*vn(gx + q, gz*5 + s), w = .012f + .01f*vn(gx*2 + q, gz + s*3);
+          float k = .85f + .3f*vn(gx*5 + q, gz*3 + s); float bx = sx + cosf(a)*r, bz = sz + sinf(a)*r, bh = ht*(.6f + .8f*vn(gx*9 + q, gz*13 + s));
+          if (lod == 0) gblade(bx, hy, bz, a + 1.f, bh, w, bh*.45f, cc, k); else gblade1(bx, hy, bz, a + 1.f, bh, w*1.8f, bh*.4f, cc, k); }
+      }
+      continue;
+    }
+    if (rc > .02f) { float e = 1.f - rc*2.f; if (vn(gx*7 + 3, gz*11 + 1) > .9f*e*e) continue; }   // gravel shoulder: weeds, fewer towards the asphalt
+    if (density < (lod == 0 ? .1f : .2f)) continue;
+    // colour: big patches from lush green to dry straw, a little variation per clump; tall grass in some patches
+    float kind = fminf(1.f, fmaxf(0.f, .55f*pn(x*.06f + 9.f, z*.06f - 4.f) + .45f*vn(gx + 5, gz + 1) + (rc > .02f ? .15f : 0.f)));
+    GCol c;
+    if (kind < .4f) c = {.065f, .19f, .04f, .16f, .37f, .065f, .42f, .62f, .15f};
+    else if (kind < .74f) c = {.09f, .21f, .045f, .23f, .39f, .075f, .56f, .66f, .19f};
+    else c = {.15f, .2f, .055f, .36f, .42f, .095f, .72f, .68f, .25f};
+    float tall = sst(.64f, .8f, pn(x*.035f - 5.f, z*.035f + 11.f)), baseH = (.27f + .3f*vn(gx + 3, gz + 9))*(1.f + .55f*tall);
+    int nc = lod == 0 ? 3 : 2, nbk = lod == 0 ? 9 : 4;
+    for (int cl = 0; cl < nc; cl++) {   // clumps of blades
+      float cxp = gx + .1f + .8f*vn(gx*17 + cl*5, gz*3 + cl), czp = gz + .1f + .8f*vn(gx*5 + cl, gz*19 + cl*7), cy = meshH(cxp, czp);
+      float ch = baseH*(.7f + .6f*vn(gx*3 + cl*13, gz*7 + cl)), spread = .2f;
+      for (int q = 0; q < nbk; q++) {
+        float a = vn(gx*29 + cl*7 + q, gz*13 + q*3 + cl)*6.2832f, r = spread*sqrtf(vn(gx*3 + q*5 + cl, gz*23 + q)), ang = vn(gx*7 + q, gz*5 + cl*3 + q*11)*6.2832f;
+        float bx = cxp + cosf(ang)*r, bz = czp + sinf(ang)*r, bh = ch*(.55f + .75f*vn(gx*11 + q + cl, gz*3 + q*7)), lean = bh*(.15f + .5f*vn(gx*13 + q, gz*9 + cl + q)), k = .82f + .3f*vn(gx*19 + q, gz*17 + cl);
+        float w = .011f + .011f*vn(gx*5 + q*3, gz*11 + cl);
+        if (lod == 0) gblade(bx, cy, bz, a, bh, w, lean, c, k); else gblade1(bx, cy, bz, a, bh, w*2.1f, lean, c, k);
+      }
     }
     // Small wildflower patches: clumped spatial noise, with a few color varieties and a tiny green stem.
     float flower = vn(gx+11,gz+3), flowerPatch = vn((int)floorf(x*.13f+4),(int)floorf(z*.13f-9));
-    if (flowerPatch > .48f && flower > (lod==0 ? .80f : .90f)) {
+    if (rc < .02f && flowerPatch > .48f && flower > (lod==0 ? .80f : .90f)) {
       float fx=x+(vn(gx+23,gz)-.5f)*.34f, fz=z+(vn(gx,gz+23)-.5f)*.34f, fh=h+baseH*.9f;
-      float c=vn(gx+31,gz+17), fr=c<.34f?1.f:c<.68f?.95f:1.f, fg=c<.34f?.78f:c<.68f?.88f:.48f, fb=c<.34f?.2f:1.f;
+      float cq=vn(gx+31,gz+17), fr=cq<.34f?1.f:cq<.68f?.95f:1.f, fg=cq<.34f?.78f:cq<.68f?.88f:.48f, fb=cq<.34f?.2f:1.f;
       tv(fx-.018f, h, fz, .12f,.28f,.08f); tv(fx+.018f, h, fz, .12f,.28f,.08f); tv(fx, fh*.55f+h*.45f, fz, .18f,.38f,.1f);
       // two perpendicular petal cards and a warm centre; no separate draw calls
       float rr=lod==0?.095f:.13f;
       tv(fx-rr,fh,fz,fr,fg,fb); tv(fx+rr,fh,fz,fr,fg,fb); tv(fx,fh+rr*.22f,fz,1.f,.84f,.28f);
       tv(fx,fh,fz-rr,fr,fg,fb); tv(fx,fh,fz+rr,fr,fg,fb); tv(fx,fh+rr*.22f,fz,1.f,.84f,.28f);
     }
-    (void)patch;
   }
   float y0 = 1e9f, y1 = -1e9f; for (size_t i = 0; i < vb.size(); i++) { y0 = fminf(y0, vb[i].y); y1 = fmaxf(y1, vb[i].y); }
-  g->n = (int)vb.size(); if (g->n) { if (!g->vbo) g->vbo = bufGet(); bufUp(g->vbo, vb.data(), g->n); } g->y0 = g->n ? y0 : 0.f; g->y1 = g->n ? y1 : 1.f; g->lod = (signed char)lod; vb.clear();
+  g->n = (int)vb.size(); if (g->n) { if (!g->vbo) g->vbo = bufGet(); bufUp(g->vbo, vb.data(), g->n); } g->y0 = g->n ? y0 : 0.f; g->y1 = g->n ? y1 + .6f : 1.f; g->lod = (signed char)lod; vb.clear();
 }
 static float gcD2(int cx, int cz) { float x0 = cx*(float)GCN, z0 = cz*(float)GCN, dx = fmaxf(fmaxf(x0 - px, 0.f), px - (x0 + GCN)), dz = fmaxf(fmaxf(z0 - pz, 0.f), pz - (z0 + GCN)); return dx*dx + dz*dz; }
 static void drawGrass(const Frus& f) {
@@ -1628,8 +1720,14 @@ static void unloadFar() {
     else { if (dx*dx + dz*dz > 40000.f) for (int k = 0; k < 4; k++) if (c->c[k].built) cellFree(c->c[k]); ++it; } }
   for (auto it = gcm.begin(); it != gcm.end();) { GChunk* g = it->second; if (gcD2(g->cx, g->cz) > 6400.f) { bufPut(g->vbo); delete g; it = gcm.erase(it); } else ++it; }
 }
+static bool rdirty = true, rup = true;   // rup: the mask changed on the CPU and has to be uploaded to the GPU
+static void roadSync() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units); the grass bake and the terrain shader both read it
+  float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
+  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); rup = true; rdirty = false; }
+}
 static void streamWorld(bool force) {
   PROF_SCOPE(12);
+  roadSync();   // after a teleport the mask is still the old one: grass baked with it would grow all over the new road
   double t0 = emscripten_get_now(); const double BUD = force ? 1e9 : 3.0; auto over = [&]() { return emscripten_get_now() - t0 > BUD; };
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
   static vector<pair<float, int> > ord;
@@ -1723,11 +1821,9 @@ static void quadUV(float x, float y, float z, float ux, float uy, float uz, floa
   tv(x-ux-vx, y-uy-vy, z-uz-vz, 0, 0, e); tv(x+ux-vx, y+uy-vy, z+uz-vz, 1, 0, e); tv(x+ux+vx, y+uy+vy, z+uz+vz, 1, 1, e);
   tv(x-ux-vx, y-uy-vy, z-uz-vz, 0, 0, e); tv(x+ux+vx, y+uy+vy, z+uz+vz, 1, 1, e); tv(x-ux+vx, y+uy+vy, z-uz+vz, 0, 1, e);
 }
-static bool rdirty = true;
-static void roadTex() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units) and bind it for the terrain shader
-  float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
+static void roadTex() {   // bind the road mask for the terrain shader (and upload it when it changed)
   glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex);
-  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RWN, RWN, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rdirty = false; }   // the texture was allocated once at start: refill it, no reallocation
+  roadSync(); if (rup) { glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RWN, RWN, GL_RGBA, GL_UNSIGNED_BYTE, rbuf); rup = false; }   // the texture was allocated once at start: refill it, no reallocation
   uF(U_RM, 0.f); uV3(U_RMO, rox, roz, RWS);
 }
 
