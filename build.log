@@ -1,0 +1,61 @@
+shared:INFO: (Emscripten: Running sanity checks)
+main.cpp:228:29: error: function definition is not allowed here
+  228 | static void adjInit(int an) { for (size_t i = 0; i < aTab.size(); i++) delete aTab[i]; AN = an; ABN = (an >> 4) + 1; aTab.assign((size_t)ABN*ABN, (ABlock*)0); }
+      |                             ^
+main.cpp:229:55: error: function definition is not allowed here
+  229 | static inline ABlock* adjBlk(int i, int j, bool make) {
+      |                                                       ^
+main.cpp:234:58: error: function definition is not allowed here
+  234 | static void adjAt(float x, float z, float& w, float& wh) {
+      |                                                          ^
+main.cpp:244:36: error: function definition is not allowed here
+  244 | static float hgt(float x, float z) {   // terrain height = natural terrain, levelled under roads, trails and platforms
+      |                                    ^
+main.cpp:253:44: error: function definition is not allowed here
+  253 | static inline long long ckey(int a, int b) { return ((long long)a << 32) ^ (long long)(unsigned)b; }
+      |                                            ^
+main.cpp:254:39: error: function definition is not allowed here
+  254 | static TChunk* tcMake(int cx, int cz) {
+      |                                       ^
+main.cpp:272:38: error: function definition is not allowed here
+  272 | static TChunk* tcGet(int cx, int cz) {   // find or build (the last hit is remembered: physics and node placement ask for the same block again and again)
+      |                                      ^
+main.cpp:277:56: error: function definition is not allowed here
+  277 | static float meshH(float x, float z, float* slope = 0) {   // height of the rendered terrain triangle at (x,z), read from the cache
+      |                                                        ^
+main.cpp:301:21: error: function definition is not allowed here
+  301 | static float grnd() { gsd ^= gsd << 13; gsd ^= gsd >> 17; gsd ^= gsd << 5; return (gsd & 0xffffff)/16777216.f; }
+      |                     ^
+main.cpp:302:47: error: function definition is not allowed here
+  302 | static float sstep(float a, float b, float x) { float t = fminf(fmaxf((x - a)/(b - a), 0.f), 1.f); return t*t*(3.f - 2.f*t); }
+      |                                               ^
+main.cpp:303:92: error: function definition is not allowed here
+  303 | static float segD(float x, float z, float x0, float z0, float x1, float z1, float* tt = 0) {   // distance point -> segment
+      |                                                                                            ^
+main.cpp:307:55: error: function definition is not allowed here
+  307 | static float rectSdf(const Plat& p, float x, float z) {   // signed distance to the platform rectangle (negative inside)
+      |                                                       ^
+main.cpp:312:53: error: function definition is not allowed here
+  312 | static void adjPut(int i, int j, float w, float ht) {
+      |                                                     ^
+main.cpp:317:133: error: function definition is not allowed here
+  317 | static void stampSeg(float x0, float z0, float h0, float x1, float z1, float h1, float core, float blend, float wmax, bool lockOld) {   // lockOld: nodes that an older polyline / platform already levelled completely are left alone
+      |                                                                                                                                     ^
+main.cpp:327:63: error: function definition is not allowed here
+  327 | static void stampPlat(const Plat& p, float core, float blend) {
+      |                                                               ^
+main.cpp:336:29: error: function definition is not allowed here
+  336 | static void clrInit(int cn) { for (size_t i = 0; i < cTab.size(); i++) delete[] cTab[i]; CN = cn; CBN = (cn >> 5) + 1; cTab.assign((size_t)CBN*CBN, (unsigned char*)0); }
+      |                             ^
+main.cpp:337:41: error: function definition is not allowed here
+  337 | static inline void clrSet(int i, int j) { unsigned char*& b = cTab[(size_t)(j >> 5)*CBN + (i >> 5)]; if (!b) { b = new unsigned char[1024]; memset(b, 0, 1024); } b[(j & 31)*32 + (i & 31)] = 1; }
+      |                                         ^
+main.cpp:338:69: error: function definition is not allowed here
+  338 | static void clrSeg(float x0, float z0, float x1, float z1, float r) {
+      |                                                                     ^
+main.cpp:343:45: error: function definition is not allowed here
+  343 | static void clrPlat(const Plat& p, float m) {
+      |                                             ^
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+20 errors generated.
+em++: error: '/home/runner/work/_temp/18e156dc-742a-416f-9dd7-ed070f129f65/emsdk-main/upstream/bin/clang++ -target wasm32-unknown-emscripten -fignore-exceptions -fvisibility=default --sysroot=/home/runner/work/_temp/18e156dc-742a-416f-9dd7-ed070f129f65/emsdk-main/upstream/emscripten/cache/sysroot -DEMSCRIPTEN -Xclang -iwithsysroot/include/fakesdl -Xclang -iwithsysroot/include/compat -O3 -flto -std=c++17 -DNDEBUG -fno-rtti main.cpp -c -o /tmp/emscripten_temp_h00opa54/main_0.o' failed (returned 1)
