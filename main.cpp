@@ -283,6 +283,7 @@ static float hgtB(float x, float z) {
     float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f;
     float d2 = dc + (pn(x*.07f + 5, z*.07f) - .5f)*9.f + (pn(x*.17f, z*.17f + 3) - .5f)*3.f, wall = fmaxf(sst(6.f, 9.5f, d2)*.34f, sst(11.f, 17.f, d2));
     h = fmaxf(h, h + (top - h)*cl*wall*(1.f - sst(45.f, 90.f, dc)));
+    h += (rdg(pn(x*.15f + 9, z*.15f - 4))*.6f + rdg(pn(x*.31f - 5, z*.31f + 8))*.4f - .35f)*4.f*cl*sst(5.f, 11.f, d2)*(1.f - sst(16.f, 24.f, d2));   // broken, knobbly face: the wall is not one planar sheet
   }
   h += ((pn(x*.075f + 1, z*.075f) - .5f)*1.1f + (pn(x*.095f, z*.095f + 5) - .5f)*(.45f + 1.2f*rk))*sst(2.5f, 6.f, h);   // surface roughness
   {   // no ponds: away from the shore the ground never dips down to the water, so the only water is the sea. The floor rises from the sea bed over the beach to dry land
@@ -1413,11 +1414,11 @@ static int cragCell(int i, int j, Crag* out) {   // 0..2 rocks of lattice cell (
   float u0 = vn(i*61 + 3, j*47 + 11); if (u0 > .5f) return 0;
   float x = (i + .1f + .8f*vn(i*17 + 5, j*29 + 2))*RSC, z = (j + .1f + .8f*vn(i*7 + 9, j*13 + 21))*RSC;
   if (hypotf(x - spX, z - spZ) < 7.f) return 0;
-  float sl, h = meshH(x, z, &sl); if (h < -1.5f || h > 130.f) return 0;
+  float sl, h = meshH(x, z, &sl); if (h < -2.2f || h > 130.f) return 0;
   float u1 = vn(i*23 + 1, j*41 + 7), dens, r; bool tall = false;
   if (h < 2.4f) {   // the shore: boulders in the shallows below the sea cliffs, hardly any on the other coasts
     float rr = hypotf(x, z); if (rr < 20.f) return 0;
-    float up = meshH(x - x/rr*9.f, z - z/rr*9.f) - h; dens = cliffAt(x, z)*sst(3.f, 8.f, up) + .04f; r = 1.5f + 3.3f*u1*u1; tall = true;
+    float up = meshH(x - x/rr*9.f, z - z/rr*9.f) - h; dens = cliffAt(x, z)*sst(3.f, 8.f, up)*(h < -1.f ? .7f : 1.f) + .04f; r = 2.2f + 3.3f*u1*u1; tall = true;
   } else {
     float ry = rockyAt(x, z); dens = fmaxf(ry*sst(.22f, .6f, sl)*sst(4.f, 16.f, h)*.95f, sst(.55f, .8f, ry)*.28f*(1.f - sst(.2f, .5f, sl)));   // flanks of the massifs, then the rocky hills
     r = (1.1f + 2.9f*u1*u1)*(.85f + .5f*ry);
@@ -1426,7 +1427,7 @@ static int cragCell(int i, int j, Crag* out) {   // 0..2 rocks of lattice cell (
   int n = 0, sd = i*131 + j*7 + 5; cragFill(out[n++], x, z, r, sd, tall);
   if (r > 2.3f && vn(i*3 + 8, j*5 + 1) < .6f) {   // a smaller twin next to a big one
     float a = vn(i*9 + 2, j*2 + 6)*6.2832f, x2 = x + cosf(a)*r*1.6f, z2 = z + sinf(a)*r*1.6f;
-    if (!blockedAt(x2, z2) && meshH(x2, z2) > -1.5f) cragFill(out[n++], x2, z2, r*.55f, sd + 3, tall);
+    if (!blockedAt(x2, z2) && meshH(x2, z2) > -2.2f) cragFill(out[n++], x2, z2, r*.55f, sd + 3, tall);
   }
   return n;
 }
