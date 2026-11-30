@@ -1840,7 +1840,7 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
 }
 static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
   float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
-  if (!shDirty && dl < .012f && dx*dx + dy*dy + dz*dz < 6.25f) return;
+  if (!shDirty && dl < .03f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
   shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
   lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
 }
