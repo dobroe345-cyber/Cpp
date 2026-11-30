@@ -1840,7 +1840,7 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
 }
 static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
   float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
-  if (!shDirty && dl < .012f && dx*dx + dy*dy + dz*dz < 6.25f) return;
+  if (!shDirty && dl < .03f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
   shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
   lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
 }
@@ -1950,10 +1950,11 @@ static void roadTex() {   // bind the road mask for the terrain shader (and uplo
 static void render(float dt) {
   PROF_SCOPE(0);
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
-  bool shOn = shOk && L0[1] > .08f;
+  dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
+  bool shOn = shOk && L0[1] > .08f && !(dbgF & 64);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
-  dbgF = dbgFlags(); cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
+  cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
   if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;

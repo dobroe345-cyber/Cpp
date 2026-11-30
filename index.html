@@ -605,10 +605,12 @@ function draw(){var h='';
   h+='</div><div class="gn">'+esc(L.d)+'. Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается на этом устройстве.</div>';
   h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
  }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>';
+  var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);
  var gf=document.getElementById('gfps');if(gf)gf.addEventListener('click',function(e){e.stopPropagation();window.fpsSet(!window.fpsOn());draw();});
+ Array.prototype.forEach.call(R.querySelectorAll('[data-d]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.DBG=(window.DBG|0)^(+b.dataset.d);draw();});});
  var dd=document.getElementById('gdd'),dl=document.getElementById('gdl');
  if(dd){dd.addEventListener('click',function(e){e.stopPropagation();var o=!dl.classList.contains('on');dl.classList.toggle('on',o);dd.classList.toggle('op',o);});
   Array.prototype.forEach.call(dl.children,function(b){b.addEventListener('click',function(e){e.stopPropagation();sel=+b.dataset.i;draw();});});
