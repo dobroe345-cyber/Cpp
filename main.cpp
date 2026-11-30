@@ -1140,6 +1140,8 @@ EM_JS(void, plyCopy, (unsigned char* dst), { HEAPU8.set(new Uint8Array(window.PL
 EM_JS(int, plyRect, (float* o), { var r = window.PLR; if (!r) return 0; for (var i = 0; i < 4; i++) HEAPF32[(o >> 2) + i] = r[i]; return 1; });
 EM_JS(int, plyForce, (), { return window.PLA === undefined ? -1 : window.PLA | 0; });
 EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
+EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water (find out what a frame costs)
+static int dbgF = 0;
 EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
 struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
@@ -1924,13 +1926,13 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   PROF_SCOPE(15);
   uF(U_INST, 0.f); uMat(U_MM, ID4);
   collectTerrain();
-  setU(A, sky, lo, 0.f); drawCells(fr, 0, false); drawPlats(fr, false);            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
-  if (mReady) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
-  setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
-  setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
-  setU(A, sky, lo, 0.f); trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
+  setU(A, sky, lo, 0.f); if (!(dbgF & 16)) { drawCells(fr, 0, false); drawPlats(fr, false); }            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
+  if (mReady && !(dbgF & 16)) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
+  setU(A, sky, lt, 8.f); if (!(dbgF & 2)) drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
+  setU(A, sky, lt, 1.f); if (!(dbgF & 4)) for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
+  setU(A, sky, lo, 0.f); if (!(dbgF & 8)) trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
-  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
+  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
   if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
@@ -1951,7 +1953,7 @@ static void render(float dt) {
   bool shOn = shOk && L0[1] > .08f;
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
-  cloudOn = pitch > -.62f;   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
+  dbgF = dbgFlags(); cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
   if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
