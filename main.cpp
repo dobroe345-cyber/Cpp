@@ -124,10 +124,10 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float st=n(vec2(wp.y*5.+n(wp.xz*1.1)*3.,(wp.x+wp.z)*.35)),gr=n(wp.xz*16.+wp.y*13.),vz=abs(n(wp.xz*2.4+wp.y*2.1)-.5),vein=1.-smoothstep(0.,.05,vz);al=bs*(.7+.45*st)*(.82+.3*gr);"
   "if(mt<.5){al=mix(al,vec3(.35,.36,.4),vein*.7);al=mix(al,vec3(.9,.9,.92),smoothstep(.72,.8,n(wp.xz*9.+wp.y*8.))*.5);al=mix(al,vec3(.2,.36,.12),smoothstep(.62,.9,N.y)*smoothstep(.5,.7,n(wp.xz*5.))*.4*(1.-sn));}else if(mt<1.5){al=mix(al,vec3(.12,.07,.06),vein*.7);al=mix(al,vec3(.8,.4,.14),smoothstep(.66,.72,n(wp.xz*10.+wp.y*9.))*.85);}else if(mt<2.5){al=mix(al,vec3(.88,.82,.16),vein*.95);al=mix(al,vec3(.8,.78,.2),smoothstep(.7,.76,n(wp.xz*8.+wp.y*7.))*.6);}else if(mt>3.5&&mt<4.5){al*=.78+.3*abs(sin(vc.g*50.27))+.15*h(floor(wp.xz*11.+wp.y*7.));}"
   "if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
-  "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq=id<.5?texture2D(t0,tc):(id<1.5?texture2D(t1,tc):(id<2.5?texture2D(t2,tc):(id<3.5?texture2D(t3,tc):(id<4.5?texture2D(t4,tc):texture2D(t5,tc)))));if(lq&&tq.a<.5)discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
+  "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&tq.a<.5)discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=clamp(L.y*2.5+.2,0.,1.),nt=1.-clamp(L.y*4.+.6,0.,1.);"
-  "float g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5)sh=shw(.0012+.004*(1.-dif));c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*vec3(.95,.88,.72)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
-  "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),fine=n(p*3.)*.5+n(p*13.)*.5;"
+  "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc)sh=shw1(.0012+.004*(1.-dif));else sh=shw(.0012+.004*(1.-dif));}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*vec3(.95,.88,.72)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
+  "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),f13=.5;if(d<45.)f13=mix(n(p*13.),.5,smoothstep(25.,45.,d));float fine=n(p*3.)*.5+f13*.5;"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){vec3 ww=vec3(0.),wn=pow(abs(Nf),vec3(3.));wn/=wn.x+wn.y+wn.z;float wsum=0.;if(wn.y>.04&&rfd>.01){ww+=wn.y*wk(p*.42);wsum+=wn.y;}if(wn.x>.04&&rfd>.01){ww+=wn.x*wk(vec2(p.y,hh)*.42+vec2(7.,3.));wsum+=wn.x;}if(wn.z>.04&&rfd>.01){ww+=wn.z*wk(vec2(p.x,hh)*.42+vec2(2.,11.));wsum+=wn.z;}if(wsum>0.)ww/=wsum;else ww=vec3(1.,1.,.5);float tr1=wn.y*n(p*9.)+wn.x*n(vec2(p.y,hh)*9.+3.)+wn.z*n(vec2(p.x,hh)*9.+7.),tr2=wn.y*n(p*31.)+wn.x*n(vec2(p.y,hh)*31.+3.)+wn.z*n(vec2(p.x,hh)*31.+7.);float st1=n(vec2(hh*1.6+n(p*.15)*2.2,5.)),st2=n(vec2(hh*7.+n(p*.8)*1.5,9.));vec3 rb=mix(vec3(.27,.27,.26),vec3(.66,.6,.5),st1);rb=mix(rb,vec3(.46,.38,.31),smoothstep(.6,.85,st2)*.55);rb*=(.88+.22*ww.z)*(.72+.55*tr1)*(.84+.3*tr2);rb*=.72+.42*smoothstep(0.,.5,ww.y);rb=mix(rb,vec3(.2,.32,.1),smoothstep(.8,.95,Nf.y)*smoothstep(.5,.7,n(p*.7))*.4);rb=mix(rb,vec3(.05,.045,.045),(1.-smoothstep(0.,.022+.035*n(p*2.),ww.y))*.92*rfd);rb=mix(mountainRock*(.8+.4*st1),rb,rfd);al=mix(al,rb,rkm);vec3 Np=normalize(Nf+vec3(ww.z-.5,0.,h(vec2(ww.z*31.,7.))-.5)*.5*rfd);float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)));li=mix(li,lf,rkm*(.5+.5*rfd));}"
@@ -1140,6 +1140,8 @@ EM_JS(void, plyCopy, (unsigned char* dst), { HEAPU8.set(new Uint8Array(window.PL
 EM_JS(int, plyRect, (float* o), { var r = window.PLR; if (!r) return 0; for (var i = 0; i < 4; i++) HEAPF32[(o >> 2) + i] = r[i]; return 1; });
 EM_JS(int, plyForce, (), { return window.PLA === undefined ? -1 : window.PLA | 0; });
 EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
+EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water (find out what a frame costs)
+static int dbgF = 0;
 EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
 struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
@@ -1924,13 +1926,13 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   PROF_SCOPE(15);
   uF(U_INST, 0.f); uMat(U_MM, ID4);
   collectTerrain();
-  setU(A, sky, lo, 0.f); drawCells(fr, 0, false); drawPlats(fr, false);            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
-  if (mReady) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
-  setU(A, sky, lt, 8.f); drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
-  setU(A, sky, lt, 1.f); for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
-  setU(A, sky, lo, 0.f); trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
+  setU(A, sky, lo, 0.f); if (!(dbgF & 16)) { drawCells(fr, 0, false); drawPlats(fr, false); }            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
+  if (mReady && !(dbgF & 16)) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
+  setU(A, sky, lt, 8.f); if (!(dbgF & 2)) drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
+  setU(A, sky, lt, 1.f); if (!(dbgF & 4)) for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
+  setU(A, sky, lo, 0.f); if (!(dbgF & 8)) trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
-  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
+  setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
   if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
@@ -1951,7 +1953,7 @@ static void render(float dt) {
   bool shOn = shOk && L0[1] > .08f;
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), wm = fmaxf(0.f, 1.f - fabsf(sinf(tod*6.2832f))*6.f), sky[3] = {.07f + .59f*dyf + .3f*wm, .1f + .7f*dyf + .12f*wm, .2f + .75f*dyf - .05f*wm}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
-  cloudOn = pitch > -.62f;   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
+  dbgF = dbgFlags(); cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
   if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
@@ -2055,7 +2057,7 @@ static void autoRes(double now, float kMax) {   // "Авто": once a second, if
   else if (fps > 58.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
   else aGood = 0;
 }
-static void cloudCfg() { cloudDv = kCap > 1.9f ? 2 : 4; cloudNs = gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
+static void cloudCfg() { cloudDv = kCap > 1.9f ? 3 : 4; cloudNs = gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
 static void buildWorldProgs();
 static void gqPoll() {   // the settings menu changed the quality level: take the new values, rebuild the world shaders if their variant changed
   int v = gqVer(); if (v == gqV) return; gqV = v;
