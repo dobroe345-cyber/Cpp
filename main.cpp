@@ -127,7 +127,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec2 mp=wp.xz*.8+wp.y*vec2(.9,.4);float m1=n(mp*.9),m2=n(mp*2.7+7.);vec3 cb=mix(vec3(.46,.45,.43),vec3(.66,.62,.57),m1);cb=mix(cb,vec3(.52,.43,.34),smoothstep(.55,.8,n(mp*.45+3.))*.35);al=cb*(.82+.3*st)*(.86+.24*gr)*(.86+.28*m2);"
   "float bo=smoothstep(.35,.7,n(mp*.9+5.)),sp=n(wp.xz*16.+wp.y*vec2(11.,-8.))*.6+n(wp.xz*33.+wp.y*vec2(-14.,21.))*.4,sp2=n(wp.xz*26.+wp.y*vec2(9.,15.));"
   "if(mt<.5){al=mix(al,vec3(.24,.36,.14),smoothstep(.62,.9,N.y)*smoothstep(.5,.7,n(wp.xz*5.))*.45*(1.-sn));}"
-  "else if(mt<1.5){al*=vec3(.92,.94,1.);al=mix(al,vec3(.7,.36,.15),smoothstep(.5,.58,sp)*(.2+.8*bo)*.95);al=mix(al,vec3(.2,.16,.15),smoothstep(.66,.72,sp2)*.45);}"
+  "else if(mt<1.5){al*=vec3(1.,.9,.82);al=mix(al,vec3(.74,.37,.14),smoothstep(.47,.55,sp)*(.4+.6*bo)*.95);al=mix(al,vec3(.2,.16,.15),smoothstep(.7,.76,sp2)*.35);}"
   "else{al*=vec3(1.,.97,.88);al=mix(al,vec3(.95,.85,.12),smoothstep(.47,.55,sp)*(.25+.75*bo)*.97);al=mix(al,vec3(.99,.95,.55),smoothstep(.64,.7,sp2)*.5);}"
   "}else if(mt>3.5&&mt<4.5){al*=.78+.3*abs(sin(vc.g*50.27))+.15*h(floor(wp.xz*11.+wp.y*7.));}"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}vec2 mp=wp.xz*.6+wp.y*vec2(.9,.4);float m1=n(mp*.8),sk=n(vec2((wp.x+wp.z)*1.5,wp.y*.18));vec3 cb=mix(vec3(.26,.25,.24),vec3(.55,.51,.45),mix(vc.b,m1,.6));cb=mix(cb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.4+3.))*.4);al=cb*(.78+.4*st)*(.82+.3*gr)*(.85+.3*sk);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
@@ -1443,7 +1443,7 @@ static int cragCell(int i, int j, Crag* out) {   // 0..2 big rocks of lattice ce
     float up = meshH(x - x/rr*9.f, z - z/rr*9.f) - h; dens = cliffAt(x, z)*sst(3.f, 8.f, up)*(h < -1.f ? .7f : 1.f)*.6f + .012f; r = 1.3f + 2.2f*u1*u1; tall = true;
   } else {
     float ry = rockyAt(x, z); dens = fmaxf(fmaxf(ry*sst(.18f, .5f, sl)*sst(4.f, 14.f, h)*.6f, sst(.6f, .85f, ry)*.07f*(1.f - sst(.2f, .5f, sl))), sst(.3f, .7f, sl)*sst(3.f, 9.f, h)*.3f);   // flanks of the massifs (a few on the rocky hills)
-    r = (.65f + 1.3f*u1*u1)*(1.f + 1.1f*sst(.35f, .7f, sl)*sst(8.f, 26.f, h));   // about the size of a person; only the real mountain flanks carry bigger chunks
+    r = (.65f + 1.3f*u1*u1)*(1.f + .8f*sst(.35f, .7f, sl)*sst(8.f, 26.f, h));   // about the size of a person; only the real mountain flanks carry bigger chunks
   }
   if (u0 > dens*.62f || blockedAt(x, z)) return 0;
   int n = 0, sd = i*131 + j*7 + 5; cragFill(out[n++], x, z, r, sd, tall);
