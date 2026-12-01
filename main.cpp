@@ -47,8 +47,8 @@ struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~P
 static int profNodes(); static int profChunks();
 static void profFrame() {
   if (++pFr % 15) return;
-  char b[600]; snprintf(b, sizeof b, "PROF {\"frames\":15,\"upd\":%.2f,\"stream\":%.2f,\"shadow\":%.2f,\"world\":%.2f,\"frame\":%.2f,\"draws\":%ld,\"uploadKB\":%ld,\"verts\":%ld,\"occ\":%ld,\"nodes\":%d,\"chunks\":%d}",
-    pT[1]/15, pT[12]/15, pT[3]/15, pT[15]/15, pT[0]/15, pC[0]/15, pC[1]/15/1024, pC[2]/15, pC[3]/15, profNodes(), profChunks());
+  char b[600]; snprintf(b, sizeof b, "PROF {\"x\":[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f],\"frames\":15,\"upd\":%.2f,\"stream\":%.2f,\"shadow\":%.2f,\"world\":%.2f,\"frame\":%.2f,\"draws\":%ld,\"uploadKB\":%ld,\"verts\":%ld,\"occ\":%ld,\"nodes\":%d,\"chunks\":%d}",
+    pT[20]/15, pT[21]/15, pT[22]/15, pT[23]/15, pT[24]/15, pT[25]/15, pT[26]/15, pT[1]/15, pT[12]/15, pT[3]/15, pT[15]/15, pT[0]/15, pC[0]/15, pC[1]/15/1024, pC[2]/15, pC[3]/15, profNodes(), profChunks());
   EM_ASM({ console.log(UTF8ToString($0)); }, b);
   memset(pT, 0, sizeof pT); memset(pC, 0, sizeof pC);
 }
@@ -1345,7 +1345,7 @@ static void update(float dt) {
       { static int hist[48]; memset(hist, 0, sizeof hist); int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
         for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue; for (int k = 0; k < c->n; k++) { float dx = c->x[k] - px, dz = c->z[k] - pz; if (dx*dx + dz*dz < 6400.f && c->type[k] < 48) hist[c->type[k]]++; } }
         tpHist(hist, 48); } } }
-  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; } doorStep(dt); trLoadStep(); mapStep();
+  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; } { PROF_SCOPE(23); doorStep(dt); trLoadStep(); } { PROF_SCOPE(24); mapStep(); }
   inBush = false; tod += dt/240; if (tod > 1) tod -= 1; cd -= dt; msgT -= dt;
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2);
@@ -1355,9 +1355,9 @@ static void update(float dt) {
   if (!invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(hypotf(sx, sy) > .95f ? 1.4f : 1.f);
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
-  nodeStep(dt); cragStep();
-  for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
-  collidePcs();
+  { PROF_SCOPE(20); nodeStep(dt); } { PROF_SCOPE(21); cragStep(); }
+  { PROF_SCOPE(22); for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
+  collidePcs(); }
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   float gy = surfaceY(px, pz, py, meshH(px, pz));
   bool jmp = false; if (gk(1) && !invOpen && py <= gy + .01f) { vy = 7.8f; jmp = true; }
@@ -1375,7 +1375,7 @@ static void update(float dt) {
     int a0 = b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
-  mode = gk(2); updGhost();
+  { PROF_SCOPE(25); mode = gk(2); updGhost(); }
   if (gk(0) && cd <= 0 && !invOpen) act();
 }
 static float rockD(float dx, float dy, float dz, int sd, float rough) {
