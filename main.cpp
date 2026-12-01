@@ -111,7 +111,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
   "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
-  "float hf(vec3 w){return n(w.xz*1.4+w.y*.9)*.6+n(w.xz*4.1-w.y*2.3)*.4;}"   // rock relief field: its gradient tilts the normal, so the faces are chipped and pitted, not smooth planes
+  "float hf(vec3 w){return n(w.xz*1.1+w.y*.7)*.65+n(w.xz*2.9-w.y*1.7)*.35;}"   // rock relief field: its gradient tilts the normal, so the faces are chipped and pitted, not smooth planes
   "float hlf(vec2 p,float r){float a=n(p*.23+vec2(41.,7.))*.55+n(p*.71+vec2(3.,19.))*.3+n(p*2.3+vec2(8.,2.))*.15+(n(p*5.7+vec2(13.,3.))-.5)*.1;return a-(.64-.1*(1.-smoothstep(.5,.93,r)));}"   // > 0 where the asphalt is broken away (more towards the road edge)
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
@@ -131,7 +131,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),f13=.5;if(d<45.)f13=mix(n(p*13.),.5,smoothstep(25.,45.,d));float fine=n(p*3.)*.5+f13*.5;"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);sc=mix(sc,vec3(.5,.47,.43),step(.94,h(floor(p*7.)))*(1.-smoothstep(20.,45.,d))*.9);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
-  "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){float wl=1.-smoothstep(.55,.85,Nf.y);vec2 mp=mix(p,vec2((p.x+p.y)*.7,hh*.55),wl);float m1=n(mp*.3),m2=n(mp*.9+7.),g1=n(mp*3.5),g2=n(mp*11.);vec3 rb=mix(vec3(.27,.26,.25),vec3(.58,.54,.48),m1*.55+m2*.45);rb=mix(rb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.17+3.))*.45);rb*=(.82+.3*g1)*(.88+.22*g2)*(.9+.2*n(vec2((p.x+p.y)*1.7,hh*.09)));rb=mix(rb,rb*.62,wl*smoothstep(.5,.75,n(mp*1.6+13.))*.5);rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5);rb=mix(mountainRock*(.75+.5*m1),rb,rfd);al=mix(al,rb,rkm);float h0=hf(wp);vec3 gv=vec3(hf(wp+vec3(.25,0.,0.))-h0,hf(wp+vec3(0.,.25,0.))-h0,hf(wp+vec3(0.,0.,.25))-h0)*4.;vec3 Np=normalize(Nf-(gv-dot(gv,Nf)*Nf)*.24*rfd);float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)))*(.8+.4*h0);li=mix(li,lf,rkm*(.5+.5*rfd));}"
+  "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){float wl=1.-smoothstep(.55,.85,Nf.y);vec2 mp=mix(p,vec2((p.x+p.y)*.7,hh*.55),wl);float m1=n(mp*.3),m2=n(mp*.9+7.),g1=n(mp*2.6),g2=n(mp*7.);vec3 rb=mix(vec3(.27,.26,.25),vec3(.58,.54,.48),m1*.55+m2*.45);rb=mix(rb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.17+3.))*.45);rb*=(.82+.3*g1)*mix(1.,.88+.22*g2,1.-smoothstep(8.,30.,d))*(.9+.2*n(vec2((p.x+p.y)*1.7,hh*.09)));rb=mix(rb,rb*.62,wl*smoothstep(.5,.75,n(mp*1.6+13.))*.5);rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5);rb=mix(mountainRock*(.75+.5*m1),rb,rfd);al=mix(al,rb,rkm);float h0=hf(wp);vec3 gv=vec3(hf(wp+vec3(.25,0.,0.))-h0,hf(wp+vec3(0.,.25,0.))-h0,hf(wp+vec3(0.,0.,.25))-h0)*4.;vec3 Np=normalize(Nf-(gv-dot(gv,Nf)*Nf)*.3*(1.-smoothstep(20.,65.,d)));float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)))*(.8+.4*h0);li=mix(li,lf,rkm*(.5+.5*rfd));}"
   "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*n(p*9.));dt=mix(dt,vec3(.16,.29,.075),smoothstep(.4,.62,n(p*2.6+9.))*.85);dt=mix(dt,vec3(.09,.07,.05),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,vec3(.22,.36,.1),smoothstep(.45,.7,n(p*5.+2.))*.6*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
   "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*clamp(sd.y*2.5+.2,0.,1.);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,fd=1.-smoothstep(30.,110.,d),hw=0.,ph;vec2 g=vec2(0.),k;"   // sea: six directional waves (analytic slopes) + one rippled noise octave near the eye
@@ -1413,13 +1413,16 @@ static void ore(float x, float y, float z, int t, int seed, int lod) {   // 0 st
 // rocky hills, plus a fine scree of small stones on the slopes. Jittered lattices, pure functions of the seed (the plants of ncGen keep off the big ones, cellBuild bakes
 // them into the 32x32 batches, cragStep makes the big ones solid). ----
 static const float RSC = 6.f, RS2 = 3.f;
-struct Crag { float x, z, y, r, rx, ry, rz, yaw, tilt; int seed; bool solid, split; };
+struct Crag { float x, z, y, r, rx, ry, rz, yaw, tilt; int seed; bool solid, split, slab; };
+static void cragSink(Crag& c) {   // the rock stands on the lowest point under it, so the uphill side is buried in the slope
+  float q = .7f*sqrtf(c.rx*c.rz), x = c.x, z = c.z, yy = meshH(x, z); yy = fminf(yy, fminf(fminf(meshH(x + q, z), meshH(x - q, z)), fminf(meshH(x, z + q), meshH(x, z - q))));
+  c.y = yy - .1f*c.ry;
+}
 static void cragFill(Crag& c, float x, float z, float r, int sd, bool tall) {
   float u2 = vn(sd*3 + 1, sd + 8), u3 = vn(sd + 2, sd*5 + 3), u4 = vn(sd*7 + 4, sd + 1);
   c.x = x; c.z = z; c.r = r; c.seed = sd; c.rx = r*(1.f + .5f*u2); c.ry = r*((tall ? .8f : .6f) + .5f*u3); c.rz = r*(.85f + .5f*u4);
-  c.yaw = vn(sd + 6, sd*2 + 9)*6.2832f; c.tilt = (vn(sd*11 + 5, sd + 3) - .5f)*.7f; c.solid = r > 1.f; c.split = r > 1.9f && vn(sd*13 + 5, sd + 2) < .55f;
-  float q = .7f*sqrtf(c.rx*c.rz), yy = meshH(x, z); yy = fminf(yy, fminf(fminf(meshH(x + q, z), meshH(x - q, z)), fminf(meshH(x, z + q), meshH(x, z - q))));
-  c.y = yy - .1f*c.ry;
+  c.yaw = vn(sd + 6, sd*2 + 9)*6.2832f; c.tilt = (vn(sd*11 + 5, sd + 3) - .5f)*.7f; c.solid = r > 1.f; c.split = r > 1.9f && vn(sd*13 + 5, sd + 2) < .55f; c.slab = false;
+  cragSink(c);
 }
 static int cragCell(int i, int j, Crag* out) {   // 0..2 big rocks of lattice cell (i, j)
   float u0 = vn(i*61 + 3, j*47 + 11); if (u0 > .62f) return 0;
@@ -1436,6 +1439,10 @@ static int cragCell(int i, int j, Crag* out) {   // 0..2 big rocks of lattice ce
   }
   if (u0 > dens*.62f || blockedAt(x, z)) return 0;
   int n = 0, sd = i*131 + j*7 + 5; cragFill(out[n++], x, z, r, sd, tall);
+  if (!tall && sl > .3f && r > 1.8f && vn(i*5 + 2, j*3 + 9) < .4f) {   // a long slab lying along the contour, split lengthways by a real crack
+    float gx = meshH(x + 1.5f, z) - meshH(x - 1.5f, z), gz = meshH(x, z + 1.5f) - meshH(x, z - 1.5f), l = hypotf(gx, gz);
+    if (l > .3f) { Crag& c = out[0]; c.yaw = atan2f(-gx/l, -gz/l); c.tilt = 0.f; c.rx *= 2.1f; c.rz *= .6f; c.ry *= 1.15f; c.slab = c.split = true; cragSink(c); return 1; }   // local x (the long side) runs along the contour: (cos yaw, -sin yaw) = (-gz, gx)/l
+  }
   if (r > 2.3f && vn(i*3 + 8, j*5 + 1) < .6f) {   // a smaller twin next to a big one
     float a = vn(i*9 + 2, j*2 + 6)*6.2832f, x2 = x + cosf(a)*r*1.6f, z2 = z + sinf(a)*r*1.6f;
     if (!blockedAt(x2, z2) && meshH(x2, z2) > -2.2f) cragFill(out[n++], x2, z2, r*.55f, sd + 3, tall);
@@ -1465,6 +1472,7 @@ static void cragBake(const Crag& g, int lev) {   // one angular rock: a sphere c
   if (!g.split) { RB o = {g.x, g.y, g.z, g.rx, g.ry, g.rz, 0.f, g.seed, mat, cosf(g.yaw), sinf(g.yaw), cosf(g.tilt), sinf(g.tilt), 1.f, tint, pl, 8, 0.f, 0.f, 0.f, -1}; blobR(o, lev); return; }
   float a = vn(g.seed*3 + 1, 17)*6.2832f, ny = (vn(g.seed + 9, 4) - .5f)*.5f, nx = cosf(a), nz = sinf(a), l = sqrtf(nx*nx + ny*ny + nz*nz); nx /= l; ny /= l; nz /= l;
   float gp = .07f + .05f*vn(g.seed + 5, 8);   // half width of the crack (in rock radii)
+  if (g.slab) { nx = 0.f; ny = .05f; nz = .9988f; gp = .16f + .06f*vn(g.seed + 5, 8); }   // slab: the crack runs the whole long side
   for (int hs = 0; hs < 2; hs++) {   // the two halves, each in its own frame (centre c), slightly turned apart so the crack is a wedge
     float sg = hs ? 1.f : -1.f, c[3] = {sg*.5f*nx, sg*.5f*ny, sg*.5f*nz}, q[40];
     for (int k = 0; k < 8; k++) { q[k*4] = pl[k*4]; q[k*4 + 1] = pl[k*4 + 1]; q[k*4 + 2] = pl[k*4 + 2]; q[k*4 + 3] = pl[k*4 + 3] - (c[0]*pl[k*4] + c[1]*pl[k*4 + 1] + c[2]*pl[k*4 + 2]); }
@@ -1475,8 +1483,12 @@ static void cragBake(const Crag& g, int lev) {   // one angular rock: a sphere c
 }
 // collision: the big rocks near the player (cache refilled when he walks 14 units)
 static vector<Crag> cgNear; static float cgCx = 1e9f, cgCz = 1e9f; static unsigned cgSd = ~0u;
+EM_JS(void, cgNote, (int reset, float x, float z, float yaw, float hx, float hz), { if (reset || !window.CGL) window.CGL = []; if (!reset) window.CGL.push([x, z, yaw, hx, hz]); });   // test hook: the solid rocks around the player
+EM_JS(void, ppNote, (float x, float z), { var a = window.PP || (window.PP = new Float32Array(2)); a[0] = x; a[1] = z; });   // test hook: player position
 static void cragStep() {
-  if (fabsf(px - cgCx) > 14.f || fabsf(pz - cgCz) > 14.f || cgSd != SD) { cgCx = px; cgCz = pz; cgSd = SD; cgNear.clear(); cragsIn(px - 40.f, pz - 40.f, px + 40.f, pz + 40.f, cgNear); }
+  ppNote(px, pz);
+  if (fabsf(px - cgCx) > 14.f || fabsf(pz - cgCz) > 14.f || cgSd != SD) { cgCx = px; cgCz = pz; cgSd = SD; cgNear.clear(); cragsIn(px - 40.f, pz - 40.f, px + 40.f, pz + 40.f, cgNear);
+    cgNote(1, 0.f, 0.f, 0.f, 0.f, 0.f); for (size_t q = 0; q < cgNear.size(); q++) if (cgNear[q].solid) cgNote(0, cgNear[q].x, cgNear[q].z, cgNear[q].yaw, cgNear[q].rx*.78f, cgNear[q].rz*.78f); }
   for (size_t q = 0; q < cgNear.size(); q++) { const Crag& g = cgNear[q]; if (!g.solid) continue; float dx = px - g.x, dz = pz - g.z, R = fmaxf(g.rx, g.rz)*1.2f + 1.f; if (dx*dx + dz*dz < R*R) pushOBB(px, pz, g.x, g.z, g.yaw, g.rx*.78f, g.rz*.78f); }
 }
 // ===================== render caches: static batches, frustum culling, streaming =====================
