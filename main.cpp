@@ -112,7 +112,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
   "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
   "float sv(float y){return smoothstep(-.02,.3,y);}vec3 sc3(float y){return mix(vec3(1.,.52,.26),vec3(.95,.88,.72),smoothstep(.04,.4,y));}"
-  "vec3 fgc(){vec3 f=fog;if(tw>.001){vec3 r=normalize(wp-ey);float q=max(dot(r,normalize(sd)),0.);q*=q;q*=q;f+=vec3(.95,.45,.2)*q*tw*.6*exp(-abs(r.y)*2.2);}return f;}"   // the sky colour at the horizon in this direction (the sky shader uses the same function, so far ground melts into it): towards the sun it glows at sunrise / sunset
+  "vec3 fgc(){vec3 f=fog;if(tw>.001){vec3 r=normalize(wp-ey);float q=max(dot(r,normalize(sd)),0.);q*=q;q*=q;f=mix(f,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(r.y)*2.2),0.,.9));}return f;}"   // the sky colour at the horizon in this direction (the sky shader uses the same function, so far ground melts into it): towards the sun it glows at sunrise / sunset
   "float hf(vec3 w){return n(w.xz*1.1+w.y*.7)*.65+n(w.xz*2.9-w.y*1.7)*.35;}"   // rock relief field: its gradient tilts the normal, so the faces are chipped and pitted, not smooth planes
   "float hlf(vec2 p,float r){float a=n(p*.23+vec2(41.,7.))*.55+n(p*.71+vec2(3.,19.))*.3+n(p*2.3+vec2(8.,2.))*.15+(n(p*5.7+vec2(13.,3.))-.5)*.1;return a-(.64-.1*(1.-smoothstep(.5,.93,r)));}"   // > 0 where the asphalt is broken away (more towards the road edge)
   "float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(.8,.6,-.6,.8)*p*2.03+vec2(17.1,9.2);a*=.5;}return s;}"
@@ -148,7 +148,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "k=vec2(1.7,.6);ph=dot(k,p)-tm*2.9;g+=.02*k*cos(ph)*fd;k=vec2(-.5,2.1);ph=dot(k,p)-tm*3.4;g+=.015*k*cos(ph)*fd;"
   "vec2 rq=p*1.3+vec2(tm*.3,tm*.2);float r0=n(rq),rx=n(rq+vec2(.2,0.)),rz=n(rq+vec2(0.,.2));g+=vec2(rx-r0,rz-r0)*.9*fd;"
   "vec3 N=normalize(vec3(-g.x,1.,-g.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),nv=max(dot(N,V),0.),fr=.02+.98*pow(1.-nv,5.);"
-  "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float q2=max(dot(R,normalize(sd)),0.);q2*=q2;q2*=q2;skr+=vec3(.95,.45,.2)*q2*tw*.6*exp(-abs(R.y)*2.2)*(1.-smoothstep(0.,.6,abs(R.y)));}"
+  "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float m2=max(dot(R,normalize(sd)),0.),q2=m2*m2;q2*=q2;skr=mix(skr,vec3(1.,.5,.22),clamp(q2*tw*.85*exp(-abs(R.y)*2.2),0.,.9));skr=mix(skr,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(m2,12.)),clamp(tw*pow(m2,2.5)*exp(-max(R.y,0.)*1.5)*.8,0.,.85));}"
   "float dk=1.-exp(-max(dp,0.)*.55);vec3 bd=mix(vec3(.1,.6,.58),vec3(.02,.19,.36),dk)*(.3+.7*si);"
   "bd+=vec3(.05,.45,.38)*pow(max(dot(V,-L)*.5+.5,0.),3.)*clamp(hw*1.3+.35,0.,1.)*si*.4;"
   "float cz=abs(n(p*.9+vec2(tm*.21,tm*.13))-n(p*1.2-vec2(tm*.17,-tm*.11)));bd+=vec3(.6,.85,.8)*(1.-smoothstep(0.,.07,cz))*(1.-dk)*fd*si*.35;"
@@ -2013,10 +2013,11 @@ static GLuint cpProg = 0, ccProg = 0, cFbo = 0, cTex = 0, cnTex = 0; static int 
 static GLuint cProg(const char* vs, const char* fs) { GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs)); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs));
   glBindAttribLocation(p, 0, "p"); glBindAttribLocation(p, 1, "c"); glLinkProgram(p); return p; }
 static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky;uniform vec3 zen;uniform vec3 sd;uniform float tw;"
-  "void main(){vec3 r=normalize(vr);float y=r.y,t=smoothstep(0.,.7,y);vec3 L=normalize(sd);float mu=max(dot(r,L),0.),h=exp(-abs(y)*2.2),si=clamp(L.y*3.,0.,1.);vec3 c=mix(sky,zen,t);"
-  "float q=mu*mu;q*=q;c+=vec3(.95,.45,.2)*q*tw*.6*h;"   // the same warm horizon as the fog of the ground (fgc), so the far hills join the sky
-  "c+=vec3(1.,.5,.2)*pow(mu,3.)*tw*.32*exp(-max(y,0.)*1.7)+vec3(1.,.78,.5)*pow(mu,22.)*tw*.5*exp(-max(y,0.)*.9);"   // the glow of the sunrise / sunset: a wide warm arch around the sun, brightest near the horizon
-  "c+=vec3(1.,.92,.75)*pow(mu,60.)*.35*si;"   // a bright halo around the sun at day
+  "void main(){vec3 r=normalize(vr);float y=r.y,t=smoothstep(0.,.7,y);vec3 L=normalize(sd);float mu=max(dot(r,L),0.),si=clamp(L.y*3.,0.,1.);vec3 c=mix(sky,zen,t);"
+  "float q=mu*mu;q*=q;c=mix(c,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(y)*2.2),0.,.9));"   // the same orange haze as the fog of the ground (fgc), so the far hills join the sky
+  "float g=tw*pow(mu,2.5)*exp(-max(y,0.)*1.5);c=mix(c,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(mu,12.)),clamp(g*.8,0.,.85));"   // the glow of the sunrise / sunset: a wide arch around the sun, orange outside, yellow near the sun
+  "c=mix(c,vec3(.55,.5,.7),tw*.18*max(-dot(r,L),0.)*exp(-abs(y)*2.5)*(1.-t));"   // the cool pink-violet band on the opposite side of the sky
+  "c+=vec3(1.,.9,.7)*pow(mu,60.)*.3*si;"   // a bright halo around the sun at day
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
 static GLuint skProg = 0; static GLint skU[4];
 static void cloudInit() {
@@ -2131,7 +2132,7 @@ static void render(float dt) {
     cloudQuad(true);
     uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
-    float night = fminf(fmaxf(.5f - sn*3.f, 0.f), 1.f);
+    float night = fminf(fmaxf(.3f - sn*3.5f, 0.f), 1.f);   // stars only when the sun is under the horizon
     if (night > .02f) {
       for (int i = 0; i < 170; i++) {
         float a = vn(i, 11)*6.2832f, e = .06f + 1.45f*vn(11, i), qx = cosf(a)*cosf(e), qy = sinf(e), qz = sinf(a)*cosf(e), s0 = .5f + .9f*vn(i, 12), br = night*(.35f + .65f*vn(i, 13));
