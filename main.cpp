@@ -810,9 +810,9 @@ static void mapStart() {
   for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float a = 0.f; for (int k = -R; k <= R; k++) a += gH[(size_t)j*N + min(max(i + k, 0), N - 1)]; t[(size_t)j*N + i] = a/(2*R + 1); }
   for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float a = 0.f; for (int k = -R; k <= R; k++) a += t[(size_t)min(max(j + k, 0), N - 1)*N + i]; mapHb[(size_t)j*N + i] = a/(2*R + 1); }
 }
-static void mapStep(float dt) {   // a slice of at most ~2 ms per frame (less when the frame is already slow), in 4 phases: ground, roads, platforms, upload
+static void mapStep(float dt) {   // a slice of at most ~2.5 ms per frame (less when the frame is already slow), in 4 phases: ground, roads, platforms, upload
   if (!mapActive) return;
-  double t0 = emscripten_get_now(); const int M = mapM; const float E = WE, bud = dt < .0185f ? 2.0f : dt < .03f ? .8f : .25f;
+  double t0 = emscripten_get_now(); const int M = mapM; const float E = WE, bud = dt < .0185f ? 2.5f : dt < .03f ? 1.2f : .5f;
   if (mapPh == 0) while (mapRow < M && emscripten_get_now() - t0 < bud) {
     int j = mapRow++; float z = (j/(M - 1.f)*2 - 1)*E;
     for (int i = 0; i < M; i++) {
