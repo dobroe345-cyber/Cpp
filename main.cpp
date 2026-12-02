@@ -1977,7 +1977,8 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
   glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST);
   useV(V_SH); uMat(U_SLM, LM); uMat(U_SMM, ID4); uF(U_SINST, 0.f);
   drawCells(lf, 0, true); trDraw(lf, true); drawPlats(lf, true); drawPcsInst(lf, true);
-  if (plyCast) { PlyEnv E = {1.f, 0.f, 0.f, 0.f, {1.f, 1.f, 1.f}, false}; plyDraw(LM, px, py, pz, plyCastAng, shL, E, true); glViewport(0, 0, 2048, 2048); }
+  if (plyCast) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE0);   // the model program can sample the shadow map: it must not be bound while it is the render target (feedback loop = the draw is refused)
+    PlyEnv E = {1.f, 0.f, 0.f, 0.f, {1.f, 1.f, 1.f}, false}; plyDraw(LM, px, py, pz, plyCastAng, shL, E, true); glViewport(0, 0, 2048, 2048); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
