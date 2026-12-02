@@ -1229,8 +1229,8 @@ static void plyLoad() {
   const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
     "float shd(float bs){vec3 q=vl.xyz/vl.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,s=0.;for(int i=0;i<4;i++){float a=float(i)*1.571+.4;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0012)))?0.:1.;}return mix(1.,s*.25,1.-smoothstep(.8,1.,max(abs(q.x-.5),abs(q.y-.5))*2.));}"
-    "void main(){if(shm>.5){vec4 e=fract(vz*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map
-    "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0015+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
+    "void main(){if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
+    "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0065+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
     "vec3 amb=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt);"
     "vec3 c=col*(amb+e4.z*dif*sh*sc+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt);c*=mix(vec3(1.),vec3(1.,.78,.58),e4.w*.8);gl_FragColor=vec4(c,1.);}";
   ply.prog = glCreateProgram(); glAttachShader(ply.prog, sh(GL_VERTEX_SHADER, vs)); glAttachShader(ply.prog, sh(GL_FRAGMENT_SHADER, fs));
