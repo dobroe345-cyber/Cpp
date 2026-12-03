@@ -106,7 +106,7 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
@@ -119,8 +119,15 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float wv(vec2 p){p=mat2(.8,.6,-.6,.8)*p;float a=n(p*.35+vec2(tm*.25,tm*.15))*.6;p=mat2(.8,.6,-.6,.8)*p*2.1;return a+n(p-vec2(tm*.45,tm*.3))*.28+n(p*2.3+tm*.6)*.12;}"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
   "float shw1(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return (q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;}"   // one tap: for the grass blades (thin, many layers on top of each other when looking down)
-  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,s=(z>up(texture2D(sm,q.xy)))?0.:1.;for(int i=0;i<4;i++){float a=float(i)*1.571;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0011)))?0.:1.;}"
-  "if(s>.5&&s<4.5){for(int i=0;i<4;i++){float a=float(i)*1.571+.785;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0011)))?0.:1.;}s/=9.;}else s/=5.;float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"   // 5 taps; the other 4 only on a shadow edge (where the first five disagree): the same picture as 9 taps, in the lit / fully shadowed areas (almost everywhere) it is 5
+  "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
+  "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"   // the 4 texels around the point are compared and blended by the position inside the texel: no stair steps at the texel size
+  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o1=vec2(cos(r),sin(r))*.0011,o2=vec2(-o1.y,o1.x);float c0=shb(q.xy,z),s;"
+  "if((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0)s=c0;else s=(c0*2.+shb(q.xy+o1,z)+shb(q.xy-o1,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;"   // inside a lit / shadowed area 6 fetches, on an edge the 4 more (turned at random per pixel: the edge is soft and grainy instead of square)
+  "float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"
+  "float cap(vec3 A,vec3 B,float r,vec3 L){vec3 u=B-A,w=wp-A;float a=dot(u,u),b=dot(u,L),dd=dot(u,w),e=dot(L,w),s=clamp((dd-b*e)/max(a-b*b,1e-4),0.,1.),t=max(b*s-e,0.);return smoothstep(r*.6,r+.03+.05*t,length(w+L*t-u*s));}"   // the ray from the point to the sun against a capsule (a bone of the player): 0 inside, 1 outside, a soft edge that widens with the distance
+  "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
+  "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
+  "*cap(pj[10].xyz,pj[11].xyz,.055,L)*cap(pj[11].xyz,pj[12].xyz,.045,L)*cap(pj[13].xyz,pj[14].xyz,.055,L)*cap(pj[14].xyz,pj[15].xyz,.045,L)*cap(pj[10].xyz,pj[13].xyz,.07,L);}"   // the whole body: torso, shoulders, head, two bones of each leg and arm
   "void main(){if(tx>.5&&tx<1.5&&d>=110.){gl_FragColor=vec4(fgc(),1.);return;}vec3 c=vc;float a=1.;"
   "if(tx<.5){vec3 al=vc;vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));if(dot(N,ey-wp)<0.)N=-N;bool pc=vc.b>19.5,lfx=vc.b>29.5,rk=vc.r>5.&&!pc;"
   "if(rk){float m10=floor(vc.r/10.),mt=m10-1.,sn=0.;if(mt>7.5){mt-=8.;sn=1.;}vec3 bs=mt<.5?vec3(.62,.62,.64):(mt<1.5?vec3(.3,.2,.16):(mt<2.5?vec3(.2,.22,.17):(mt<3.5?vec3(.42,.4,.38):(mt<4.5?vec3(.2,.42,.16):(mt<5.5?vec3(.05,.15,.05):(mt<6.5?vec3(.08,.18,.07):vec3(.3,.26,.12)))))));"
@@ -135,13 +142,13 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}vec2 mp=wp.xz*.6+wp.y*vec2(.9,.4);float m1=n(mp*.8),sk=n(vec2((wp.x+wp.z)*1.5,wp.y*.18));vec3 cb=mix(vec3(.26,.25,.24),vec3(.55,.51,.45),mix(vc.b,m1,.6));cb=mix(cb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.4+3.))*.4);al=cb*(.78+.4*st)*(.82+.3*gr)*(.85+.3*sk);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&tq.a<.5)discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
-  "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc)sh=shw1(.0012+.004*(1.-dif));else sh=shw(.0012+.004*(1.-dif));}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
+  "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc)sh=shw1(.0012+.004*(1.-dif))*psh();else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),f13=.5;if(d<45.)f13=mix(n(p*13.),.5,smoothstep(25.,45.,d));float fine=n(p*3.)*.5+f13*.5;"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){vec2 mp=p+hh*vec2(.7,.4);float m1=n(mp*.3),m2=n(mp*.9+7.),g1=n(mp*2.6);vec3 rb=mix(vec3(.27,.26,.25),vec3(.58,.54,.48),m1*.55+m2*.45);rb=mix(rb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.17+3.))*.45);rb*=.8+.34*g1;rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5);rb=mix(mountainRock*(.75+.5*m1),rb,rfd);al=mix(al,rb,rkm);vec3 Np=Nf;float lq=.8;if(d<60.){vec3 t1=normalize(cross(Nf,abs(Nf.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(Nf,t1);float h0=hf(wp),a1=hf(wp+t1*.25)-h0,a2=hf(wp+t2*.25)-h0;Np=normalize(Nf-(a1*t1+a2*t2)*1.2*(1.-smoothstep(20.,60.,d)));lq=.8+.4*h0;}float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)))*lq;li=mix(li,lf,rkm*(.5+.5*rfd));}"
   "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*n(p*9.));dt=mix(dt,vec3(.16,.29,.075),smoothstep(.4,.62,n(p*2.6+9.))*.85);dt=mix(dt,vec3(.09,.07,.05),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,vec3(.22,.36,.1),smoothstep(.45,.7,n(p*5.+2.))*.6*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
-  "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004))*.45*sv(sd.y);}"
+  "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,fd=1.-smoothstep(30.,110.,d),hw=0.,ph;vec2 g=vec2(0.),k;"   // sea: six directional waves (analytic slopes) + one rippled noise octave near the eye
   "k=vec2(.31,.12);ph=dot(k,p)-tm*.9;hw+=.35*sin(ph);g+=.35*k*cos(ph);k=vec2(-.17,.29);ph=dot(k,p)-tm*1.1;hw+=.22*sin(ph);g+=.22*k*cos(ph);"
   "k=vec2(.62,-.45);ph=dot(k,p)-tm*1.6;hw+=.08*sin(ph);g+=.08*k*cos(ph);k=vec2(-.9,-.7);ph=dot(k,p)-tm*2.1;hw+=.04*sin(ph);g+=.04*k*cos(ph);"
@@ -174,15 +181,15 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_SLM, U_SMM, U_SINST, U_N };
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 16, 16, 1};   // 16 mat4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_SLM, U_SMM, U_SINST, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
-static Prog PV[V_N]; static int curV = -1; static float uVal[U_N][16]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
+static Prog PV[V_N]; static int curV = -1; static float uVal[U_N][64]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
 static void uPut(const Prog& P, int id) { GLint l = P.loc[id]; if (l < 0) return; const float* v = uVal[id];
-  switch (UKIND[id]) { case 16: glUniformMatrix4fv(l, 1, 0, v); break; case 3: glUniform3fv(l, 1, v); break; case 1: glUniform1f(l, v[0]); break; default: glUniform1i(l, (int)v[0]); } }
+  switch (UKIND[id]) { case 16: glUniformMatrix4fv(l, 1, 0, v); break; case 4: glUniform4fv(l, 16, v); break; case 3: glUniform3fv(l, 1, v); break; case 1: glUniform1f(l, v[0]); break; default: glUniform1i(l, (int)v[0]); } }
 static void uSet(int id, const float* v, int n) {
   if (!memcmp(uVal[id], v, n*4)) return;   // same value: every program already has it or will get it when bound
   memcpy(uVal[id], v, n*4); for (int k = 0; k < V_N; k++) PV[k].dirty |= 1u << id;
@@ -1186,7 +1193,7 @@ struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
-  vector<PlyBone> b; vector<PlyClip> c; GLint uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
+  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
   int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
@@ -1222,13 +1229,15 @@ static void plyLoad() {
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c;
     ply.c.push_back(k);
   }
-  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;varying vec3 vn;varying vec4 vl;varying float vz;"
+  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec3 hp;varying vec3 vn;varying vec4 vl;varying float vz;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
-    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}"
+    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=(b>38.5&&b<40.5)?bw[i]:0.;}pp=mix(pp,hp,step(.5,hw)*hid);"   // first person: the head is pulled into the neck, so the camera is not inside it
     "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);vz=gl_Position.z*.5+.5;vl=lm*vec4(ya.x*pp.x+ya.y*pp.z+of.x,pp.y+of.y,-ya.y*pp.x+ya.x*pp.z+of.z,1.);}";
   const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
-    "float shd(float bs){vec3 q=vl.xyz/vl.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,s=0.;for(int i=0;i<4;i++){float a=float(i)*1.571+.4;s+=(z>up(texture2D(sm,q.xy+vec2(cos(a),sin(a))*.0012)))?0.:1.;}return mix(1.,s*.25,1.-smoothstep(.8,1.,max(abs(q.x-.5),abs(q.y-.5))*2.));}"
+    "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
+    "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"
+    "float shd(float bs){vec3 q=vl.xyz/vl.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o=vec2(cos(r),sin(r))*.0011,o2=vec2(-o.y,o.x);float s=(shb(q.xy,z)*2.+shb(q.xy+o,z)+shb(q.xy-o,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;return mix(1.,s,1.-smoothstep(.8,1.,max(abs(q.x-.5),abs(q.y-.5))*2.));}"
     "void main(){if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
     "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0065+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
     "vec3 amb=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt);"
@@ -1237,7 +1246,7 @@ static void plyLoad() {
   glBindAttribLocation(ply.prog, 0, "p"); glBindAttribLocation(ply.prog, 1, "n"); glBindAttribLocation(ply.prog, 2, "bi"); glBindAttribLocation(ply.prog, 3, "bw"); glLinkProgram(ply.prog);
   ply.uMvp = glGetUniformLocation(ply.prog, "mvp"); ply.uBn = glGetUniformLocation(ply.prog, "bn[0]"); ply.uCol = glGetUniformLocation(ply.prog, "col");
   ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uE4 = glGetUniformLocation(ply.prog, "e4"); ply.uSc = glGetUniformLocation(ply.prog, "sc"); ply.uShm = glGetUniformLocation(ply.prog, "shm"); ply.uSs = glGetUniformLocation(ply.prog, "ss");
-  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
+  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); ply.uHp = glGetUniformLocation(ply.prog, "hp"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
   ply.ready = true; plyInfo(ply.nV, ply.nI, ply.nB, nC);
 }
@@ -1258,8 +1267,9 @@ static void plyPose(int clip, float t, float* Q, float* T) {   // local rotation
   }
   for (int j = 0; j < c.nT; j++) { int b = c.tb[j]; const float* A = &c.tr[((size_t)j*c.nF + f0)*3]; const float* B = &c.tr[((size_t)j*c.nF + f1)*3]; for (int k = 0; k < 3; k++) T[b*3 + k] = A[k]*(1 - a) + B[k]*a; }
 }
+static float plyGq[80*4], plyGt[80*3];   // global rotation / position of every joint (model space), left by plyBones
 static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,z,w) and translation
-  int nB = ply.nB; static float Qa[80*4], Ta[80*3], Qb[80*4], Tb[80*3], Gq[80*4], Gt[80*3];
+  int nB = ply.nB; static float Qa[80*4], Ta[80*3], Qb[80*4], Tb[80*3]; float* Gq = plyGq; float* Gt = plyGt;
   plyPose(ply.cur, ply.tc, Qa, Ta);
   if (ply.bl < 1.f && ply.prv >= 0) {
     plyPose(ply.prv, ply.tp, Qb, Tb); float w = ply.bl*ply.bl*(3.f - 2.f*ply.bl);
@@ -1278,14 +1288,14 @@ static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,
     out[i*8 + 4] = Gt[i*3] + r[0]; out[i*8 + 5] = Gt[i*3 + 1] + r[1]; out[i*8 + 6] = Gt[i*3 + 2] + r[2]; out[i*8 + 7] = 0.f;
   }
 }
-struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows; };   // light on the model: the same numbers the world shader works out from the sun
+struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows, hide; };   // light on the model: the same numbers the world shader works out from the sun
 static float shLM[16];
 static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, const PlyEnv& E, bool shadowPass = false) {   // model space: metres, y up, the face looks along +z
   if (!ply.ready || ply.cur < 0) return;
   static float bn[132*4]; plyBones(bn);
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
-  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz);
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform3f(ply.uHp, plyGt[38*3], plyGt[38*3 + 1] + .02f, plyGt[38*3 + 2]);
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
@@ -1294,6 +1304,14 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   for (int m = 0; m < 3; m++) { glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); useTx(); useStream();
+}
+static float plyPJ[64];
+static void plyJoints(float ox, float oy, float oz, float ang, bool on) {   // 16 joints of the body in world space for the shadow in the ground shader (w of the first = 1: valid)
+  static const int J[16] = {0, 38, 39, 40, 1, 2, 3, 6, 7, 8, 15, 16, 17, 42, 43, 44};
+  if (!on || !ply.ready || ply.cur < 0) { plyPJ[3] = 0.f; uSet(U_PJ, plyPJ, 64); return; }
+  static float bn[132*4]; plyBones(bn); float c = cosf(ang), s = sinf(ang);
+  for (int i = 0; i < 16; i++) { const float* g = &plyGt[J[i]*3]; plyPJ[i*4] = c*g[0] + s*g[2] + ox; plyPJ[i*4 + 1] = g[1] + oy; plyPJ[i*4 + 2] = -s*g[0] + c*g[2] + oz; plyPJ[i*4 + 3] = 1.f; }
+  uSet(U_PJ, plyPJ, 64);
 }
 static void plyInventory() {   // the player stands in the inventory screen: drawn into the rectangle the page reserved for him (window.PLR, fractions of the canvas)
   float r[4]; if (!ply.ready || !plyRect(r)) return;
@@ -1733,6 +1751,15 @@ static void gblade1(float x, float y, float z, float a, float H, float W, float 
   float dx = cosf(a), dz = sinf(a), ax = -dz*W, az = dx*W;
   tv(x - ax, y, z - az, c.br*k, c.bg*k, c.bb*k); tv(x + ax, y, z + az, c.br*k, c.bg*k, c.bb*k); tv(x + dx*lean, y + H*(1.f - .1f*fminf(lean/H, 1.f)), z + dz*lean, c.tr*k + 4.f, c.tg*k, c.tb*k);
 }
+static float ghs(float px, float py) {   // the hash and the value noise of the terrain shader (h, n), the same arithmetic: the bare earth of the ground shader can be found from the CPU
+  float qx = fr1(px*.1031f), qy = fr1(py*.1031f), qz = qx, d = qx*(qy + 33.33f) + qy*(qz + 33.33f) + qz*(qx + 33.33f); qx += d; qy += d; qz += d; return fr1((qx + qy)*qz);
+}
+static float gns(float x, float y) { float ix = floorf(x), iy = floorf(y), fx = x - ix, fy = y - iy; fx = fx*fx*fx*(fx*(fx*6.f - 15.f) + 10.f); fy = fy*fy*fy*(fy*(fy*6.f - 15.f) + 10.f);
+  float a = ghs(ix, iy), b = ghs(ix + 1, iy), c = ghs(ix, iy + 1), d = ghs(ix + 1, iy + 1); return (a + (b - a)*fx) + ((c + (d - c)*fx) - (a + (b - a)*fx))*fy; }
+static float soilAt(float x, float z, float slope) {   // how much brown earth the ground shader shows here (its "so"): 0 grass .. 1 bare earth
+  float sl = 1.f - 1.f/sqrtf(1.f + slope*slope), fine = gns(x*3.f, z*3.f)*.5f + .25f, v = gns(x*.1f + 9.f, z*.1f + 2.f) + (fine - .5f)*.3f + sl*1.2f;
+  return sst(.52f, .7f, v);
+}
 static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up thin bent blades in clumps, farther away clumps of single leaf triangles
   vb.clear();
   for (int gx = g->cx*GCN; gx < g->cx*GCN + GCN; gx++) for (int gz = g->cz*GCN; gz < g->cz*GCN + GCN; gz++) {
@@ -1754,6 +1781,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
     }
     if (rc > .02f && rc <= .5f) { float e = 1.f - rc*2.f; if (vn(gx*7 + 3, gz*11 + 1) > .9f*e*e) continue; }   // gravel shoulder: weeds, fewer towards the asphalt
     if (density < (lod == 0 ? .1f : .2f)) continue;
+    { float so = soilAt(x, z, sl); if (so > .03f && vn(gx*31 + 5, gz*37 + 11) < fminf(1.f, so*1.15f)*.93f) continue; }   // on the brown earth patches the grass is rare (a few tufts at the edge, almost none in the middle)
     // colour: big patches from lush green to dry straw, a little variation per clump; tall grass in some patches
     float kind = fminf(1.f, fmaxf(0.f, .55f*pn(x*.06f + 9.f, z*.06f - 4.f) + .45f*vn(gx + 5, gz + 1) + (rc > .02f ? .15f : 0.f)));
     GCol c;
@@ -1969,7 +1997,7 @@ static void lightMat(float* LM, float lx, float ly, float lz) {   // orthographi
   mul(LM, Pl, V4);
 }
 static float shL[3] = {0, 1, 0}, shCx = 1e9f, shCy = 0, shCz = 1e9f;
-static bool plyCast = false; static float plyCastAng = 0.f;   // the player model is also a shadow caster while it is on screen (third person)
+static float plyCastAng = 0.f;   // the angle the player model faces
 static void shadowPass(const float* LM) {   // only what touches the sun's box is drawn, from the same static batches as the main pass
   PROF_SCOPE(3);
   Frus lf; frustumFrom(lf, LM);
@@ -1977,15 +2005,12 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
   glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST);
   useV(V_SH); uMat(U_SLM, LM); uMat(U_SMM, ID4); uF(U_SINST, 0.f);
   drawCells(lf, 0, true); trDraw(lf, true); drawPlats(lf, true); drawPcsInst(lf, true);
-  if (plyCast) { glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE0);   // the model program can sample the shadow map: it must not be bound while it is the render target (feedback loop = the draw is refused)
-    PlyEnv E = {1.f, 0.f, 0.f, 0.f, {1.f, 1.f, 1.f}, false}; plyDraw(LM, px, py, pz, plyCastAng, shL, E, true); glViewport(0, 0, 2048, 2048); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
 static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
   float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
-  static int pt = 0; bool pc = plyCast && (++pt & 1);   // the player casts a shadow: the map is also redrawn every second frame, he moves
-  if (!shDirty && !pc && dl < .03f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
+  if (!shDirty && dl < .004f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
   shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
   lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
 }
@@ -2108,7 +2133,9 @@ static void render(float dt) {
   bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
   float emE = emK*emK*(3.f - 2.f*emK); bool tpv = tpf || emE > .3f;
   bool shOn = shOk && L0[1] > .02f && !(dbgF & 64);
-  plyCast = shOn && tpv && ply.ready; plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - emE);
+  plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - emE);
+  float fbk = tpv ? 0.f : .1f, bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands a little behind the camera, so the chest is not on the lens
+  plyJoints(bx0, py, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
   cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
@@ -2159,11 +2186,11 @@ static void render(float dt) {
   if (shOn) { uMat(U_LM, shLM); uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
   uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
-  if (tpv && ply.ready) {   // lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
+  if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
-    PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f - .05f*u2, .52f + .36f*u2, .26f + .46f*u2}, shOn};
-    glEnable(GL_DEPTH_TEST); plyDraw(A, px, py, pz, plyCastAng, ld, E); }
+    PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f - .05f*u2, .52f + .36f*u2, .26f + .46f*u2}, shOn, !tpv};
+    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, py, bz0, plyCastAng, ld, E); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {
