@@ -2134,7 +2134,7 @@ static void render(float dt) {
   float emE = emK*emK*(3.f - 2.f*emK); bool tpv = tpf || emE > .3f;
   bool shOn = shOk && L0[1] > .02f && !(dbgF & 64);
   plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - emE);
-  float fbk = tpv ? 0.f : -.1f, bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands a little in front of the camera (the chest is seen when looking down, not when looking ahead)
+  float fbk = 0.f, bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands right under the camera: the chest and the feet are seen when looking steeply down
   plyJoints(bx0, py, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
