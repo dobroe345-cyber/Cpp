@@ -1297,13 +1297,14 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   static float bn[132*4]; plyBones(bn);
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
-  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .8f), hqHook(5, 1.22f));
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 24, (void*)16); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 24, (void*)20);
   static const float col[3][3] = {{.86f, .62f, .5f}, {.1f, .09f, .12f}, {.4f, .41f, .44f}};   // skin, eyes, underwear (the textures of the model are not in the repository)
-  for (int m = 0; m < 3; m++) { glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
+  for (int m = 0; m < 3; m++) { if (m == 2 && E.hide) continue;   // first person: no shorts, their cut edge would float around the thighs
+    glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); useTx(); useStream();
 }
