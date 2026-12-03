@@ -105,7 +105,7 @@ EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), {
 
 static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
   "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.14*sin(tm*.7)+.09*sin(dot(p.xz,vec2(.06,.045))-tm*1.15)+.12*sin(dot(p.xz,vec2(.12,.05))-tm*.8);q.y+=o;}"
-  "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float lw=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float r=length(dj),f=gp[j].w*(1.-smoothstep(.1,1.,r));pv+=dj/max(r,.08)*f;lw=max(lw,f);}float pl=length(pv);pv*=min(1.,1./max(pl,.001));q.xz+=pv*(k>1.5?.55:.2);q.y-=lw*(k>1.5?.3:.09);}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
+  "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float r=length(dj),f=gp[j].w*(1.-smoothstep(.1,1.,r));ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
@@ -2130,15 +2130,15 @@ static void roadTex() {   // bind the road mask for the terrain shader (and uplo
 
 // The grass is trampled where the player walks: the vertex shader lays the blades down and away from 8 points (uniform gp: x, y, z, strength).
 // Point 0 is the player (always 1), points 1..7 are the places he has walked over every half metre; their strength fades in about 3.5 s, so the lawn slowly stands up again behind him.
-static float gpv[64], gtx[7], gtz[7], gta[7]; static bool gtInit = false;
+static float gpv[64], gtx[7], gty[7], gtz[7], gta[7]; static bool gtInit = false;
 static void grassBend(float dt) {
-  if (!gtInit) { for (int i = 0; i < 7; i++) { gtx[i] = px; gtz[i] = pz; gta[i] = 99.f; } gtInit = true; }
+  if (!gtInit) { for (int i = 0; i < 7; i++) { gtx[i] = px; gty[i] = py; gtz[i] = pz; gta[i] = 99.f; } gtInit = true; }
   float dx = px - gtx[0], dz = pz - gtz[0], d2 = dx*dx + dz*dz;
   for (int i = 0; i < 7; i++) gta[i] += dt;
   if (d2 > 400.f) { for (int i = 0; i < 7; i++) gta[i] = 99.f; }   // teleport: forget the old trail
-  if (d2 > .3f) { for (int i = 6; i > 0; i--) { gtx[i] = gtx[i - 1]; gtz[i] = gtz[i - 1]; gta[i] = gta[i - 1]; } gtx[0] = px; gtz[0] = pz; gta[0] = 0.f; }   // moved half a metre: a new footprint
+  if (d2 > .3f) { for (int i = 6; i > 0; i--) { gtx[i] = gtx[i - 1]; gty[i] = gty[i - 1]; gtz[i] = gtz[i - 1]; gta[i] = gta[i - 1]; } gtx[0] = px; gty[0] = py; gtz[0] = pz; gta[0] = 0.f; }   // moved half a metre: a new footprint
   gpv[0] = px; gpv[1] = py; gpv[2] = pz; gpv[3] = 1.f;
-  for (int i = 0; i < 7; i++) { float f = fminf(fmaxf(1.f - gta[i]/3.5f, 0.f), 1.f); gpv[4 + i*4] = gtx[i]; gpv[5 + i*4] = py; gpv[6 + i*4] = gtz[i]; gpv[7 + i*4] = f*f*(3.f - 2.f*f); }
+  for (int i = 0; i < 7; i++) { float f = fminf(fmaxf(1.f - gta[i]/3.5f, 0.f), 1.f); gpv[4 + i*4] = gtx[i]; gpv[5 + i*4] = gty[i]; gpv[6 + i*4] = gtz[i]; gpv[7 + i*4] = f*f*(3.f - 2.f*f); }
   for (int i = 32; i < 64; i++) gpv[i] = 0.f;
   uSet(U_GP, gpv, 64);
 }
