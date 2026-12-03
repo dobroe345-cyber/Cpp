@@ -93,6 +93,7 @@ EM_JS(int, trSlot, (int s, int k), { var m = window.TR && window.TR[window.TRNAM
 EM_JS(int, trTexUp, (int id, int gi), { var t = window.TRT && window.TRT[gi]; if (!t || !t.d) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, t.w, t.h, 0, g.RGBA, g.UNSIGNED_BYTE, t.d); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); return 1; });
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
 EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the first person body stands
+EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length > i ? +q[i] : d; });   // test hook: which bones / how high the first person body is cut away
 EM_JS(void, tpHist, (int* a, int n), { window.TPH = Array.from(HEAP32.subarray(a >> 2, (a >> 2) + n)); });
 EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
@@ -1194,7 +1195,7 @@ struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
-  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
+  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
   int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
@@ -1230,9 +1231,9 @@ static void plyLoad() {
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c;
     ply.c.push_back(k);
   }
-  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
+  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec4 hq;uniform float hy;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
-    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=((b>10.5&&b<13.5)||(b>37.5&&b<40.5))?bw[i]:0.;}vh=hw*hid;"   // first person: the spine, chest, neck and head are cut away in the fragment shader (only the arms from the shoulders, the hips and the legs stay)
+    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=((b>hq.x-.5&&b<hq.y+.5)||(b>hq.z-.5&&b<hq.w+.5))?bw[i]:0.;hw+=(b<10.5&&p.y>hy)?bw[i]:0.;}vh=hw*hid;"   // first person: the spine, chest, neck and head are cut away in the fragment shader (only the arms from the shoulders, the hips and the legs stay)
     "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);vz=gl_Position.z*.5+.5;vl=lm*vec4(ya.x*pp.x+ya.y*pp.z+of.x,pp.y+of.y,-ya.y*pp.x+ya.x*pp.z+of.z,1.);}";
   const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
@@ -1247,7 +1248,7 @@ static void plyLoad() {
   glBindAttribLocation(ply.prog, 0, "p"); glBindAttribLocation(ply.prog, 1, "n"); glBindAttribLocation(ply.prog, 2, "bi"); glBindAttribLocation(ply.prog, 3, "bw"); glLinkProgram(ply.prog);
   ply.uMvp = glGetUniformLocation(ply.prog, "mvp"); ply.uBn = glGetUniformLocation(ply.prog, "bn[0]"); ply.uCol = glGetUniformLocation(ply.prog, "col");
   ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uE4 = glGetUniformLocation(ply.prog, "e4"); ply.uSc = glGetUniformLocation(ply.prog, "sc"); ply.uShm = glGetUniformLocation(ply.prog, "shm"); ply.uSs = glGetUniformLocation(ply.prog, "ss");
-  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); ply.uHp = glGetUniformLocation(ply.prog, "hp"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
+  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); ply.uHp = glGetUniformLocation(ply.prog, "hp"); ply.uHq = glGetUniformLocation(ply.prog, "hq"); ply.uHy = glGetUniformLocation(ply.prog, "hy"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
   ply.ready = true; plyInfo(ply.nV, ply.nI, ply.nB, nC);
 }
@@ -1296,7 +1297,7 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   static float bn[132*4]; plyBones(bn);
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
-  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform3f(ply.uHp, plyGt[38*3], plyGt[38*3 + 1] + .06f, plyGt[38*3 + 2]);
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform1f(ply.uHy, hqHook(4, 9.f));
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
