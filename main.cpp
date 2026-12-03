@@ -101,9 +101,9 @@ EM_JS(double, wcf, (int i, double d), { return window.WC && window.WC.length > i
 EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.worldReady) window.worldReady(seed, np, rk, tk); });
 EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), { if (y0 === 0) { window.mapTmp = document.createElement('canvas'); window.mapTmp.width = window.mapTmp.height = m; } var c = window.mapTmp, g = c.getContext('2d'), d = g.createImageData(m, n); d.data.set(HEAPU8.subarray(p + y0*m*4, p + (y0 + n)*m*4)); g.putImageData(d, 0, y0); if (y0 + n >= m) { window.mapCanvas = c; window.MAPE = e; window.MAPM = m; window.mapTmp = null; } });   // the 2048 x 2048 picture goes to the page in strips of 128 rows, one per frame (one big putImageData froze the game for a moment)
 
-static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
+static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
   "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.14*sin(tm*.7)+.09*sin(dot(p.xz,vec2(.06,.045))-tm*1.15)+.12*sin(dot(p.xz,vec2(.12,.05))-tm*.8);q.y+=o;}"
-  "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
+  "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float lw=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float r=length(dj),f=gp[j].w*(1.-smoothstep(.1,1.,r));pv+=dj/max(r,.08)*f;lw=max(lw,f);}float pl=length(pv);pv*=min(1.,1./max(pl,.001));q.xz+=pv*(k>1.5?.55:.2);q.y-=lw*(k>1.5?.3:.09);}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
@@ -181,9 +181,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_SLM, U_SMM, U_SINST, U_N };
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_SLM, U_SMM, U_SINST, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -1229,16 +1229,16 @@ static void plyLoad() {
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c;
     ply.c.push_back(k);
   }
-  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec3 hp;varying vec3 vn;varying vec4 vl;varying float vz;"
+  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
-    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=(b>38.5&&b<40.5)?bw[i]:0.;}float hh=step(.3,hw)*hid;pp=mix(pp,hp,hh);nn=mix(nn,vec3(0.,1.,0.),hh);"   // first person: the head is pulled into the neck, so the camera is not inside it
+    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=((b>10.5&&b<13.5)||(b>37.5&&b<40.5))?bw[i]:0.;}vh=hw*hid;"   // first person: the spine, chest, neck and head are cut away in the fragment shader (only the arms from the shoulders, the hips and the legs stay)
     "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);vz=gl_Position.z*.5+.5;vl=lm*vec4(ya.x*pp.x+ya.y*pp.z+of.x,pp.y+of.y,-ya.y*pp.x+ya.x*pp.z+of.z,1.);}";
-  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
+  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
     "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
     "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"
     "float shd(float bs){vec3 q=vl.xyz/vl.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o=vec2(cos(r),sin(r))*.0011,o2=vec2(-o.y,o.x);float s=(shb(q.xy,z)*2.+shb(q.xy+o,z)+shb(q.xy-o,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;return mix(1.,s,1.-smoothstep(.8,1.,max(abs(q.x-.5),abs(q.y-.5))*2.));}"
-    "void main(){if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
+    "void main(){if(vh>.5)discard;if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
     "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0065+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
     "vec3 amb=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt);"
     "vec3 c=col*(amb+e4.z*dif*sh*sc+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt);c*=mix(vec3(1.),vec3(1.,.78,.58),e4.w*.8);gl_FragColor=vec4(c,1.);}";
@@ -2126,8 +2126,23 @@ static void roadTex() {   // bind the road mask for the terrain shader (and uplo
   uF(U_RM, 0.f); uV3(U_RMO, rox, roz, RWS);
 }
 
+// The grass is trampled where the player walks: the vertex shader lays the blades down and away from 8 points (uniform gp: x, y, z, strength).
+// Point 0 is the player (always 1), points 1..7 are the places he has walked over every half metre; their strength fades in about 3.5 s, so the lawn slowly stands up again behind him.
+static float gpv[64], gtx[7], gtz[7], gta[7]; static bool gtInit = false;
+static void grassBend(float dt) {
+  if (!gtInit) { for (int i = 0; i < 7; i++) { gtx[i] = px; gtz[i] = pz; gta[i] = 99.f; } gtInit = true; }
+  float dx = px - gtx[0], dz = pz - gtz[0], d2 = dx*dx + dz*dz;
+  for (int i = 0; i < 7; i++) gta[i] += dt;
+  if (d2 > 400.f) { for (int i = 0; i < 7; i++) gta[i] = 99.f; }   // teleport: forget the old trail
+  if (d2 > .3f) { for (int i = 6; i > 0; i--) { gtx[i] = gtx[i - 1]; gtz[i] = gtz[i - 1]; gta[i] = gta[i - 1]; } gtx[0] = px; gtz[0] = pz; gta[0] = 0.f; }   // moved half a metre: a new footprint
+  gpv[0] = px; gpv[1] = py; gpv[2] = pz; gpv[3] = 1.f;
+  for (int i = 0; i < 7; i++) { float f = fminf(fmaxf(1.f - gta[i]/3.5f, 0.f), 1.f); gpv[4 + i*4] = gtx[i]; gpv[5 + i*4] = py; gpv[6 + i*4] = gtz[i]; gpv[7 + i*4] = f*f*(3.f - 2.f*f); }
+  for (int i = 32; i < 64; i++) gpv[i] = 0.f;
+  uSet(U_GP, gpv, 64);
+}
 static void render(float dt) {
   PROF_SCOPE(0);
+  grassBend(dt);
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
   dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
   bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
