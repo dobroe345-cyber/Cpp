@@ -2316,8 +2316,8 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
   string fs0 = FS;   // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
 #ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
   { int dx = dbgxGet(); const char* M = "void main(){if(tx>.5&&tx<1.5&&d>=110.)";
-    if (dx & 1) fs0 = strRep(fs0, M, string("float shwA(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return sc1(q.xy,q.z-bs);}") + M), fs0 = strRep(fs0, "shw(.", "shwA(.");
-    if (dx & 2) fs0 = strRep(fs0, "shw(.", "shwB(."), fs0 = strRep(fs0, M, string("float shwB(float bs){return 1.;}") + M);
+    if (dx & 1) { fs0 = strRep(fs0, M, string("float shwA(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return sc1(q.xy,q.z-bs);}") + M); for (size_t q; (q = fs0.find("shw(.")) != string::npos;) fs0.replace(q, 5, "shwA(."); }
+    if (dx & 2) { for (size_t q; (q = fs0.find("shw(.")) != string::npos;) fs0.replace(q, 5, "shwB(."); fs0 = strRep(fs0, M, string("float shwB(float bs){return 1.;}") + M); }
     if (dx & 8) fs0 = strRep(fs0, "float psh(){if(ss<.5||pj[0].w<.5)return 1.;", "float psh(){return 1.;float dmy=0.;if(ss<.5||pj[0].w<.5)return 1.;");
     if (dx & 32) fs0 = strRep(fs0, "else if(tx<1.5){vec2 p=wp.xz;", "else if(tx<1.5){c=vec3(.3,.42,.2)*(.4+.6*max(normalize(sd).y,0.));}else if(false){vec2 p=wp.xz;");
     if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
