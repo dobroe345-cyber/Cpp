@@ -129,7 +129,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float vray(){vec3 L=normalize(sd),r=wp-ey;float dist=length(r);r/=max(dist,.01);float c=dot(r,L),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)/18.;if(ss<.5||ph<.03||dist<1.5)return 0.;"
   "float te=min(1.,38./dist),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 d=(ls.xyz/ls.w-lse)*te;float s=0.;"
   "for(int i=0;i<8;i++){vec3 q=(lse+d*((float(i)+jt)*.125))*.5+.5;float ins=1.-smoothstep(.78,.95,max(abs(q.x-.5),abs(q.y-.5))*2.);s+=mix(1.,(q.z-.004>up(texture2D(sm,q.xy)))?0.:1.,ins);}"
-  "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);return ph*s*.125*(1.-exp(-dist*te*.03))*hd;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun
+  "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);return ph*s*.125*(1.-exp(-dist*te*@D@))*hd;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun
   "float cap(vec3 A,vec3 B,float r,vec3 L){vec3 u=B-A,w=wp-A;float a=dot(u,u),b=dot(u,L),dd=dot(u,w),e=dot(L,w),s=clamp((dd-b*e)/max(a-b*b,1e-4),0.,1.),t=max(b*s-e,0.);return smoothstep(r*.6,r+.03+.035*t,length(w+L*t-u*s));}"   // the ray from the point to the sun against a capsule (a bone of the player): 0 inside, 1 outside, a soft edge that widens with the distance
   "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
   "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
@@ -174,7 +174,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.93,.75),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+mix(vec3(1.,1.,.96),vec3(1.,.7,.4),max(-vc.z,0.))*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,max(vc.z,0.));}"
-  "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*.9;"
+  "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/110.,0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
 
@@ -2317,6 +2317,7 @@ static void loop() {
 #ifdef PROF
 EM_JS(int, dbgxGet, (), { var m = location.search.match(/[?&]dbgx=(\d+)/); return m ? +m[1] : 0; });
 #endif
+EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;   // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
 #ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
@@ -2327,8 +2328,9 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
     if (dx & 32) fs0 = strRep(fs0, "else if(tx<1.5){vec2 p=wp.xz;", "else if(tx<1.5){c=vec3(.3,.42,.2)*(.4+.6*max(normalize(sd).y,0.));}else if(false){vec2 p=wp.xz;");
     if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
 #endif
-  if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*.9;", "");
+  if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;", "");
   if (gqSh) fs0 = strRep(fs0, "if((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0)s=c0;else s=(c0*2.+shb(q.xy+o1,z)+shb(q.xy-o1,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;", "s=c0;");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
+  { char b[32]; snprintf(b, sizeof b, "%.4f", rayK(0, .03f)); fs0 = strRep(fs0, "@D@", b); snprintf(b, sizeof b, "%.4f", rayK(1, .9f)); for (int k = 0; k < 2; k++) fs0 = strRep(fs0, "@G@", b); }
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
