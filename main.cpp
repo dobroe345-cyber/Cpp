@@ -60,7 +60,7 @@ struct Blk { float x, z, w, d; bool wall; float y; };       // building piece
 struct Fin { int id; float x, y, bx, by; };        // finger
 
 static vector<V> vb; static vector<Blk> blks;
-static GLuint shFbo, shTex; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
+static GLuint shFbo, shTex, shFboD, shTexB; static bool shOk = false; static vector<V> sv; static float txOn = 1; static int W = 0, H = 0; static float K = 1;
 // Graphics quality, chosen in the game's settings (⚙️ button, page: window.GQ / window.GQV). The page sends
 //   [render pixel ratio cap, lighter shadows 0/1, lighter clouds 0/1, automatic sharpness 0/1]; "Максимальное" = [1.5, 0, 0, 0] = the picture as it always was.
 EM_JS(int, gqVer, (), { return window.GQV | 0; });
@@ -2001,22 +2001,41 @@ static void lightMat(float* LM, float lx, float ly, float lz) {   // orthographi
 }
 static float shL[3] = {0, 1, 0}, shCx = 1e9f, shCy = 0, shCz = 1e9f;
 static float plyCastAng = 0.f;   // the angle the player model faces
-static void shadowPass(const float* LM) {   // only what touches the sun's box is drawn, from the same static batches as the main pass
+// The shadow map is built in the background, piece by piece: a whole redraw is a hitch of tens of milliseconds on a tablet (it happens every second or two: the sun moves, the player walks,
+// the ground streams in), so the map is cut into SH_G x SH_G tiles and a couple of tiles are drawn per frame into a second texture; when the last one is done the two textures swap.
+// Every tile has its own culling frustum, so a tile only draws what touches it (vertex work is about the same as one full redraw, the fill work is spread over the frames).
+static const int SH_G = 4, SH_PER = 2;
+static float shBLM[16]; static int shTi = -1; static bool shFirst = true;   // the matrix of the map being built; its next tile (-1 = nothing is being built); the very first map is drawn at once
+static void shadowTiles(int a, int b) {   // tiles a..b-1 of the map being built (into shTexB through shFbo)
   PROF_SCOPE(3);
-  Frus lf; frustumFrom(lf, LM);
-  glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, 2048, 2048);
-  glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST);
-  useV(V_SH); uMat(U_SLM, LM); uMat(U_SMM, ID4); uF(U_SINST, 0.f);
-  drawCells(lf, 0, true); trDraw(lf, true); drawPlats(lf, true); drawPcsInst(lf, true);
+  glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, 2048, 2048); glEnable(GL_DEPTH_TEST); glEnable(GL_SCISSOR_TEST); glClearColor(1, 1, 1, 1);
+  const int ts = 2048 / SH_G;
+  for (int t = a; t < b; t++) {
+    int gx = t % SH_G, gy = t / SH_G; glScissor(gx*ts, gy*ts, ts, ts); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    float x0 = -1.f + 2.f*gx/SH_G, x1 = -1.f + 2.f*(gx + 1)/SH_G, y0 = -1.f + 2.f*gy/SH_G, y1 = -1.f + 2.f*(gy + 1)/SH_G;
+    float sx = 2.f/(x1 - x0), ox = -(x0 + x1)/(x1 - x0), sy = 2.f/(y1 - y0), oy = -(y0 + y1)/(y1 - y0), T[16];
+    memcpy(T, shBLM, sizeof T);
+    for (int c = 0; c < 4; c++) { T[c*4] = sx*shBLM[c*4] + ox*shBLM[c*4 + 3]; T[c*4 + 1] = sy*shBLM[c*4 + 1] + oy*shBLM[c*4 + 3]; }   // the matrix that maps the tile to the whole screen: its planes are the tile's frustum
+    Frus lf; frustumFrom(lf, T);
+    useV(V_SH); uMat(U_SLM, shBLM); uMat(U_SMM, ID4); uF(U_SINST, 0.f);
+    drawCells(lf, 0, true); trDraw(lf, true); drawPlats(lf, true); drawPcsInst(lf, true);
+  }
+  glDisable(GL_SCISSOR_TEST);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
-static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
+static void shadowUpdate(const float* L0) {   // the shadow map is cached: a new one is started when the sun moved, the player left the middle of the box or a caster changed
   if (dbgF & 128) return;   // test hook: the shadow map is not redrawn (it keeps what it had), only the sampling in the shaders is measured
-  float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
-  if (!shDirty && dl < .004f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
-  shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
-  lightMat(shLM, L0[0], L0[1], L0[2]); shadowPass(shLM);
+  const int NT = SH_G*SH_G;
+  if (shTi < 0) {
+    float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz, d2 = dx*dx + dy*dy + dz*dz;
+    if (!shDirty && dl < .004f && d2 < 16.f) return;   // the box reaches 34 units and the shadow fades from 27: a 4 unit step (plus the few frames a new map takes) does not show
+    if (d2 > 2500.f) shFirst = true;   // teleported: the old map is of no use, draw the new one at once
+    shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
+    lightMat(shBLM, L0[0], L0[1], L0[2]); shTi = 0;
+  }
+  int n = shFirst ? NT : SH_PER; shadowTiles(shTi, shTi + n < NT ? shTi + n : NT); shTi += n;
+  if (shTi >= NT) { swap(shTex, shTexB); swap(shFbo, shFboD); memcpy(shLM, shBLM, sizeof shLM); shTi = -1; shFirst = false; }   // done: the new map (and its matrix) goes to the screen shaders
 }
 static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); txOn = tx; txU = tx; useTx(); }
 // ---- volumetric clouds ----
@@ -2334,14 +2353,19 @@ int main() {
     const string SHCUT = "if(vc.b>29.5){float id=vc.b-29.5;vec2 tc=vc.rg;float a=id<1.?texture2D(t0,tc).a:(id<2.?texture2D(t1,tc).a:(id<3.?texture2D(t2,tc).a:texture2D(t3,tc).a));if(a<.5)discard;}";
     mkProg(V_SH, svs, strRep(sfs, SHCUT, ""), true); mkProg(V_SHLEAF, svs, sfs, true);   // casters without / with the alpha test (only leaf cards have vc.b > 29.5)
     uMat(U_SMM, ID4); useV(V_T1);
-    glGenTextures(1, &shTex); glBindTexture(GL_TEXTURE_2D, shTex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 2048, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     GLuint rb; glGenRenderbuffers(1, &rb); glBindRenderbuffer(GL_RENDERBUFFER, rb); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, 2048, 2048);
-    glGenFramebuffers(1, &shFbo); glBindFramebuffer(GL_FRAMEBUFFER, shFbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, shTex, 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
-    shOk = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE; glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    GLuint* tx2[2] = {&shTex, &shTexB}; GLuint* fb2[2] = {&shFboD, &shFbo}; shOk = true;   // two maps: one is read by the screen shaders, the other is being built (shFbo draws into shTexB)
+    for (int m = 0; m < 2; m++) {
+      glGenTextures(1, tx2[m]); glBindTexture(GL_TEXTURE_2D, *tx2[m]);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 2048, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      glGenFramebuffers(1, fb2[m]); glBindFramebuffer(GL_FRAMEBUFFER, *fb2[m]);
+      glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, *tx2[m], 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
+      if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) shOk = false;
+      glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   // until the first map is drawn everything is lit
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
   }
   {   // warm every program once with the state it is drawn with (drivers finish compiling on the first draw: that hitch now happens while loading)
     V d[3] = {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}; glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBufferData(GL_ARRAY_BUFFER, sizeof d, d, GL_STREAM_DRAW); attribs();
