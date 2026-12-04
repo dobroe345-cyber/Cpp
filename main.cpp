@@ -1188,7 +1188,7 @@ EM_JS(int, plyRect, (float* o), { var r = window.PLR; if (!r) return 0; for (var
 EM_JS(float, todHook, (), { return window.TOD === undefined ? -1.0 : +window.TOD; });   // test hook: window.TOD = 0..1 pins the time of day (0 sunrise, .25 noon, .5 sunset, .75 midnight)
 EM_JS(int, plyForce, (), { return window.PLA === undefined ? -1 : window.PLA | 0; });
 EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
-EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water (find out what a frame costs)
+EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water, 64 = no shadows, 128 = shadow map not redrawn (find out what a frame costs)
 static int dbgF = 0;
 EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
 struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
@@ -2012,6 +2012,7 @@ static void shadowPass(const float* LM) {   // only what touches the sun's box i
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
 static void shadowUpdate(const float* L0) {   // the shadow map is cached: redrawn when the sun moved, the player left the middle of the box or a caster changed
+  if (dbgF & 128) return;   // test hook: the shadow map is not redrawn (it keeps what it had), only the sampling in the shaders is measured
   float dl = fabsf(L0[0] - shL[0]) + fabsf(L0[1] - shL[1]) + fabsf(L0[2] - shL[2]), dx = px - shCx, dy = py - shCy, dz = pz - shCz;
   if (!shDirty && dl < .004f && dx*dx + dy*dy + dz*dz < 25.f) return;   // the whole map is redrawn about once a second (the box reaches 34 units, the shadow fades from 27: a 5 unit step does not show), not 3 times a second
   shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
@@ -2289,8 +2290,19 @@ static void loop() {
   profFrame();
 #endif
 }
+#ifdef PROF
+EM_JS(int, dbgxGet, (), { var m = location.search.match(/[?&]dbgx=(\d+)/); return m ? +m[1] : 0; });
+#endif
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;   // lighter shadows: 4+1 samples instead of 9; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
+#ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
+  { int dx = dbgxGet(); const char* M = "void main(){if(tx>.5&&tx<1.5&&d>=110.)";
+    if (dx & 1) fs0 = strRep(fs0, M, string("float shwA(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return sc1(q.xy,q.z-bs);}") + M), fs0 = strRep(fs0, "shw(.", "shwA(.");
+    if (dx & 2) fs0 = strRep(fs0, "shw(.", "shwB(."), fs0 = strRep(fs0, M, string("float shwB(float bs){return 1.;}") + M);
+    if (dx & 8) fs0 = strRep(fs0, "float psh(){if(ss<.5||pj[0].w<.5)return 1.;", "float psh(){return 1.;float dmy=0.;if(ss<.5||pj[0].w<.5)return 1.;");
+    if (dx & 32) fs0 = strRep(fs0, "else if(tx<1.5){vec2 p=wp.xz;", "else if(tx<1.5){c=vec3(.3,.42,.2)*(.4+.6*max(normalize(sd).y,0.));}else if(false){vec2 p=wp.xz;");
+    if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
+#endif
   if (gqSh) { fs0 = strRep(fs0, "float a=float(i)*1.571;", "float a=float(i)*1.571+.393;"); fs0 = strRep(fs0, "if(s>.5&&s<4.5){", "if(false){"); }
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
