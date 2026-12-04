@@ -108,7 +108,7 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float R=(j<1||j>6)?2.2:1.3,r=length(dj),u=1.-smoothstep(.2,R,r),f=gp[j].w*u*(.4+.6*u);ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
@@ -126,6 +126,10 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o1=vec2(cos(r),sin(r))*.0011,o2=vec2(-o1.y,o1.x);float c0=shb(q.xy,z),s;"
   "if((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0)s=c0;else s=(c0*2.+shb(q.xy+o1,z)+shb(q.xy-o1,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;"   // inside a lit / shadowed area 6 fetches, on an edge the 4 more (turned at random per pixel: the edge is soft and grainy instead of square)
   "float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"
+  "float vray(){vec3 L=normalize(sd),r=wp-ey;float dist=length(r);r/=max(dist,.01);float c=dot(r,L),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)/18.;if(ss<.5||ph<.03||dist<1.5)return 0.;"
+  "float te=min(1.,38./dist),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 d=(ls.xyz/ls.w-lse)*te;float s=0.;"
+  "for(int i=0;i<8;i++){vec3 q=(lse+d*((float(i)+jt)*.125))*.5+.5;float ins=1.-smoothstep(.78,.95,max(abs(q.x-.5),abs(q.y-.5))*2.);s+=mix(1.,(q.z-.004>up(texture2D(sm,q.xy)))?0.:1.,ins);}"
+  "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);return ph*s*.125*(1.-exp(-dist*te*.03))*hd;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun
   "float cap(vec3 A,vec3 B,float r,vec3 L){vec3 u=B-A,w=wp-A;float a=dot(u,u),b=dot(u,L),dd=dot(u,w),e=dot(L,w),s=clamp((dd-b*e)/max(a-b*b,1e-4),0.,1.),t=max(b*s-e,0.);return smoothstep(r*.6,r+.03+.035*t,length(w+L*t-u*s));}"   // the ray from the point to the sun against a capsule (a bone of the player): 0 inside, 1 outside, a soft edge that widens with the distance
   "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
   "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
@@ -170,6 +174,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.93,.75),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+mix(vec3(1.,1.,.96),vec3(1.,.7,.4),max(-vc.z,0.))*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,max(vc.z,0.));}"
+  "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*.9;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/110.,0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
 
@@ -183,9 +188,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_SLM, U_SMM, U_SINST, U_N };
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SLM, U_SMM, U_SINST, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -2226,7 +2231,7 @@ static void render(float dt) {
     glEnable(GL_DEPTH_TEST); txOn = 1;
   }
   frustumFrom(fr, A);
-  if (shOn) { uMat(U_LM, shLM); uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
+  if (shOn) { uMat(U_LM, shLM); { const float* M = shLM; uV3(U_LSE, M[0]*cxp + M[4]*cyp + M[8]*czp + M[12], M[1]*cxp + M[5]*cyp + M[9]*czp + M[13], M[2]*cxp + M[6]*cyp + M[10]*czp + M[14]); } uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
   uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
   if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
@@ -2322,6 +2327,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
     if (dx & 32) fs0 = strRep(fs0, "else if(tx<1.5){vec2 p=wp.xz;", "else if(tx<1.5){c=vec3(.3,.42,.2)*(.4+.6*max(normalize(sd).y,0.));}else if(false){vec2 p=wp.xz;");
     if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
 #endif
+  if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*.9;", "");
   if (gqSh) fs0 = strRep(fs0, "if((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0)s=c0;else s=(c0*2.+shb(q.xy+o1,z)+shb(q.xy-o1,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;", "s=c0;");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
