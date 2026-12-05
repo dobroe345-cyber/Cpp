@@ -1272,7 +1272,7 @@ EM_JS(int, plyRect, (float* o), { var r = window.PLR; if (!r) return 0; for (var
 EM_JS(float, todHook, (), { return window.TOD === undefined ? -1.0 : +window.TOD; });   // test hook: window.TOD = 0..1 pins the time of day (0 sunrise, .25 noon, .5 sunset, .75 midnight)
 EM_JS(int, plyForce, (), { return window.PLA === undefined ? -1 : window.PLA | 0; });
 EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
-EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water, 64 = no shadows, 128 = shadow map not redrawn (find out what a frame costs)
+EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water, 64 = no shadows, 128 = shadow map not redrawn, 256 = no monument models (find out what a frame costs)
 static int dbgF = 0;
 EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
 struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
@@ -1615,9 +1615,9 @@ static void cragBake(const Crag& g, int lev) {   // one angular rock: a sphere c
 // collision: the big rocks near the player (cache refilled when he walks 14 units)
 static vector<Crag> cgNear; static float cgCx = 1e9f, cgCz = 1e9f; static unsigned cgSd = ~0u;
 EM_JS(void, cgNote, (int reset, float x, float z, float yaw, float hx, float hz, int sp), { if (reset || !window.CGL) window.CGL = []; if (!reset) window.CGL.push([x, z, yaw, hx, hz, sp]); });   // test hook: the solid rocks around the player
-EM_JS(void, ppNote, (float x, float z), { var a = window.PP || (window.PP = new Float32Array(2)); a[0] = x; a[1] = z; });   // test hook: player position
+EM_JS(void, ppNote, (float x, float z, float y), { var a = window.PP || (window.PP = new Float32Array(3)); a[0] = x; a[1] = z; a[2] = y; });   // test hook: player position
 static void cragStep() {
-  ppNote(px, pz);
+  ppNote(px, pz, py);
   if (fabsf(px - cgCx) > 14.f || fabsf(pz - cgCz) > 14.f || cgSd != SD) { cgCx = px; cgCz = pz; cgSd = SD; cgNear.clear(); cragsIn(px - 40.f, pz - 40.f, px + 40.f, pz + 40.f, cgNear);
     cgNote(1, 0.f, 0.f, 0.f, 0.f, 0.f, 0); for (size_t q = 0; q < cgNear.size(); q++) if (cgNear[q].solid) cgNote(0, cgNear[q].x, cgNear[q].z, cgNear[q].yaw, cgNear[q].rx*.78f, cgNear[q].rz*.78f, cgNear[q].slab ? 2 : cgNear[q].split ? 1 : 0); }
   for (size_t q = 0; q < cgNear.size(); q++) { const Crag& g = cgNear[q]; if (!g.solid) continue; float dx = px - g.x, dz = pz - g.z, R = fmaxf(g.rx, g.rz)*1.2f + 1.f; if (dx*dx + dz*dz < R*R) pushOBB(px, pz, g.x, g.z, g.yaw, g.rx*.78f, g.rz*.78f); }
@@ -1831,7 +1831,7 @@ static void monDraw(const Plat& p, bool shadow) {   // one monument model at its
 }
 static void drawPlats(const Frus& f, bool shadow) {
   for (size_t i = 0; i < plats.size(); i++) { const Plat& p = plats[i]; float dx = p.x - px, dz = p.z - pz;
-    if (p.mon) { float R = MO[p.mon - 1].R, far = 110.f + R; if (!shadow && dx*dx + dz*dz > far*far) continue;
+    if (p.mon) { if (dbgF & 256) continue; float R = MO[p.mon - 1].R, far = 110.f + R; if (!shadow && dx*dx + dz*dz > far*far) continue;
       if (!inFrus(f, p.x - R, p.h + MO[p.mon - 1].y0, p.z - R, p.x + R, p.h + MO[p.mon - 1].y1, p.z + R)) continue;
       monDraw(p, shadow); continue; }
     if (!shadow && dx*dx + dz*dz > 25600.f) continue;
