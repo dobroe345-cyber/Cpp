@@ -1820,9 +1820,9 @@ static void monDraw(const Plat& p, bool shadow) {   // one monument model at its
   else {
     float dx = p.x - px, dz = p.z - pz; bool near = dx*dx + dz*dz < 3600.f;   // the inside (machines, shelves, crates) only within 60 m
     glActiveTexture(GL_TEXTURE2);
-    for (int pass = 0; pass < 2; pass++) {   // opaque first, then the alpha-tested pieces (signs, mesh)
-      if (pass == 1) useV(V_LEAF);
-      for (const MonBuf& q : m.b) { if (q.cut != (pass == 1) || (q.inn && !near)) continue;
+    for (int pass = 0; pass < 3; pass++) {   // the opaque outside first, then the inside (its pixels behind the walls are rejected by the depth test), then the alpha-tested pieces (signs, mesh)
+      if (pass == 2) useV(V_LEAF);
+      for (const MonBuf& q : m.b) { if (q.cut != (pass == 2) || (!q.cut && q.inn != (pass == 1)) || (q.inn && !near)) continue;
         glBindTexture(GL_TEXTURE_2D, m.tex[q.tex]); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
     }
     useV(v0); restoreModelTex();

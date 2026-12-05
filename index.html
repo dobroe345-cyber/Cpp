@@ -364,12 +364,12 @@ window.emoteState=function(v){document.body.classList.toggle('emo',!!v);};})();
 /* ---- monuments: the .glb files in models/Monuments ------------------------------------------------------------------------------------
    One entry of MONL per monument model (the same order as the monument kinds in main.cpp). Every file is parsed here once: the primitives are
    grouped by material (a material keeps its own texture and its own tiling, so the repeat of the images stays exact); glass and decals (blended)
-   are left out. Parts matched by "inn" are the inside (drawn only when the player is near), parts matched by "skip" are not drawn at all
+   are left out. Parts matched by "inn" are the inside (drawn only when the player is near), parts matched by "shd" cast the shadows (the big outside surfaces only: the shadow map is redrawn all the time), parts matched by "skip" are not drawn at all
    (the model's own flat ground plate: the game levels the real terrain instead). The collision boxes / cylinders that the model carries in its
    scene extras go to the game as they are.  MONM[i] = {mats:[{v,i,tex,cut,inn}], tex:[ImageBitmap|canvas], sh:[{v,i}], box:[x,y,z,hx,hy,hz,yawDeg ...],
    cyl:[x,z,r,y0,y1 ...], bb:[minx,miny,minz,maxx,maxy,maxz]}.  Vertex layout like every other model: x, y, z, u, v, code (20 = opaque texture, 30 = alpha-tested). */
 (function(){
-var MONL=[{k:'warehouse',f:'models/Monuments/Basic/Warehouse.glb',t:'Склад',ic:'icons/warehouse/warehouse.png',inn:/Machines|Office|Props|Racks/,skip:/^Ground$/}];
+var MONL=[{k:'warehouse',f:'models/Monuments/Basic/Warehouse.glb',t:'Склад',ic:'icons/warehouse/warehouse.png',inn:/Machines|Office|Props|Racks/,skip:/^Ground$/,shd:/Floor|Roof|Shell/}];
 window.MONL=MONL;window.MONM=[];window.MON=[];
 function parse(buf,cfg){
   var dv=new DataView(buf),off=12,js=null,bin=null;
@@ -406,11 +406,12 @@ function parse(buf,cfg){
             pm=ma.pbrMetallicRoughness||{},bt=pm.baseColorTexture,tr=bt&&bt.extensions&&bt.extensions.KHR_texture_transform,
             sx=tr&&tr.scale?tr.scale[0]:1,sy=tr&&tr.scale?tr.scale[1]:1,ox=tr&&tr.offset?tr.offset[0]:0,oy=tr&&tr.offset?tr.offset[1]:0,
             cut=ma.alphaMode==='MASK',g=grp(texIdx(ma),cut,inn),base=g.v.length/6,k,x,y,z,wx,wy,wz,s=null;
-        if(!inn&&!cut){s=sh[sh.length-1];if(!s||s.v.length/6+n>62000){s={v:[],i:[]};sh.push(s);}}
+        if(!inn&&!cut&&(!cfg.shd||cfg.shd.test(nm))){s=sh[sh.length-1];if(!s||s.v.length/6+n>62000){s={v:[],i:[]};sh.push(s);}}
         var sb=s?s.v.length/6:0;
         for(k=0;k<n;k++){x=P[k*3];y=P[k*3+1];z=P[k*3+2];wx=W[0]*x+W[4]*y+W[8]*z+W[12];wy=W[1]*x+W[5]*y+W[9]*z+W[13];wz=W[2]*x+W[6]*y+W[10]*z+W[14];
           g.v.push(wx,wy,wz,U?U[k*2]*sx+ox:0,U?U[k*2+1]*sy+oy:0,cut?30:20);
-          if(s){s.v.push(wx,wy,wz,0,0,20);if(wx<mn[0])mn[0]=wx;if(wy<mn[1])mn[1]=wy;if(wz<mn[2])mn[2]=wz;if(wx>mx[0])mx[0]=wx;if(wy>mx[1])mx[1]=wy;if(wz>mx[2])mx[2]=wz;}}
+          if(s)s.v.push(wx,wy,wz,0,0,20);
+          if(!inn){if(wx<mn[0])mn[0]=wx;if(wy<mn[1])mn[1]=wy;if(wz<mn[2])mn[2]=wz;if(wx>mx[0])mx[0]=wx;if(wy>mx[1])mx[1]=wy;if(wz>mx[2])mx[2]=wz;}}
         var c=Ix?Ix.length:n;for(k=0;k<c;k++){var q=Ix?Ix[k]:k;g.i.push(base+q);if(s)s.i.push(sb+q);}
       });}
     (nd.children||[]).forEach(function(c){walk(c,W);});}
