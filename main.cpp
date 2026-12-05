@@ -91,6 +91,23 @@ EM_JS(void, trI, (int s, int lod, int part, unsigned short* dst), { HEAPU16.set(
 EM_JS(float, trB, (int s, int k), { var m = window.TR && window.TR[window.TRNAMES[s]]; return m ? m.bb[k] : 0; });
 EM_JS(int, trSlot, (int s, int k), { var m = window.TR && window.TR[window.TRNAMES[s]]; return m && k < m.slots.length ? m.slots[k] : -1; });
 EM_JS(int, trTexUp, (int id, int gi), { var t = window.TRT && window.TRT[gi]; if (!t || !t.d) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, t.w, t.h, 0, g.RGBA, g.UNSIGNED_BYTE, t.d); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); return 1; });
+// monuments (index.html parses models/Monuments/*.glb into window.MONM[k]; here the buffers, textures and collision lists are taken over)
+EM_JS(int, monRdy, (int k), { return window.MONM && window.MONM[k] ? 1 : 0; });
+EM_JS(int, monCnt, (int k, int w), { var m = window.MONM[k]; return w == 0 ? m.mats.length : w == 1 ? m.sh.length : w == 2 ? m.tex.length : w == 3 ? m.box.length : m.cyl.length; });
+EM_JS(int, monN, (int k, int i, int sh, int w), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; return w == 0 ? q.v.length/6 : q.i.length; });
+EM_JS(void, monV, (int k, int i, int sh, float* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPF32.set(q.v, dst >> 2); });
+EM_JS(void, monI, (int k, int i, int sh, unsigned short* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPU16.set(q.i, dst >> 1); });
+EM_JS(int, monMat, (int k, int i, int w), { var q = window.MONM[k].mats[i]; return w == 0 ? q.tex : (q.cut ? 1 : 0) | (q.inn ? 2 : 0); });
+EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w ? m.cyl : m.box, dst >> 2); });
+EM_JS(float, monBB, (int k, int i), { return window.MONM[k].bb[i]; });
+EM_JS(int, monTexUp, (int id, int k, int ti), { var im = window.MONM[k].tex[ti]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
+  var w = im.width, h = im.height, pot = (w & (w - 1)) == 0 && (h & (h - 1)) == 0, md = g.TEXTURE_MAG_FILTER;
+  if (pot) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); }
+  else { g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); }
+  g.texParameteri(g.TEXTURE_2D, md, g.LINEAR); return 1; });
+EM_JS(void, monFree, (int k), { var m = window.MONM[k]; m.mats = []; m.sh = []; m.tex = []; });   // everything is on the GPU now
+EM_JS(void, monClear, (), { window.MON = []; });
+EM_JS(void, monPush, (float x, float z, float yaw, int k), { window.MON.push([x, z, yaw, k]); });   // the full-screen map draws a badge and a name for each
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
 EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the first person body stands
 EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length > i ? +q[i] : d; });   // test hook: which bones / how high the first person body is cut away
@@ -396,7 +413,7 @@ static float meshH(float x, float z, float* slope = 0) {   // height of the rend
 struct Poly { int type; vector<float> x, z, h, s; };   // type 0 = road, 1 = trail; points every ~2 units
 // Platform = placeholder for a future monument (RT): centre x,z, rotation yaw, half sizes hx,hz, ground height h. Roads lead to its centre, trees keep off it.
 // Later a real RT can simply be placed on every entry of plats[] (platProps() draws the placeholder pole / flag / bollards).
-struct Plat { float x, z, yaw, hx, hz, h; };
+struct Plat { float x, z, yaw, hx, hz, h; int mon; };   // mon: 0 = placeholder pole, k = monument model k (MONL[k - 1] in index.html)
 struct Cfg { double seed; float size; int plat, loops, trails; };
 static vector<Poly> polys; static vector<Plat> plats;
 // ---- tunables (the seed, map size and the number of platforms / roads / trails come from the menu in index.html) ----
@@ -405,6 +422,8 @@ static const float RHW = 3.8f, RSH = 2.f, THW = .8f, TSH = .8f, PHX = 12.f, PHZ 
 static const float RMINH = 3.4f, TMINH = 3.f;          // roads / trails never go lower than this (the beach sand ends here)
 static float spX = 0, spZ = 0, spYaw = 0;              // spawn point (next to a road)
 static struct { int nPlat, nRoad, nTrail, unlinked; float roadLen, trailLen; } WS;
+// Monument models: kind m (1-based in Plat::mon) sits on MON_COUNT[m] of the platforms instead of the placeholder pole; the platform gets the half size of the model's yard.
+static const int NMON = 1; static const float MON_HX[NMON] = {17.f}, MON_HZ[NMON] = {14.f}; static const int MON_COUNT[NMON] = {2};
 static unsigned gsd = 1;
 static float grnd() { gsd ^= gsd << 13; gsd ^= gsd >> 17; gsd ^= gsd << 5; return (gsd & 0xffffff)/16777216.f; }
 static float sstep(float a, float b, float x) { float t = fminf(fmaxf((x - a)/(b - a), 0.f), 1.f); return t*t*(3.f - 2.f*t); }
@@ -716,6 +735,14 @@ static void genWorld(const Cfg& c) {
     }
   }
   placePlats(min(max(c.plat, 0), 40));
+  {   // the first platforms (they lie farthest apart) get the monument models; the long axis of a model (its gates) looks at the nearest other platform, the roads arrive along it
+    int n = (int)plats.size(), k = 0;
+    for (int m = 0; m < NMON; m++) for (int q = 0; q < MON_COUNT[m] && k < n; q++, k++) {
+      Plat& p = plats[k]; p.mon = m + 1; p.hx = MON_HX[m]; p.hz = MON_HZ[m];
+      float bd = 1e30f, bx = 1.f, bz = 0.f; for (int j = 0; j < n; j++) if (j != k) { float dx = plats[j].x - p.x, dz = plats[j].z - p.z, d = dx*dx + dz*dz; if (d < bd) { bd = d; bx = dx; bz = dz; } }
+      if (bd < 1e29f) p.yaw = atan2f(-bz, bx);
+    }
+  }
   for (size_t k = 0; k < plats.size(); k++) {
     const Plat& p = plats[k]; stampPlat(p, 2.f, 14.f); clrPlat(p, 3.f);
     float R = hypotf(p.hx, p.hz) + 6.f;
@@ -858,7 +885,16 @@ static void mapStep(float dt) {   // a slice of at most ~2.5 ms per frame (less 
     }
     if (mapPoly < 2*np) { mapProg(.9f + .05f*mapPoly/(2*np), 0.f); return; }
     int hs = max(5, (int)(14.f*k + .5f));
-    for (size_t q = 0; q < plats.size(); q++) {   // platforms: yellow squares with a dark outline
+    for (size_t q = 0; q < plats.size(); q++) {   // platforms: yellow squares with a dark outline; a monument: a soft tan patch in the shape of its yard (the page puts the badge and the name on top)
+      if (plats[q].mon) {
+        const Plat& p = plats[q]; float R = (hypotf(p.hx, p.hz) + 6.f)*k; int cx = (int)((p.x + E)*k + .5f), cz = (int)((p.z + E)*k + .5f), rr = (int)ceilf(R) + 1;
+        for (int dj = -rr; dj <= rr; dj++) for (int di = -rr; di <= rr; di++) {
+          int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue;
+          float sd = (rectSdf(p, ii/k - E, jj/k - E) - 3.f)*k, a = fminf(1.f, fmaxf(0.f, .5f - sd))*.92f; if (a <= 0.f) continue;   // 3 units wider than the yard, one pixel of soft edge
+          unsigned char* t = img + ((size_t)jj*M + ii)*4; t[0] = (unsigned char)(t[0]*(1 - a) + 214*a); t[1] = (unsigned char)(t[1]*(1 - a) + 160*a); t[2] = (unsigned char)(t[2]*(1 - a) + 96*a);
+        }
+        continue;
+      }
       int cx = (int)((plats[q].x + E)*k + .5f), cz = (int)((plats[q].z + E)*k + .5f);
       for (int dj = -hs; dj <= hs; dj++) for (int di = -hs; di <= hs; di++) {
         int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue; unsigned char* t = img + ((size_t)jj*M + ii)*4; bool edge = abs(di) >= hs - 1 || abs(dj) >= hs - 1;
@@ -1008,10 +1044,52 @@ static void collidePcs() {
     } else if (p.type == 7 && p.open < .5f && py < p.y + DOORH) pushOBB(px, pz, p.x, p.z, p.yaw, DOORHW, .08f);
   }
 }
+// ---- monuments: GPU buffers of the models + the collision lists that come with them ----
+struct MonBuf { GLuint vbo, ibo; int n, tex; bool cut, inn; };
+struct MonSh { GLuint vbo, ibo; int n; };
+struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
+static MonM MO[NMON];
+static const float DEG2RAD = .0174532925f;
+static void monCollide() {   // walls, machines and crates of the models: the same push-out as for building walls; low things (up to a step) are walked over
+  for (size_t q = 0; q < plats.size(); q++) {
+    const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.box.empty() && m.cyl.empty()) continue;
+    float dx = px - p.x, dz = pz - p.z; if (dx*dx + dz*dz > 900.f) continue;
+    float c = cosf(p.yaw), s = sinf(p.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, ly = py - p.h;
+    for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
+      const float* b = &m.box[k]; float top = b[1] + b[4], bot = b[1] - b[4]; if (ly >= top - STEP || ly + 1.8f <= bot) continue;
+      float r = fmaxf(b[3], b[5]) * 1.5f + .6f; if (fabsf(lx - b[0]) > r || fabsf(lz - b[2]) > r) continue;
+      pushOBB(px, pz, p.x + b[0]*c + b[2]*s, p.z - b[0]*s + b[2]*c, p.yaw + b[6]*DEG2RAD, b[3], b[5]);
+    }
+    for (size_t k = 0; k + 4 < m.cyl.size(); k += 5) {
+      const float* b = &m.cyl[k]; if (ly >= b[4] - STEP || ly + 1.8f <= b[3]) continue;
+      float ex = lx - b[0], ez = lz - b[1], R = b[2] + .4f, d2 = ex*ex + ez*ez; if (d2 >= R*R) continue;
+      float d = sqrtf(d2), nx = d > 1e-4f ? ex/d : 1.f, nz = d > 1e-4f ? ez/d : 0.f, tx = b[0] + nx*R, tz = b[1] + nz*R;
+      px = p.x + tx*c + tz*s; pz = p.z - tx*s + tz*c; lx = tx; lz = tz;
+    }
+  }
+}
+static float monSurface(float x, float z, float feet, float g) {   // top of the floor, steps, stairs and low crates under (x, z) that the player can reach
+  for (size_t q = 0; q < plats.size(); q++) {
+    const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.box.empty()) continue;
+    float dx = x - p.x, dz = z - p.z; if (dx*dx + dz*dz > 900.f) continue;
+    float c = cosf(p.yaw), s = sinf(p.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, ly = feet - p.h;
+    for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
+      const float* b = &m.box[k]; float top = b[1] + b[4]; if (top > ly + STEP || p.h + top <= g) continue;
+      float r = fmaxf(b[3], b[5]) * 1.5f + .1f; if (fabsf(lx - b[0]) > r || fabsf(lz - b[2]) > r) continue;
+      float ca = cosf(b[6]*DEG2RAD), sa = sinf(b[6]*DEG2RAD), ex = lx - b[0], ez = lz - b[2], bx = ex*ca - ez*sa, bz = ex*sa + ez*ca;
+      if (fabsf(bx) < b[3] && fabsf(bz) < b[5]) g = p.h + top;
+    }
+    for (size_t k = 0; k + 4 < m.cyl.size(); k += 5) {
+      const float* b = &m.cyl[k]; if (b[4] > ly + STEP || p.h + b[4] <= g) continue;
+      float ex = lx - b[0], ez = lz - b[1]; if (ex*ex + ez*ez < b[2]*b[2]) g = p.h + b[4];
+    }
+  }
+  return g;
+}
 static float surfaceY(float x, float z, float feet, float base) {
   static vector<int> sl; pcNear(x, z, 4.f, sl); PcView nv = {&sl}; float g = base, hh = CELLW*.5f;
   for (const auto& p : nv) if (p.type == 0 || p.type == 6) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && feet >= top - STEP) g = fmaxf(g, top); }
-  return g;
+  return monSurface(x, z, feet, g);
 }
 // ---- world nodes (trees, rocks, ore, bushes): 64x64 unit chunks in a hash grid, structure of arrays inside a chunk ----
 static const int NCS = 64;
@@ -1027,6 +1105,7 @@ static const Sp SPC[NSP] = {
   {"bush_tall_01", 1.f, 1}, {"bush_wide_01", 1.4f, 1}, {"bush_hedge_01", 1.5f, 1}, {"bush_dry_01", 1.f, 1},
   {"cactus_saguaro_01", .55f, 3}, {"cactus_saguaro_02", .6f, 3}, {"cactus_barrel_01", .55f, 2}, {"cactus_pear_01", .5f, 2}};
 static void trLoadStep();   // uploads the plant models, defined with the plant runtime further down
+static void monLoadStep();   // takes over the monument models, defined with the platform props
 static void streamWorld(bool force);   // defined with the streaming code further down
 struct Cell { unsigned vbo[2]; int n[2]; float y0, y1; signed char band; bool dirty, built; };   // one 32x32 static batch: [0] opaque, [1] alpha-tested
 struct NChunk { int cx, cz, n, dead; bool mod; vector<float> x, z, y, t, sc, rt, sn; vector<int> type, hp;   // sc / rt / sn: scale, yaw and snow amount of a plant
@@ -1389,7 +1468,7 @@ static void update(float dt) {
       { static int hist[48]; memset(hist, 0, sizeof hist); int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
         for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue; for (int k = 0; k < c->n; k++) { float dx = c->x[k] - px, dz = c->z[k] - pz; if (dx*dx + dz*dz < 6400.f && c->type[k] < 48) hist[c->type[k]]++; } }
         tpHist(hist, 48); } } }
-  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; } { PROF_SCOPE(23); doorStep(dt); trLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
+  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; } { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
   inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt/240; if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2);
@@ -1401,7 +1480,7 @@ static void update(float dt) {
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
   { PROF_SCOPE(20); nodeStep(dt); } { PROF_SCOPE(21); cragStep(); }
   { PROF_SCOPE(22); for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
-  collidePcs(); }
+  collidePcs(); monCollide(); }
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   float gy = surfaceY(px, pz, py, meshH(px, pz));
   bool jmp = false; if (gk(1) && !invOpen && py <= gy + .01f) { vy = 7.8f; jmp = true; }
@@ -1706,8 +1785,56 @@ static void platBuild(size_t i) {   // placeholder monument: a pole with a flag 
   for (int k = 0; k < 4; k++) { float lx = (k & 1 ? 1.f : -1.f)*(p.hx - 1.2f), lz = (k & 2 ? 1.f : -1.f)*(p.hz - 1.2f); box(p.x + lx*c + lz*s, p.h, p.z - lx*s + lz*c, .6f, 1.1f, .6f, .9f, .74f, .12f); }
   pmesh[i].vbo = bufGet(); pmesh[i].n = (int)vb.size(); bufUp(pmesh[i].vbo, vb.data(), pmesh[i].n); vb.clear();
 }
+static void restoreModelTex();   // defined with the plants
+static void monLoadStep() {   // every frame: take over a few buffers / textures of a monument model that index.html has finished parsing (no long hitch)
+  for (int k = 0; k < NMON; k++) {
+    MonM& m = MO[k]; if (m.ok || !monRdy(k)) continue;
+    if (m.stage == 0) {
+      int nb = monCnt(k, 0), ns = monCnt(k, 1), nt = monCnt(k, 2), nbx = monCnt(k, 3), ncy = monCnt(k, 4);
+      m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false}); m.sh.assign(ns, MonSh{0, 0, 0}); m.tex.assign(nt, 0);
+      m.box.resize(nbx); if (nbx) monArr(k, 0, m.box.data()); m.cyl.resize(ncy); if (ncy) monArr(k, 1, m.cyl.data());
+      float bb[6]; for (int i = 0; i < 6; i++) bb[i] = monBB(k, i);
+      m.R = hypotf(fmaxf(fabsf(bb[0]), fabsf(bb[3])), fmaxf(fabsf(bb[2]), fabsf(bb[5]))) + 1.f; m.y0 = bb[1]; m.y1 = bb[4];
+      glGenTextures(nt, m.tex.data()); m.stage = 1; m.next = 0; continue;
+    }
+    int nb = (int)m.b.size(), ns = (int)m.sh.size(), nt = (int)m.tex.size(), total = nb + ns + nt, left = 3;   // 3 items per frame
+    while (left > 0 && m.next < total) {
+      int i = m.next++; left--;
+      if (i < nt) { glActiveTexture(GL_TEXTURE0); monTexUp(m.tex[i], k, i); glBindTexture(GL_TEXTURE_2D, 0); continue; }
+      bool shd = i >= nt + nb; int j = shd ? i - nt - nb : i - nt, nv = monN(k, j, shd, 0), ni = monN(k, j, shd, 1);
+      vector<float> v((size_t)nv*6); vector<unsigned short> ix(ni); monV(k, j, shd, v.data()); monI(k, j, shd, ix.data());
+      GLuint vb, ib; glGenBuffers(1, &vb); glGenBuffers(1, &ib);
+      glBindBuffer(GL_ARRAY_BUFFER, vb); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)v.size()*4, v.data(), GL_STATIC_DRAW);
+      glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni*2, ix.data(), GL_STATIC_DRAW);
+      if (shd) m.sh[j] = MonSh{vb, ib, ni}; else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0}; }
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); attribs();
+    if (m.next >= total) { monFree(k); m.ok = true; }
+  }
+}
+static void monDraw(const Plat& p, bool shadow) {   // one monument model at its platform; the shadow pass takes the merged opaque outside, the main pass one draw per material (texture)
+  MonM& m = MO[p.mon - 1]; if (!m.ok) return;
+  float c = cosf(p.yaw), s = sinf(p.yaw), M[16] = {c, 0, -s, 0,  0, 1, 0, 0,  s, 0, c, 0,  p.x, p.h, p.z, 1}; int um = shadow ? U_SMM : U_MM, v0 = curV;
+  uMat(um, M);
+  if (shadow) for (const MonSh& q : m.sh) { glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
+  else {
+    float dx = p.x - px, dz = p.z - pz; bool near = dx*dx + dz*dz < 3600.f;   // the inside (machines, shelves, crates) only within 60 m
+    glActiveTexture(GL_TEXTURE2);
+    for (int pass = 0; pass < 2; pass++) {   // opaque first, then the alpha-tested pieces (signs, mesh)
+      if (pass == 1) useV(V_LEAF);
+      for (const MonBuf& q : m.b) { if (q.cut != (pass == 1) || (q.inn && !near)) continue;
+        glBindTexture(GL_TEXTURE_2D, m.tex[q.tex]); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
+    }
+    useV(v0); restoreModelTex();
+  }
+  uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
+}
 static void drawPlats(const Frus& f, bool shadow) {
-  for (size_t i = 0; i < plats.size(); i++) { const Plat& p = plats[i]; float dx = p.x - px, dz = p.z - pz; if (!shadow && dx*dx + dz*dz > 25600.f) continue;
+  for (size_t i = 0; i < plats.size(); i++) { const Plat& p = plats[i]; float dx = p.x - px, dz = p.z - pz;
+    if (p.mon) { float R = MO[p.mon - 1].R, far = 110.f + R; if (!shadow && dx*dx + dz*dz > far*far) continue;
+      if (!inFrus(f, p.x - R, p.h + MO[p.mon - 1].y0, p.z - R, p.x + R, p.h + MO[p.mon - 1].y1, p.z + R)) continue;
+      monDraw(p, shadow); continue; }
+    if (!shadow && dx*dx + dz*dz > 25600.f) continue;
     if (!inFrus(f, p.x - 16.f, p.h - 1.f, p.z - 16.f, p.x + 16.f, p.h + 8.f, p.z + 16.f)) continue;
     if (!pmesh[i].n) platBuild(i); bufDraw(pmesh[i].vbo, pmesh[i].n); }
 }
@@ -2269,6 +2396,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
 #ifdef PROF
   { char b[80]; snprintf(b, sizeof b, "PROF-NEW %.0f ms (world generation + first streaming)", emscripten_get_now() - tn0); EM_ASM({ console.log(UTF8ToString($0)); }, b); }
 #endif
+  monClear(); for (size_t q = 0; q < plats.size(); q++) if (plats[q].mon) monPush(plats[q].x, plats[q].z, plats[q].yaw, plats[q].mon - 1);
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
 static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;

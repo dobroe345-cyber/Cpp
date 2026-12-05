@@ -361,6 +361,71 @@ am.addEventListener('pointerdown',function(e){if(e.target===am){e.preventDefault
 document.getElementById('anb').addEventListener('pointerdown',function(e){e.preventDefault();hi(-1);am.classList.add('on');});
 document.getElementById('anx').addEventListener('pointerdown',function(e){e.preventDefault();window.G[14]=-1;});
 window.emoteState=function(v){document.body.classList.toggle('emo',!!v);};})();
+/* ---- monuments: the .glb files in models/Monuments ------------------------------------------------------------------------------------
+   One entry of MONL per monument model (the same order as the monument kinds in main.cpp). Every file is parsed here once: the primitives are
+   grouped by material (a material keeps its own texture and its own tiling, so the repeat of the images stays exact); glass and decals (blended)
+   are left out. Parts matched by "inn" are the inside (drawn only when the player is near), parts matched by "skip" are not drawn at all
+   (the model's own flat ground plate: the game levels the real terrain instead). The collision boxes / cylinders that the model carries in its
+   scene extras go to the game as they are.  MONM[i] = {mats:[{v,i,tex,cut,inn}], tex:[ImageBitmap|canvas], sh:[{v,i}], box:[x,y,z,hx,hy,hz,yawDeg ...],
+   cyl:[x,z,r,y0,y1 ...], bb:[minx,miny,minz,maxx,maxy,maxz]}.  Vertex layout like every other model: x, y, z, u, v, code (20 = opaque texture, 30 = alpha-tested). */
+(function(){
+var MONL=[{k:'warehouse',f:'models/Monuments/Basic/Warehouse.glb',t:'Склад',ic:'icons/warehouse/warehouse.png',inn:/Machines|Office|Props|Racks/,skip:/^Ground$/}];
+window.MONL=MONL;window.MONM=[];window.MON=[];
+function parse(buf,cfg){
+  var dv=new DataView(buf),off=12,js=null,bin=null;
+  while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);
+    if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));
+    else if(ct===0x004E4942)bin=buf.slice(off+8,off+8+cl);
+    off+=8+cl;}
+  var bd=new DataView(bin);
+  function acc(i){var a=js.accessors[i],bv=js.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],ct=a.componentType,sz=(ct===5126||ct===5125)?4:(ct===5123||ct===5122)?2:1,st=bv.byteStride||sz*n,o=(bv.byteOffset||0)+(a.byteOffset||0),out=new Float32Array(a.count*n),nz=a.normalized;
+    for(var k=0;k<a.count;k++)for(var c=0;c<n;c++){var p=o+k*st+c*sz,v=ct===5126?bd.getFloat32(p,true):ct===5125?bd.getUint32(p,true):ct===5123?bd.getUint16(p,true):ct===5122?bd.getInt16(p,true):ct===5121?bd.getUint8(p):bd.getInt8(p);
+      if(nz)v=ct===5123?v/65535:ct===5121?v/255:ct===5122?Math.max(v/32767,-1):Math.max(v/127,-1);out[k*n+c]=v;}return out;}
+  function mat(n){if(n.matrix)return n.matrix.slice();var t=n.translation||[0,0,0],q=n.rotation||[0,0,0,1],s=n.scale||[1,1,1],x=q[0],y=q[1],z=q[2],w=q[3];
+    return [(1-2*(y*y+z*z))*s[0],(2*(x*y+z*w))*s[0],(2*(x*z-y*w))*s[0],0,(2*(x*y-z*w))*s[1],(1-2*(x*x+z*z))*s[1],(2*(y*z+x*w))*s[1],0,(2*(x*z+y*w))*s[2],(2*(y*z-x*w))*s[2],(1-2*(x*x+y*y))*s[2],0,t[0],t[1],t[2],1];}
+  function mm(a,b){var o=new Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+  var tex=[],texKey={},jobs=[],groups={},mats=[],sh=[],mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  function texIdx(ma){
+    var pm=ma.pbrMetallicRoughness||{},bt=pm.baseColorTexture,key,i;
+    if(bt){var tx=js.textures[bt.index],src=(tx.extensions&&tx.extensions.EXT_texture_webp&&tx.extensions.EXT_texture_webp.source!==undefined)?tx.extensions.EXT_texture_webp.source:tx.source;key='i'+src;if(texKey[key]!==undefined)return texKey[key];
+      var im=js.images[src],bv=js.bufferViews[im.bufferView],o=bv.byteOffset||0;i=tex.length;texKey[key]=i;tex.push(null);
+      jobs.push(createImageBitmap(new Blob([bin.slice(o,o+bv.byteLength)],{type:im.mimeType})).then(function(bm){
+        var w=bm.width,h=bm.height,s=Math.min(1,1024/Math.max(w,h));   /* very large pictures (the signs, 2048 x 1536) are halved */
+        if(s<1){var c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);tex[i]=c;}else tex[i]=bm;
+      },function(){var c=document.createElement('canvas');c.width=c.height=2;c.getContext('2d').fillStyle='#888';c.getContext('2d').fillRect(0,0,2,2);tex[i]=c;}));
+      return i;}
+    var f=ma.emissiveFactor||pm.baseColorFactor||[.8,.8,.8],r=f.slice(0,3).map(function(x){return Math.round(255*Math.pow(Math.min(1,Math.max(0,x)),1/2.2));});key='c'+r.join(',');
+    if(texKey[key]!==undefined)return texKey[key];i=tex.length;texKey[key]=i;var c=document.createElement('canvas');c.width=c.height=2;var g=c.getContext('2d');g.fillStyle='rgb('+r.join(',')+')';g.fillRect(0,0,2,2);tex.push(c);return i;}
+  function grp(ti,cut,inn){var key=ti+(cut?'c':'o')+(inn?'i':'e'),g=groups[key];
+    if(!g||g.v.length/6>58000){g=groups[key]={v:[],i:[],tex:ti,cut:cut,inn:inn};mats.push(g);}return g;}
+  function walk(ni,M){var nd=js.nodes[ni],W=mm(M,mat(nd)),nm=nd.name||'';
+    if(nd.mesh!==undefined&&!(cfg.skip&&cfg.skip.test(nm))){var inn=!!(cfg.inn&&cfg.inn.test(nm));
+      js.meshes[nd.mesh].primitives.forEach(function(p){
+        var ma=js.materials[p.material||0];if(ma.alphaMode==='BLEND')return;
+        var P=acc(p.attributes.POSITION),U=p.attributes.TEXCOORD_0!==undefined?acc(p.attributes.TEXCOORD_0):null,Ix=p.indices!==undefined?acc(p.indices):null,n=P.length/3,
+            pm=ma.pbrMetallicRoughness||{},bt=pm.baseColorTexture,tr=bt&&bt.extensions&&bt.extensions.KHR_texture_transform,
+            sx=tr&&tr.scale?tr.scale[0]:1,sy=tr&&tr.scale?tr.scale[1]:1,ox=tr&&tr.offset?tr.offset[0]:0,oy=tr&&tr.offset?tr.offset[1]:0,
+            cut=ma.alphaMode==='MASK',g=grp(texIdx(ma),cut,inn),base=g.v.length/6,k,x,y,z,wx,wy,wz,s=null;
+        if(!inn&&!cut){s=sh[sh.length-1];if(!s||s.v.length/6+n>62000){s={v:[],i:[]};sh.push(s);}}
+        var sb=s?s.v.length/6:0;
+        for(k=0;k<n;k++){x=P[k*3];y=P[k*3+1];z=P[k*3+2];wx=W[0]*x+W[4]*y+W[8]*z+W[12];wy=W[1]*x+W[5]*y+W[9]*z+W[13];wz=W[2]*x+W[6]*y+W[10]*z+W[14];
+          g.v.push(wx,wy,wz,U?U[k*2]*sx+ox:0,U?U[k*2+1]*sy+oy:0,cut?30:20);
+          if(s){s.v.push(wx,wy,wz,0,0,20);if(wx<mn[0])mn[0]=wx;if(wy<mn[1])mn[1]=wy;if(wz<mn[2])mn[2]=wz;if(wx>mx[0])mx[0]=wx;if(wy>mx[1])mx[1]=wy;if(wz>mx[2])mx[2]=wz;}}
+        var c=Ix?Ix.length:n;for(k=0;k<c;k++){var q=Ix?Ix[k]:k;g.i.push(base+q);if(s)s.i.push(sb+q);}
+      });}
+    (nd.children||[]).forEach(function(c){walk(c,W);});}
+  js.scenes[js.scene||0].nodes.forEach(function(n){walk(n,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);});
+  var ex=(js.scenes[js.scene||0].extras||{}).collision||{},box=[],cyl=[];
+  (ex.boxes||[]).forEach(function(b){if(b[3]<40&&b[5]<40)box.push.apply(box,b.slice(0,7));});   /* (the model's own ground slab and its boundary walls are not used) */
+  (ex.cyls||[]).forEach(function(c){cyl.push.apply(cyl,c.slice(0,5));});
+  return Promise.all(jobs).then(function(){
+    function fin(g){return {v:new Float32Array(g.v),i:new Uint16Array(g.i),tex:g.tex,cut:g.cut,inn:g.inn};}
+    return {mats:mats.map(fin),tex:tex,sh:sh.map(function(s){return {v:new Float32Array(s.v),i:new Uint16Array(s.i)};}),box:new Float32Array(box),cyl:new Float32Array(cyl),bb:mn.concat(mx)};});
+}
+MONL.forEach(function(cfg,ix){
+  fetch(cfg.f).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(function(b){return parse(b,cfg);}).then(function(m){window.MONM[ix]=m;window.MONR=(window.MONR||0)+1;}).catch(function(e){console.warn('monument',cfg.k,e);});
+});
+})();
 (function(){var mp=document.getElementById('map'),mc=document.getElementById('mc'),cx=mc.getContext('2d'),mx=document.getElementById('mx');
 /* Full-screen map: the 2048 px picture built by the game (window.mapCanvas) is drawn through a view (sc = screen px per picture px,
    ox/oy = where its top-left corner is). One finger drags, two fingers zoom (pinch), mouse wheel / double tap zoom as well. */
@@ -372,6 +437,10 @@ function zoomAt(ns,px,py){ns=Math.min(maxS,Math.max(minS,ns));var ix=(px-ox)/sc,
 function draw(){if(!mp.classList.contains('on'))return;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0d338c';cx.fillRect(0,0,W,H);
 var im=window.mapCanvas,E=window.MAPE||440;
 if(im){if(im!==lastIm){lastIm=im;fit();}cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,ox,oy,M*sc,M*sc);
+ var ML=window.MON,MT=window.MONL;if(ML&&MT){cx.textAlign='center';cx.lineJoin='round';cx.font='700 11px -apple-system,system-ui,sans-serif';   /* monuments: the white round badge of the model's icon and its name, like on the Rust map */
+  for(var q=0;q<ML.length;q++){var mo=ML[q],mt=MT[mo[3]];if(!mt)continue;var bx=ox+(mo[0]+E)/(2*E)*M*sc,by=oy+(mo[1]+E)/(2*E)*M*sc,r=15,ic=monIcon(mo[3]);
+   cx.save();cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=5;cx.shadowOffsetY=1;if(ic.complete&&ic.naturalWidth)cx.drawImage(ic,bx-r,by-r,2*r,2*r);else{cx.fillStyle='#fff';cx.beginPath();cx.arc(bx,by,r,0,6.2832);cx.fill();}cx.restore();
+   cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(mt.t,bx,by+r+12);cx.fillStyle='#eee';cx.fillText(mt.t,bx,by+r+12);}}
  var P=window.PP;if(P){var x=ox+(P.x+E)/(2*E)*M*sc,y=oy+(P.z+E)/(2*E)*M*sc;cx.save();cx.translate(x,y);cx.rotate(-P.yaw);cx.fillStyle='#ff3b30';cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,-13);cx.lineTo(9,10);cx.lineTo(0,6);cx.lineTo(-9,10);cx.closePath();cx.fill();cx.stroke();cx.restore();}}
 else{cx.fillStyle='#fff';cx.font='600 20px -apple-system,system-ui,sans-serif';cx.textAlign='center';cx.fillText('Загрузка карты… '+Math.round((window.MAPP||0)*100)+'%',W/2,H/2);}}
 window.mapDraw=draw;
@@ -381,6 +450,7 @@ document.getElementById('mapb').addEventListener('pointerdown',function(e){e.pre
 mx.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&mp.classList.contains('on'))close();});
 window.addEventListener('resize',function(){if(mp.classList.contains('on')){var cxm=(W/2-ox)/sc,cym=(H/2-oy)/sc;size();ox=W/2-cxm*sc;oy=H/2-cym*sc;clampV();draw();}});
+var MI={};function monIcon(k){var e=MI[k];if(!e){e=MI[k]=new Image();e.onload=function(){draw();};e.src=window.MONL[k].ic;}return e;}
 function pts(){var k,a=[];for(k in ptr)a.push(ptr[k]);return a;}
 mc.addEventListener('pointerdown',function(e){e.preventDefault();try{mc.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();
  if(a.length===1){drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};var t=Date.now();if(t-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30){zoomAt(sc>fitS*3?fitS*1.04:sc*2.4,e.clientX,e.clientY);draw();lastTap=0;}else lastTap=t;lastX=e.clientX;lastY=e.clientY;}
