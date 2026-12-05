@@ -887,10 +887,10 @@ static void mapStep(float dt) {   // a slice of at most ~2.5 ms per frame (less 
     int hs = max(5, (int)(14.f*k + .5f));
     for (size_t q = 0; q < plats.size(); q++) {   // platforms: yellow squares with a dark outline; a monument: a soft tan patch in the shape of its yard (the page puts the badge and the name on top)
       if (plats[q].mon) {
-        const Plat& p = plats[q]; float R = (hypotf(p.hx, p.hz) + 6.f)*k; int cx = (int)((p.x + E)*k + .5f), cz = (int)((p.z + E)*k + .5f), rr = (int)ceilf(R) + 1;
+        const Plat& p = plats[q]; float R = (hypotf(p.hx, p.hz) + 16.f)*k; int cx = (int)((p.x + E)*k + .5f), cz = (int)((p.z + E)*k + .5f), rr = (int)ceilf(R) + 1;
         for (int dj = -rr; dj <= rr; dj++) for (int di = -rr; di <= rr; di++) {
           int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue;
-          float sd = (rectSdf(p, ii/k - E, jj/k - E) - 3.f)*k, a = fminf(1.f, fmaxf(0.f, .5f - sd))*.92f; if (a <= 0.f) continue;   // 3 units wider than the yard, one pixel of soft edge
+          float sd = (rectSdf(p, ii/k - E, jj/k - E) - 12.f)*k, a = fminf(1.f, fmaxf(0.f, .5f - sd))*.92f; if (a <= 0.f) continue;   // 12 units wider than the yard (so it shows around the badge), one pixel of soft edge
           unsigned char* t = img + ((size_t)jj*M + ii)*4; t[0] = (unsigned char)(t[0]*(1 - a) + 214*a); t[1] = (unsigned char)(t[1]*(1 - a) + 160*a); t[2] = (unsigned char)(t[2]*(1 - a) + 96*a);
         }
         continue;
