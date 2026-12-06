@@ -228,6 +228,9 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 </head>
 <body>
 <canvas id="canvas"></canvas><script>
+var HV='dev';   // page stamp: the deployment (pages.yml) puts the commit id here. A phone that restores a tab from its old cache would run an OLD page with the NEW game.js (the game files are always fetched fresh); so the page asks the server for the newest copy of itself, and when the stamps differ it reloads once.
+(function(){try{var u=location.href.split('#')[0].split('?')[0];if(HV==='dev'||!window.fetch)return;
+ fetch(u,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=/var HV='([0-9a-z]*)'/.exec(t);if(!m||m[1]==='dev'||m[1]===HV)return;var s='';try{s=sessionStorage.getItem('hvr')||'';sessionStorage.setItem('hvr',m[1]);}catch(_){return;}if(s!==m[1])location.reload();}).catch(function(){});}catch(_){}})();
 /* Graphics quality (⚙️ menu). Every level below "Максимальное" trades a little picture for speed; "Максимальное" is the picture the game always had.
    GQ = [render pixel ratio cap, lighter shadows, lighter clouds, automatic sharpness]; blur = blur behind the on-screen buttons.
    GDEF = the level a first launch gets. ?gq=<0..6> in the address picks a level for that visit only (for testing). */
@@ -423,8 +426,30 @@ function parse(buf,cfg){
     function fin(g){return {v:new Float32Array(g.v),i:new Uint16Array(g.i),tex:g.tex,cut:g.cut,inn:g.inn};}
     return {mats:mats.map(fin),tex:tex,sh:sh.map(function(s){return {v:new Float32Array(s.v),i:new Uint16Array(s.i)};}),box:new Float32Array(box),cyl:new Float32Array(cyl),bb:mn.concat(mx)};});
 }
+/* the building seen from above for the map: every upward facing triangle of the outside in the colour of its picture, the highest drawn last (S px per metre) */
+function topView(m){
+  var S=5,bb=m.bb,x0=bb[0]-1,z0=bb[2]-1,w=Math.ceil((bb[3]-bb[0]+2)*S),h=Math.ceil((bb[5]-bb[2]+2)*S);if(!(w>8&&h>8&&w<2400&&h<2400))return null;
+  var TP=m.tex.map(function(t){try{var c=document.createElement('canvas');c.width=c.height=32;var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(t,0,0,32,32);var d=g.getImageData(0,0,32,32).data,r=0,gg=0,b=0,n=d.length/4;for(var k=0;k<d.length;k+=4){r+=d[k];gg+=d[k+1];b+=d[k+2];}return {d:d,a:[r/n,gg/n,b/n]};}catch(e){return {d:null,a:[150,150,150]};}});
+  var tr=[],ys=[];
+  m.mats.forEach(function(g,gi){if(g.inn||g.cut)return;var v=g.v,ix=g.i;
+    for(var k=0;k+2<ix.length;k+=3){var a=ix[k]*6,b=ix[k+1]*6,c=ix[k+2]*6,ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2],vx=v[c]-v[a],vy=v[c+1]-v[a+1],vz=v[c+2]-v[a+2],
+        nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.sqrt(nx*nx+ny*ny+nz*nz);if(l<1e-9||Math.abs(ny)/l<.35)continue;tr.push(gi,k,Math.abs(ny)/l);ys.push((v[a+1]+v[b+1]+v[c+1])/3);}});
+  var n=ys.length,od=new Array(n);for(var q=0;q<n;q++)od[q]=q;od.sort(function(p,r){return ys[p]-ys[r];});
+  var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d');cx.lineJoin='round';cx.lineWidth=.9;
+  for(q=0;q<n;q++){var t=od[q],gi=tr[t*3],k=tr[t*3+1],sh=tr[t*3+2],g=m.mats[gi],v=g.v,ix=g.i,a=ix[k]*6,b=ix[k+1]*6,c=ix[k+2]*6,tp=TP[g.tex],col=tp.a;
+    if(tp.d){var us=(v[a+3]+v[b+3]+v[c+3])/3,vs=(v[a+4]+v[b+4]+v[c+4])/3,sp=Math.max(Math.abs(v[a+3]-v[b+3]),Math.abs(v[a+3]-v[c+3]),Math.abs(v[a+4]-v[b+4]),Math.abs(v[a+4]-v[c+4]));
+      if(sp<.6){us-=Math.floor(us);vs-=Math.floor(vs);var o=((vs*32|0)*32+(us*32|0))*4;col=[tp.d[o],tp.d[o+1],tp.d[o+2]];}}
+    var f=(.78+.22*sh)*.95,s='rgb('+(col[0]*f|0)+','+(col[1]*f|0)+','+(col[2]*f|0)+')';
+    cx.beginPath();cx.moveTo((v[a]-x0)*S,(v[a+2]-z0)*S);cx.lineTo((v[b]-x0)*S,(v[b+2]-z0)*S);cx.lineTo((v[c]-x0)*S,(v[c+2]-z0)*S);cx.closePath();cx.fillStyle=s;cx.fill();cx.strokeStyle=s;cx.stroke();}
+  return {c:cv,x:x0,z:z0,w:w/S,h:h/S};
+}
+function note(t){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99;max-width:90vw;padding:8px 14px;border-radius:6px;background:rgba(40,20,16,.92);color:#ffb4a8;font:600 13px -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none';d.textContent=t;document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},14000);}catch(_){}}
+window.MONT=[];window.MONST='загружается';
 MONL.forEach(function(cfg,ix){
-  fetch(cfg.f).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(function(b){return parse(b,cfg);}).then(function(m){window.MONM[ix]=m;window.MONR=(window.MONR||0)+1;}).catch(function(e){console.warn('monument',cfg.k,e);});
+  fetch(cfg.f+'?v='+HV).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(function(b){return parse(b,cfg);}).then(function(m){
+    var snap={mats:m.mats,tex:m.tex,bb:m.bb};window.MONM[ix]=m;window.MONR=(window.MONR||0)+1;window.MONST='загружен';
+    setTimeout(function(){try{window.MONT[ix]=topView(snap);if(window.mapDraw)window.mapDraw();}catch(e){console.warn('monument top view',e);}},200);
+  }).catch(function(e){window.MONST='ошибка: '+(e&&e.message||e);console.warn('monument',cfg.k,e);note('Монумент «'+cfg.t+'» не загрузился: '+(e&&e.message||e));});
 });
 })();
 (function(){var mp=document.getElementById('map'),mc=document.getElementById('mc'),cx=mc.getContext('2d'),mx=document.getElementById('mx');
@@ -438,20 +463,22 @@ function zoomAt(ns,px,py){ns=Math.min(maxS,Math.max(minS,ns));var ix=(px-ox)/sc,
 function draw(){if(!mp.classList.contains('on'))return;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0d338c';cx.fillRect(0,0,W,H);
 var im=window.mapCanvas,E=window.MAPE||440;
 if(im){if(im!==lastIm){lastIm=im;fit();}cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,ox,oy,M*sc,M*sc);
- var ML=window.MON,MT=window.MONL;if(ML&&MT){cx.textAlign='center';cx.lineJoin='round';cx.font='700 11px -apple-system,system-ui,sans-serif';   /* monuments: the white round badge of the model's icon and its name, like on the Rust map */
-  for(var q=0;q<ML.length;q++){var mo=ML[q],mt=MT[mo[3]];if(!mt)continue;var bx=ox+(mo[0]+E)/(2*E)*M*sc,by=oy+(mo[1]+E)/(2*E)*M*sc,r=15,ic=monIcon(mo[3]);
-   cx.save();cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=5;cx.shadowOffsetY=1;if(ic.complete&&ic.naturalWidth)cx.drawImage(ic,bx-r,by-r,2*r,2*r);else{cx.fillStyle='#fff';cx.beginPath();cx.arc(bx,by,r,0,6.2832);cx.fill();}cx.restore();
-   cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(mt.t,bx,by+r+12);cx.fillStyle='#eee';cx.fillText(mt.t,bx,by+r+12);}}
+ var ML=window.MON,MT=window.MONL;if(ML&&MT){cx.textAlign='center';cx.lineJoin='round';cx.font='700 11px -apple-system,system-ui,sans-serif';   /* monuments: the building seen from above (true size), above it the white round badge of the model's icon, under it the name, like on the Rust map */
+  for(var q=0;q<ML.length;q++){var mo=ML[q],mt=MT[mo[3]];if(!mt)continue;var bx=ox+(mo[0]+E)/(2*E)*M*sc,by=oy+(mo[1]+E)/(2*E)*M*sc,r=15,ic=monIcon(mo[3]),th=window.MONT&&window.MONT[mo[3]],s2=M*sc/(2*E),hs=7;
+   if(th){var cy=Math.cos(mo[2]),sy=Math.sin(mo[2]);cx.save();cx.transform(cy*s2,-sy*s2,sy*s2,cy*s2,bx,by);cx.shadowColor='rgba(0,0,0,.5)';cx.shadowBlur=6;cx.imageSmoothingEnabled=true;cx.drawImage(th.c,th.x,th.z,th.w,th.h);cx.restore();hs=Math.max(7,Math.min(260,Math.hypot(th.w,th.h)*.5*s2*.72));}
+   var iy=by-hs-r+4;
+   cx.save();cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=5;cx.shadowOffsetY=1;if(ic.complete&&ic.naturalWidth)cx.drawImage(ic,bx-r,iy-r,2*r,2*r);else{cx.fillStyle='#fff';cx.beginPath();cx.arc(bx,iy,r,0,6.2832);cx.fill();cx.fillStyle='#3a3a3a';cx.font='700 15px -apple-system,system-ui,sans-serif';cx.fillText('⌂',bx,iy+5);cx.font='700 11px -apple-system,system-ui,sans-serif';}cx.restore();
+   cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(mt.t,bx,by+hs+13);cx.fillStyle='#eee';cx.fillText(mt.t,bx,by+hs+13);}}
  var P=window.PP;if(P){var x=ox+(P.x+E)/(2*E)*M*sc,y=oy+(P.z+E)/(2*E)*M*sc;cx.save();cx.translate(x,y);cx.rotate(-P.yaw);cx.fillStyle='#ff3b30';cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,-13);cx.lineTo(9,10);cx.lineTo(0,6);cx.lineTo(-9,10);cx.closePath();cx.fill();cx.stroke();cx.restore();}}
 else{cx.fillStyle='#fff';cx.font='600 20px -apple-system,system-ui,sans-serif';cx.textAlign='center';cx.fillText('Загрузка карты… '+Math.round((window.MAPP||0)*100)+'%',W/2,H/2);}}
 window.mapDraw=draw;
-function open(){G[7]=1;size();if(window.mapCanvas&&window.mapCanvas!==lastIm){lastIm=window.mapCanvas;fit();}mp.classList.add('on');draw();setTimeout(draw,300);}
-function close(){mp.classList.remove('on');ptr={};drag=null;pinch=null;}
+function open(){window.MAPOPEN=1;G[7]=1;size();if(window.mapCanvas&&window.mapCanvas!==lastIm){lastIm=window.mapCanvas;fit();}mp.classList.add('on');draw();setTimeout(draw,300);}
+function close(){window.MAPOPEN=0;mp.classList.remove('on');ptr={};drag=null;pinch=null;}
 document.getElementById('mapb').addEventListener('pointerdown',function(e){e.preventDefault();open();});
 mx.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();close();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&mp.classList.contains('on'))close();});
 window.addEventListener('resize',function(){if(mp.classList.contains('on')){var cxm=(W/2-ox)/sc,cym=(H/2-oy)/sc;size();ox=W/2-cxm*sc;oy=H/2-cym*sc;clampV();draw();}});
-var MI={};function monIcon(k){var e=MI[k];if(!e){e=MI[k]=new Image();e.onload=function(){draw();};e.src=window.MONL[k].ic;}return e;}
+var MI={};function monIcon(k){var e=MI[k];if(!e){e=MI[k]=new Image();e.onload=function(){draw();};e.src=window.MONL[k].ic+'?v='+HV;}return e;}
 function pts(){var k,a=[];for(k in ptr)a.push(ptr[k]);return a;}
 mc.addEventListener('pointerdown',function(e){e.preventDefault();try{mc.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();
  if(a.length===1){drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};var t=Date.now();if(t-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30){zoomAt(sc>fitS*3?fitS*1.04:sc*2.4,e.clientX,e.clientY);draw();lastTap=0;}else lastTap=t;lastX=e.clientX;lastY=e.clientY;}
@@ -676,7 +703,7 @@ function draw(){var h='';
   h+='</div><div class="gn">'+esc(L.d)+'. Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается на этом устройстве.</div>';
   h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
  }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>';
-  var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div>';
+  var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div><div class="gn">Версия страницы: '+esc(HV)+' · склад: '+esc(window.MONST||'—')+'</div>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);

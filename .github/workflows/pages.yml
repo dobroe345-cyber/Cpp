@@ -34,6 +34,9 @@ jobs:
             if [ -d "$d" ]; then cp -r "$d" dist/; fi
           done
           touch dist/.nojekyll
+          # page stamp = this commit: an old copy of index.html kept by a phone notices the newer page and reloads itself (see HV in index.html)
+          sed -i "s/^var HV='dev';/var HV='${GITHUB_SHA:0:8}';/" dist/index.html
+          grep -q "^var HV='[0-9a-f]\{8\}';" dist/index.html
       - name: Smoke test (the game must really start)
         run: |
           python3 -m venv .venv

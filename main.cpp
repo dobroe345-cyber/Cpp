@@ -843,37 +843,54 @@ static void mmLine(unsigned char* img, int M, float x0, float z0, float x1, floa
 // ---- map image: built in the background, a few milliseconds per frame (2048 x 2048), shown by the full-screen map in index.html ----
 EM_JS(void, mapReset, (), { window.mapCanvas = null; window.MAPP = 0; });
 EM_JS(void, mapProg, (float f, float ms), { window.MAPP = f; window.MAPT = ms; });
-static vector<unsigned char> mapBuf; static vector<float> mapHb; static int mapM = 0, mapRow = 0, mapPh = 0, mapPoly = 0, mapUp = 0; static bool mapActive = false; static double mapT0 = 0;
+EM_JS(int, mapOpen, (), { return window.MAPOPEN | 0; });   // the full-screen map is open and waiting: the game has nothing else to show, so the picture gets most of the frame
+static vector<unsigned char> mapBuf, mapLo; static vector<float> mapHb; static int mapM = 0, mapG = 0, mapRow = 0, mapPh = 0, mapPoly = 0, mapUp = 0; static bool mapActive = false; static double mapT0 = 0;
 static void mapStart() {
-  mapReset(); mapM = 2048; mapBuf.assign((size_t)mapM*mapM*4, 0); mapRow = 0; mapPh = 0; mapPoly = 0; mapUp = 0; mapActive = true; mapT0 = emscripten_get_now();
+  mapReset(); mapM = 2048; mapG = 1024; mapBuf.assign((size_t)mapM*mapM*4, 0); mapLo.assign((size_t)mapG*mapG*4, 0); mapRow = 0; mapPh = 0; mapPoly = 0; mapUp = 0; mapActive = true; mapT0 = emscripten_get_now();
   // blurred heights (box of 7 cells = 28 units): the slope shown on the map comes from these, so fine surface noise does not turn into rock
   int N = GN; const int R = 3; vector<float> t((size_t)N*N); mapHb.assign((size_t)N*N, 0.f);
   for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float a = 0.f; for (int k = -R; k <= R; k++) a += gH[(size_t)j*N + min(max(i + k, 0), N - 1)]; t[(size_t)j*N + i] = a/(2*R + 1); }
   for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float a = 0.f; for (int k = -R; k <= R; k++) a += t[(size_t)min(max(j + k, 0), N - 1)*N + i]; mapHb[(size_t)j*N + i] = a/(2*R + 1); }
 }
-static void mapStep(float dt) {   // a slice of at most ~2.5 ms per frame (less when the frame is already slow), in 4 phases: ground, roads, platforms, upload
+static void mapStep(float dt) {   // slices of a few ms per frame (a lot more while the map is open), in phases: ground (half size), enlarging, roads, platforms, upload
   if (!mapActive) return;
-  double t0 = emscripten_get_now(); const int M = mapM; const float E = WE, bud = dt < .0185f ? 2.5f : dt < .03f ? 1.2f : .5f;
-  if (mapPh == 0) while (mapRow < M && emscripten_get_now() - t0 < bud) {
-    int j = mapRow++; float z = (j/(M - 1.f)*2 - 1)*E;
-    for (int i = 0; i < M; i++) {
-      float x = (i/(M - 1.f)*2 - 1)*E, h = sampG(gH, x, z), d, w, r, g, b; bioParts(x, z, d, w);
+  double t0 = emscripten_get_now(); const int M = mapM, G = mapG; const float E = WE, bud = mapOpen() ? 10.f : dt < .0185f ? 3.f : dt < .03f ? 1.8f : 1.f;
+  // the height field has a cell every 4 units, so the ground colours are worked out on a 1024 grid (every 4.3 units, as fine as the data) and enlarged to 2048 by bilinear blending: a quarter of the work
+  if (mapPh == 0) while (mapRow < G && emscripten_get_now() - t0 < bud) {
+    int j = mapRow++; float z = (j/(G - 1.f)*2 - 1)*E;
+    for (int i = 0; i < G; i++) {
+      float x = (i/(G - 1.f)*2 - 1)*E, h = sampG(gH, x, z), r, g, b;
       if (h < -.2f) { float t = sst(0.f, 1.f, fminf(1.f, (-.2f - h)/2.f)); r = .2f + (13/255.f - .2f)*t; g = .5f + (51/255.f - .5f)*t; b = .75f + (140/255.f - .75f)*t; }   // shallows -> deep water, the deep colour is exactly the page background (#0d338c)
       else if (h < 1.6f) { r = .85f; g = .78f; b = .55f; }
       else {
+        float d, w; bioParts(x, z, d, w);   // (only the land needs the biomes)
         float t = fminf(1.f, h/18.f), kd = sst(.2f, .8f, d), kw = sst(.6f, .9f, w);
         r = .25f + .1f*t; g = .5f - .08f*t; b = .2f + .04f*t;                                   // grass, a little darker up the hills
         r += (.85f - r)*kd; g += (.65f - g)*kd; b += (.38f - b)*kd;                              // desert
         r += (.93f - r)*kw; g += (.96f - g)*kw; b += (1.f - b)*kw;                              // snow
-        float G = hypotf(sampG(mapHb, x + 8, z) - sampG(mapHb, x - 8, z), sampG(mapHb, x, z + 8) - sampG(mapHb, x, z - 8))/16.f, sl = 1.f - 1.f/sqrtf(1.f + G*G);   // slope of the smoothed ground
+        float Gr = hypotf(sampG(mapHb, x + 8, z) - sampG(mapHb, x - 8, z), sampG(mapHb, x, z + 8) - sampG(mapHb, x, z - 8))/16.f, sl = 1.f - 1.f/sqrtf(1.f + Gr*Gr);   // slope of the smoothed ground
         float rk = fmaxf(fmaxf(sst(.15f, .28f, sl), sst(38.f, 60.f, h)*sst(.03f, .08f, sl)), .92f*sst(13.f, 26.f, h));   // steep or high ground = mountain = grey in every biome
         r += (.52f - r)*rk; g += (.52f - g)*rk; b += (.5f - b)*rk;
       }
       float sh = 1.f + fmaxf(-.4f, fminf(.4f, (sampG(gH, x + 4, z) - h)*.1f)); if (h < -.2f) sh = 1.f;
-      unsigned char* q = mapBuf.data() + ((size_t)j*M + i)*4; q[0] = (unsigned char)fminf(255.f, r*sh*255 + .5f); q[1] = (unsigned char)fminf(255.f, g*sh*255 + .5f); q[2] = (unsigned char)fminf(255.f, b*sh*255 + .5f); q[3] = 255;
+      unsigned char* q = mapLo.data() + ((size_t)j*G + i)*4; q[0] = (unsigned char)fminf(255.f, r*sh*255 + .5f); q[1] = (unsigned char)fminf(255.f, g*sh*255 + .5f); q[2] = (unsigned char)fminf(255.f, b*sh*255 + .5f); q[3] = 255;
     }
   }
-  if (mapPh == 0) { if (mapRow < M) { mapProg((float)mapRow/M*.9f, 0.f); return; } mapPh = 1; return; }
+  if (mapPh == 0) { if (mapRow < G) { mapProg((float)mapRow/G*.75f, 0.f); return; } mapPh = 4; mapRow = 0; return; }
+  if (mapPh == 4) {   // enlarging, one row of the big picture at a time
+    const float st = (G - 1.f)/(M - 1.f);
+    while (mapRow < M && emscripten_get_now() - t0 < bud) {
+      int J = mapRow++; float v = J*st; int j0 = min((int)v, G - 2); float fy = v - j0; const unsigned char* a = mapLo.data() + (size_t)j0*G*4, *c = a + (size_t)G*4; unsigned char* o = mapBuf.data() + (size_t)J*M*4;
+      for (int I = 0; I < M; I++) {
+        float u = I*st; int i0 = min((int)u, G - 2); float fx = u - i0; const unsigned char* p00 = a + i0*4, *p10 = p00 + 4, *p01 = c + i0*4, *p11 = p01 + 4;
+        float w00 = (1 - fx)*(1 - fy), w10 = fx*(1 - fy), w01 = (1 - fx)*fy, w11 = fx*fy;
+        for (int k = 0; k < 3; k++) o[I*4 + k] = (unsigned char)(p00[k]*w00 + p10[k]*w10 + p01[k]*w01 + p11[k]*w11 + .5f);
+        o[I*4 + 3] = 255;
+      }
+    }
+    if (mapRow < M) { mapProg(.75f + .15f*mapRow/M, 0.f); return; }
+    vector<unsigned char>().swap(mapLo); mapPh = 1; return;
+  }
   unsigned char* img = mapBuf.data(); float k = (M - 1)/(2*E); int np = (int)polys.size();
   if (mapPh == 1) {
     while (mapPoly < 2*np && emscripten_get_now() - t0 < bud) {   // roads first, trails on top (the same order as before); one polyline at a time
