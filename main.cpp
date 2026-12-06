@@ -1122,8 +1122,12 @@ static const Sp SPC[NSP] = {
   {"bush_tall_01", 1.f, 1}, {"bush_wide_01", 1.4f, 1}, {"bush_hedge_01", 1.5f, 1}, {"bush_dry_01", 1.f, 1},
   {"cactus_saguaro_01", .55f, 3}, {"cactus_saguaro_02", .6f, 3}, {"cactus_barrel_01", .55f, 2}, {"cactus_pear_01", .5f, 2}};
 static void trLoadStep();   // uploads the plant models, defined with the plant runtime further down
+static bool trDone();   // ... and whether all of them are uploaded
 static void monLoadStep();   // takes over the monument models, defined with the platform props
 static void streamWorld(bool force);   // defined with the streaming code further down
+EM_JS(void, ldSet, (int b), { window.LDB = b; });   // what the game has finished loading (bits, see loadReport): the start menu's loading screen waits for it
+static bool strBusy = true;   // streamWorld still had something to build this frame
+static int strQuiet = 0;      // frames in a row in which it had nothing left to do
 struct Cell { unsigned vbo[2]; int n[2]; float y0, y1; signed char band; bool dirty, built; };   // one 32x32 static batch: [0] opaque, [1] alpha-tested
 struct NChunk { int cx, cz, n, dead; bool mod; vector<float> x, z, y, t, sc, rt, sn; vector<int> type, hp;   // sc / rt / sn: scale, yaw and snow amount of a plant
     vector<signed char> cell; Cell c[4]; };
@@ -1485,7 +1489,11 @@ static void update(float dt) {
       { static int hist[48]; memset(hist, 0, sizeof hist); int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
         for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue; for (int k = 0; k < c->n; k++) { float dx = c->x[k] - px, dz = c->z[k] - pz; if (dx*dx + dz*dz < 6400.f && c->type[k] < 48) hist[c->type[k]]++; } }
         tpHist(hist, 48); } } }
-  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; } { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
+  static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; }
+  { static int last = -1; int b = (mReady ? 1 : 0) | (trDone() ? 2 : 0) | (strQuiet >= 12 ? 4 : 0);   // 1 = building pieces uploaded, 2 = plant models uploaded, 4 = the ground around the player is completely built
+    bool mo = true; for (int k = 0; k < NMON; k++) if (!MO[k].ok && monRdy(k)) mo = false; if (mo) b |= 8;   // 8 = monument models uploaded (one that never finished parsing is the page's business)
+    if (b != last) { last = b; ldSet(b); } }
+  { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
   inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt/240; if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2);
@@ -2035,6 +2043,7 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
   t.ok = true; shDirty = true;
 }
+static bool trDone() { return trStage == 1 && trNext >= NSP; }
 static void trDraw(const Frus& f, bool shadow) {   // all plants near the player: culled, sorted into (species, detail level) lists, one instanced draw call per list and part
   if (trStage < 1) return;
   for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) tinst[s][l].clear();
@@ -2104,23 +2113,23 @@ static void roadSync() {   // keep the 256x256 unit road mask centred on the pla
 static void streamWorld(bool force) {
   PROF_SCOPE(12);
   roadSync();   // after a teleport the mask is still the old one: grass baked with it would grow all over the new road
-  double t0 = emscripten_get_now(); const double BUD = force ? 1e9 : 3.0; auto over = [&]() { return emscripten_get_now() - t0 > BUD; };
+  double t0 = emscripten_get_now(); const double BUD = force ? 1e9 : 3.0; auto over = [&]() { return emscripten_get_now() - t0 > BUD; }; bool busy = false;
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
   static vector<pair<float, int> > ord;
   if (ord.empty()) for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) ord.push_back(make_pair((float)(i*i + j*j), (j + 3)*7 + i + 3));
   if (!force || ord.size() == 49) sort(ord.begin(), ord.end());
   for (size_t q = 0; q < ord.size(); q++) {   // 1. node chunks, nearest first
-    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; ncGen(i, j); if (over()) break; }
+    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; ncGen(i, j); busy = true; if (over()) break; }
   if (!over()) {   // 2. terrain blocks ahead of the player (physics and node placement need them anyway)
     int bx = (int)floorf(px/80.f), bz = (int)floorf(pz/80.f);
-    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { tcGet(i, j); if (over()) break; } }
+    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { tcGet(i, j); busy = true; if (over()) break; } }
   }
   if (!over()) {   // 3. 32x32 batches: missing, dirty (harvested / respawned) or at a new detail level
     static vector<pair<float, int> > todo; todo.clear();
     for (int j = cz - 3; j <= cz + 3; j++) for (int i = cx - 3; i <= cx + 3; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
       for (int k = 0; k < 4; k++) { float d2 = cellD2(i, j, k); if (d2 > 19600.f) continue; Cell& e = c->c[k]; int b = bandFor(d2, e.band);
         if (!e.built || e.dirty || b != e.band) todo.push_back(make_pair(d2, (((j - cz + 3)*7 + (i - cx + 3)) << 2) | k)); } }
-    sort(todo.begin(), todo.end());
+    sort(todo.begin(), todo.end()); if (!todo.empty()) busy = true;
     for (size_t q = 0; q < todo.size(); q++) { int id = todo[q].second, k = id & 3, o = id >> 2, i = cx + o % 7 - 3, j = cz + o/7 - 3; NChunk* c = ncFind(i, j);
       cellBuild(c, k, bandFor(todo[q].first, c->c[k].band)); if (over() && !force) break; }
   }
@@ -2128,9 +2137,10 @@ static void streamWorld(bool force) {
     int gx = (int)floorf(px/GCN), gz = (int)floorf(pz/GCN);
     for (int j = gz - 2; j <= gz + 2; j++) for (int i = gx - 2; i <= gx + 2; i++) { float d2 = gcD2(i, j); if (d2 > 900.f) continue; int want = d2 < 144.f ? 0 : 1;
       auto it = gcm.find(ckey(i, j)); GChunk* g; if (it == gcm.end()) { g = new GChunk(); g->cx = i; g->cz = j; g->vbo = 0; g->n = 0; g->lod = -1; gcm[ckey(i, j)] = g; } else g = it->second;
-      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < 121.f : d2 > 169.f))) { grassBuild(g, want); if (over() && !force) break; } }
+      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < 121.f : d2 > 169.f))) { grassBuild(g, want); busy = true; if (over() && !force) break; } }
   }
   static int fc = 0; if (++fc % 120 == 0) unloadFar();
+  strBusy = busy || over(); strQuiet = strBusy ? 0 : strQuiet + 1;
 }
 #ifdef PROF
 static int profNodes() { int n = 0; for (auto& kv : nchm) n += kv.second->n; return n; }

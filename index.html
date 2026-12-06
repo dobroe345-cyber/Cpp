@@ -299,9 +299,9 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 </section>
 <section id="ms2" class="msc">
  <div class="mpan"><div class="mpk">Сервер</div><div class="mpn" id="mpn"></div>
-  <div class="mpt">Одиночный остров для выживания: добывай ресурсы, строй, исследуй дороги и монументы. Мир создаётся заново из выбранного сида.</div>
+  <div class="mpt">Одиночный остров для выживания: добывай ресурсы, строй, исследуй дороги и монументы. Сначала мир и карта загружаются заранее, потом сразу идёт подключение — в игре ждать не придётся.</div>
   <div class="mpg"><div><span>Игроки</span><b>1 / 1</b></div><div><span>Режим</span><b>Выживание</b></div><div><span>Карта</span><b>Процедурная</b></div><div><span>Теги</span><b><span class="chip" style="display:inline-block;margin:0">PvE</span></b></div></div>
-  <button class="mbtn mgo" id="mgo" type="button">Подключиться</button><button class="mbtn mback" id="mbk" type="button">Назад</button>
+  <button class="mbtn mgo" id="mgo" type="button">Загрузить</button><button class="mbtn mback" id="mbk" type="button">Назад</button>
  </div>
 </section>
 <section id="ms3" class="msc">
@@ -310,7 +310,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
   <div class="c3tip"><svg viewBox="0 0 24 24" fill="none" stroke="#d9d9d9" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.4" r=".6" fill="#d9d9d9"/></svg><span id="c3t"></span></div>
  </div>
  <div class="c3r"><button class="c3x" id="c3x" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M8 12h10"/></svg><span id="c3xt">Отмена</span></button>
-  <div class="c3s" id="c3s"><b id="c3b">Подключение</b><span id="c3m">Согласование соединения</span></div></div>
+  <div class="c3s" id="c3s"><b id="c3b">Загрузка</b><span id="c3m">Загрузка игры</span></div></div>
  <div class="c3p" id="c3p"></div>
 </section>
 </div>
@@ -904,16 +904,24 @@ $('c3x').addEventListener('click',function(){location.reload();});
 /* connecting screen: the progress follows what the page really waits for */
 var tipI=Math.floor(Math.random()*TIPS.length),tipT=0,ct=0,P=0,hold=0,t0=0,fin=0,errd=0;
 function tip(){var e=$('c3t'),box=e.parentNode;box.style.opacity=0;setTimeout(function(){e.textContent=TIPS[tipI%TIPS.length];tipI++;box.style.opacity=1;},500);}
-var STG=[['Согласование соединения',9],['Загрузка игры',24],['Генерация мира',52],['Загрузка моделей',92],['Вход в игру',100]];
-function stage(){if(!window.GLOADED)return 0;var M=window.Module;if(!(M&&M.calledRun))return 1;if(!window.WRD)return 2;if(!(window.TRDY&&window.G&&window.G[11]&&window.MONST!=='загружается'))return 3;return 4;}
-function tick(){if(fin||errd)return;var el=(Date.now()-t0)/1000,s=stage();
- if(s===3&&el>40&&window.WRD)s=4;   /* a model that never comes must not keep the player out */
- var lo=s?STG[s-1][1]:0,hi=STG[s][1];if(P<lo)P+=(lo-P)*.25+.1;if(s<4)P=Math.min(P+.06,hi-1);else P=Math.min(100,P+(100-P)*.2+.4);
- $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=STG[s][0]+(s?' · '+Math.floor(P)+'%':'');
- if(s===4){hold++;if(hold>14&&P>=99.5){fin=1;$('c3b').textContent='Подключено';mn.classList.add('out');clearInterval(tm);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}}
+/* loading = what the world really needs before the player may look at it: the game, the engine, the generated world, every model uploaded, the map baked, the ground around the player built.
+   Everything is weighted into one bar; when all of it holds for 1.5 s in a row the "connection" follows at once (it needs no server) and the game opens. */
+var CMP=[['Загрузка игры',6],['Запуск движка',6],['Генерация мира',14],['Загрузка ресурсов',20],['Загрузка карты',44],['Подготовка окружения',10]],allT=0,phase=0;
+function comps(){var M=window.Module,B=window.LDB|0,g=window.G,r=0;
+ if(window.TRDY)r++;if(g&&g[11])r++;if(window.MONST!=='загружается')r++;if(B&1)r++;if(B&2)r++;if(B&8)r++;if(window.PLB||Date.now()-t0>15000)r++;
+ return [window.GLOADED?1:0,(M&&M.calledRun)?1:0,window.WRD?1:0,r/7,window.mapCanvas?1:Math.min(.99,window.MAPP||0),(B&4)?1:0];}
+function tick(){if(fin||errd)return;var el=Date.now()-t0,c=comps(),T=0,first=-1,all=true;
+ for(var i=0;i<CMP.length;i++){T+=CMP[i][1]*c[i];if(c[i]<1){all=false;if(first<0)first=i;}}
+ if(phase===0){
+  if(el>75000&&window.WRD)all=true;   /* something that never arrives must not keep the player out */
+  if(all){if(!allT)allT=Date.now();}else allT=0;
+  if(T>P)P+=(T-P)*.2+.05;P=Math.min(P,all&&Date.now()-allT>=1500?100:99);
+  $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=(first<0?'Подготовка окружения':CMP[first][0])+' · '+Math.floor(P)+'%';
+  if(all&&Date.now()-allT>=1500){phase=1;window.MAPOPEN=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,1400);return;}
+ }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';mn.classList.add('out');clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}
  ct=setTimeout(tick,90);}
-$('mgo').addEventListener('click',function(){show(3);t0=Date.now();P=2;tip();tipT=setInterval(tip,7500);window.startGame();tick();});
-window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
+$('mgo').addEventListener('click',function(){show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();});
+window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
 })();
 </script>
 <script>window.startGame=function(){if(window.GSTART)return;window.GSTART=Date.now();var e=document.createElement('script');e.src='game.js?v='+BV;e.onload=function(){window.GLOADED=1;};e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);
