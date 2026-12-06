@@ -224,9 +224,96 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #dg{position:fixed;z-index:9;left:0;top:0;width:var(--s);height:var(--s);display:none;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
 #dg.on{display:block}
 #dg .ii{font-size:calc(var(--s)*.55)}
+/* ---- start menu: server list -> connect window -> connecting / loading screen (photos taken inside the game itself, menu/bg*.jpg) ---- */
+#mn{position:fixed;inset:0;z-index:100000;background:#06090b;color:#fff;font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;--u:min(1vw,1.7778vh);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .7s}
+#mn.out{opacity:0;pointer-events:none}
+#mn *{box-sizing:border-box}
+#mn .mb{position:absolute;inset:-2%;background:#06090b center/cover no-repeat;opacity:0;transition:opacity 1.8s ease;will-change:opacity,transform}
+#mn .mb.on{opacity:1;animation:mkb 18s linear both}
+@keyframes mkb{from{transform:scale(1)}to{transform:scale(1.08) translate(-1%,.6%)}}
+#mn .mvig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 38%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(0,0,0,.4) 0,rgba(0,0,0,0) 26%,rgba(0,0,0,.15) 52%,rgba(0,0,0,.9) 100%)}
+#mn .mdim{position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,.38);opacity:0;transition:opacity .6s}
+#mn.c3 .mdim{opacity:1}
+#mn .msc{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .4s}
+#mn .msc.on{opacity:1;pointer-events:auto}
+#mn button{position:static;z-index:auto;display:block;flex-direction:row;gap:0;width:auto;height:auto;font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:manipulation;cursor:pointer;text-align:left}
+#mn .mlogo{position:absolute;left:max(5vw,calc(env(safe-area-inset-left) + 2vw));top:calc(var(--u)*4.6);font-weight:800;font-size:calc(var(--u)*5.6);letter-spacing:.07em;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+#mn .mlogo b{color:#d4382c}
+#mn .msub{position:absolute;left:max(5vw,calc(env(safe-area-inset-left) + 2vw));top:calc(var(--u)*11.2);font-size:calc(var(--u)*1.5);letter-spacing:.32em;text-transform:uppercase;color:#d6d6d6;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#mn .mlist{position:absolute;left:max(5vw,calc(env(safe-area-inset-left) + 2vw));bottom:calc(var(--u)*11);width:calc(var(--u)*49);max-width:90vw}
+#mn .mlt{font-size:max(10px,calc(var(--u)*1.15));letter-spacing:.2em;text-transform:uppercase;color:#aaa;margin-bottom:calc(var(--u)*.8)}
+#mn .mlh,#mn .mrow{display:grid;grid-template-columns:1fr 14% 18%;align-items:center;gap:calc(var(--u)*1)}
+#mn .mlh{padding:0 calc(var(--u)*1.6) 0 calc(var(--u)*1.9);font-size:max(10px,calc(var(--u)*.95));letter-spacing:.16em;text-transform:uppercase;color:#9a9a9a;margin-bottom:calc(var(--u)*.5)}
+#mn .mrow{width:100%;padding:calc(var(--u)*1.5) calc(var(--u)*1.6);background:rgba(8,10,12,.62);border-left:calc(var(--u)*.3) solid #3a3f44;transition:background .15s,border-color .15s}
+#mn .mrow:hover,#mn .mrow.sel{background:rgba(26,30,34,.82);border-left-color:#d4382c}
+#mn .mrow:active{background:rgba(40,44,48,.9)}
+#mn .mrn{font-size:calc(var(--u)*1.7);font-weight:700;letter-spacing:.02em;text-transform:uppercase;line-height:1.15}
+#mn .mrd{font-size:max(10px,calc(var(--u)*1.05));color:#a8a8a8;margin-top:calc(var(--u)*.35);letter-spacing:.03em}
+#mn .mrc{font-size:calc(var(--u)*1.4);font-weight:600;letter-spacing:.04em}
+#mn .chip{display:inline-block;margin-right:calc(var(--u)*.45);padding:calc(var(--u)*.2) calc(var(--u)*.7);background:#2a56a8;color:#fff;font-size:max(10px,calc(var(--u)*.95));font-weight:600;letter-spacing:.03em;border-radius:calc(var(--u)*.25);line-height:1.35}
+#mn .mver{position:absolute;left:max(5vw,calc(env(safe-area-inset-left) + 2vw));bottom:calc(var(--u)*3.2);font-size:max(10px,calc(var(--u)*1));letter-spacing:.12em;color:#8d8d8d;text-transform:uppercase}
+#mn .mpan{position:absolute;right:max(5vw,calc(env(safe-area-inset-right) + 2vw));bottom:calc(var(--u)*11);width:calc(var(--u)*37);max-width:90vw;padding:calc(var(--u)*2.4);background:rgba(8,10,12,.84);border-top:calc(var(--u)*.3) solid #d4382c;transform:translateY(calc(var(--u)*1.5));transition:transform .4s}
+#mn #ms2.on .mpan{transform:none}
+#mn .mpk{font-size:max(10px,calc(var(--u)*1));letter-spacing:.22em;text-transform:uppercase;color:#a0a0a0}
+#mn .mpn{font-size:calc(var(--u)*2.7);font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1;margin:calc(var(--u)*.6) 0 calc(var(--u)*1)}
+#mn .mpt{font-size:calc(var(--u)*1.3);line-height:1.45;color:#cfcfcf;margin-bottom:calc(var(--u)*1.8);letter-spacing:.02em}
+#mn .mpg{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.2) calc(var(--u)*1.6);margin-bottom:calc(var(--u)*2.2)}
+#mn .mpg div span{display:block;font-size:max(10px,calc(var(--u)*.9));letter-spacing:.18em;text-transform:uppercase;color:#8f8f8f;margin-bottom:calc(var(--u)*.3)}
+#mn .mpg div b{font-size:calc(var(--u)*1.5);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+#mn .mbtn{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.8);height:calc(var(--u)*4.6);min-height:44px;padding:0 calc(var(--u)*2.4);font-size:calc(var(--u)*1.55);font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;transition:filter .15s,transform .1s}
+#mn .mbtn:active{transform:scale(.98);filter:brightness(1.15)}
+#mn .mgo{width:100%;background:#7ea02a;color:#10150a;border:1px solid #a6c84a}
+#mn .mgo:hover{filter:brightness(1.1)}
+#mn .mback{width:100%;margin-top:calc(var(--u)*.9);background:rgba(255,255,255,.08);color:#ddd;font-size:max(10px,calc(var(--u)*1.2));height:calc(var(--u)*3.6);min-height:38px}
+#mn .mback:hover{background:rgba(255,255,255,.14)}
+#mn .c3l{position:absolute;left:max(4.2vw,calc(env(safe-area-inset-left) + 1.5vw));bottom:calc(var(--u)*3.6);width:calc(var(--u)*50);max-width:56vw}
+#mn .c3n{font-size:calc(var(--u)*3);font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+#mn .c3g{display:flex;gap:calc(var(--u)*3.6);margin-top:calc(var(--u)*1.3)}
+#mn .c3g span{display:block;font-size:max(10px,calc(var(--u)*.85));letter-spacing:.14em;text-transform:uppercase;color:#8c8c8c;margin-bottom:calc(var(--u)*.35)}
+#mn .c3g b{font-size:max(10px,calc(var(--u)*1.1));font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ddd}
+#mn .c3tip{display:flex;align-items:center;gap:calc(var(--u)*1);margin-top:calc(var(--u)*2.3);font-size:max(10px,calc(var(--u)*1.15));color:#c9c9c9;line-height:1.35;letter-spacing:.02em;min-height:2.7em;transition:opacity .5s}
+#mn .c3tip svg{flex:none;width:calc(var(--u)*1.9);height:calc(var(--u)*1.9);min-width:16px;min-height:16px}
+#mn .c3r{position:absolute;right:max(4.2vw,calc(env(safe-area-inset-right) + 1.5vw));bottom:calc(var(--u)*3.6);display:flex;align-items:center;gap:calc(var(--u)*1.6)}
+#mn .c3x{display:flex;align-items:center;gap:calc(var(--u)*.7);height:calc(var(--u)*4);min-height:40px;padding:0 calc(var(--u)*1.9);background:#b3261e;border:1px solid #d44a40;font-size:calc(var(--u)*1.3);font-weight:800;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 2px 14px rgba(0,0,0,.5)}
+#mn .c3x:hover{background:#c52e25}
+#mn .c3x svg{width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);min-width:14px;min-height:14px}
+#mn .c3s{text-align:left;min-width:calc(var(--u)*17)}
+#mn .c3s b{display:block;font-size:calc(var(--u)*1.6);font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+#mn .c3s span{display:block;margin-top:calc(var(--u)*.35);font-size:max(10px,calc(var(--u)*.95));letter-spacing:.1em;text-transform:uppercase;color:#8f8f8f}
+#mn .c3s.err span{color:#ff9c90;letter-spacing:.02em;text-transform:none;max-width:calc(var(--u)*30);white-space:pre-wrap}
+#mn .c3p{position:absolute;left:0;bottom:0;height:calc(var(--u)*.35);min-height:3px;width:0;background:#d4382c;box-shadow:0 0 12px rgba(212,56,44,.8);transition:width .25s linear}
+@media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn.c2 .mlist,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mlist{bottom:calc(var(--u)*5)}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
+@media (prefers-reduced-motion:reduce){#mn .mb.on{animation:none}}
 </style>
 </head>
 <body>
+<div id="mn" class="c1">
+<div class="mb"></div><div class="mb"></div><div class="mdim"></div><div class="mvig"></div>
+<section id="ms1" class="msc on">
+ <div class="mlogo">MINI<b>-</b>RUST</div><div class="msub">Выживание на острове</div>
+ <div class="mlist"><div class="mlt">Серверы</div>
+  <div class="mlh"><span>Сервер</span><span>Игроки</span><span>Теги</span></div>
+  <button class="mrow" id="mrow" type="button"><div><div class="mrn" id="mrn"></div><div class="mrd">Леса, дороги, горы и монументы · процедурная карта</div></div><div class="mrc">1 / 1</div><div class="mrc"><span class="chip">PvE</span></div></button>
+ </div>
+ <div class="mver" id="mver"></div>
+</section>
+<section id="ms2" class="msc">
+ <div class="mpan"><div class="mpk">Сервер</div><div class="mpn" id="mpn"></div>
+  <div class="mpt">Одиночный остров для выживания: добывай ресурсы, строй, исследуй дороги и монументы. Мир создаётся заново из выбранного сида.</div>
+  <div class="mpg"><div><span>Игроки</span><b>1 / 1</b></div><div><span>Режим</span><b>Выживание</b></div><div><span>Карта</span><b>Процедурная</b></div><div><span>Теги</span><b><span class="chip" style="display:inline-block;margin:0">PvE</span></b></div></div>
+  <button class="mbtn mgo" id="mgo" type="button">Подключиться</button><button class="mbtn mback" id="mbk" type="button">Назад</button>
+ </div>
+</section>
+<section id="ms3" class="msc">
+ <div class="c3l"><div class="c3n" id="c3n"></div>
+  <div class="c3g"><div><span>Игроки</span><b>1/1</b></div><div><span>Режим</span><b>Выживание</b></div><div><span>Карта</span><b>Процедурная карта</b></div><div><span>Теги</span><b><span class="chip" style="margin:0">PvE</span></b></div></div>
+  <div class="c3tip"><svg viewBox="0 0 24 24" fill="none" stroke="#d9d9d9" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.4" r=".6" fill="#d9d9d9"/></svg><span id="c3t"></span></div>
+ </div>
+ <div class="c3r"><button class="c3x" id="c3x" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M8 12h10"/></svg><span id="c3xt">Отмена</span></button>
+  <div class="c3s" id="c3s"><b id="c3b">Подключение</b><span id="c3m">Согласование соединения</span></div></div>
+ <div class="c3p" id="c3p"></div>
+</section>
+</div>
 <canvas id="canvas"></canvas><script>
 var HV='dev';   // page stamp: the deployment (pages.yml) puts the commit id here. A phone that restores a tab from its old cache would run an OLD page with the NEW game.js (the game files are always fetched fresh); so the page asks the server for the newest copy of itself, and when the stamps differ it reloads once.
 (function(){try{var u=location.href.split('#')[0].split('?')[0];if(HV==='dev'||!window.fetch)return;
@@ -676,7 +763,7 @@ pl.addEventListener('input',function(){cfg.plat=+pl.value;$('wplo').textContent=
 tr.addEventListener('input',function(){cfg.trails=+tr.value;$('wtro').textContent=cfg.trails;});
 $('wgo').addEventListener('click',function(){var s=parseInt(seed.value,10);cfg.seed=s>=0&&s<=999999999?s:rnd();cfg.rand=rd.checked;push();save();close();
 $('wgen').classList.add('on');requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){G[12]=1;},30);});});});
-window.worldReady=function(s,np,rk,tk){$('wgen').classList.remove('on');cfg.seed=s;
+window.worldReady=function(s,np,rk,tk){window.WRD=1;$('wgen').classList.remove('on');cfg.seed=s;
 $('winfo').textContent='Сид '+s+' · платформ '+np+' · дорог '+(rk/1000).toFixed(1)+' км · троп '+(tk/1000).toFixed(1)+' км';};
 })();
 (function(){var gm=document.getElementById('gm'),cats=document.getElementById('gcats'),R=document.getElementById('gsr'),si=document.getElementById('gsi'),cur='gfx',sel=window.GQI;
@@ -725,12 +812,11 @@ gm.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape
 window.gfxOpen=open;
 document.getElementById('gfxb').addEventListener('pointerdown',function(e){e.preventDefault();open();});})();
 function hudEl(){return document.getElementById('hud');}   // not a global `hud` variable: game.js defines a function with that name
-function fail(m){var g=document.getElementById('wgen');if(g)g.classList.remove('on');var h=hudEl();h.style.color='#ffb4a8';h.style.whiteSpace='pre-wrap';h.textContent=m;}
+function fail(m){var g=document.getElementById('wgen');if(g)g.classList.remove('on');var h=hudEl();h.style.color='#ffb4a8';h.style.whiteSpace='pre-wrap';h.textContent=m;if(window.menuFail)window.menuFail(m);}
 window.onerror=function(m){fail('Ошибка: '+m);};
 window.onunhandledrejection=function(e){fail('Ошибка: '+(e.reason&&e.reason.message||e.reason));};
 var BV=Date.now();   // game.js / game.wasm are always fetched under a fresh address, so a phone never runs an old cached build with the new page
 var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElementById('canvas'),print:console.log,printErr:console.warn,onAbort:function(w){fail('Сбой: '+w);}};
-setTimeout(function(){if(hudEl().textContent.indexOf('Загрузка')===0)fail('Игра не запустилась за 10 секунд.\nПроверьте Settings → Pages → Source: GitHub Actions и вкладку Actions.');},10000);
 </script>
 <script>(function(){
 /* Slots + inventory screen. The player model (window.PLB = models/player.bin) is drawn by the game into the empty box #ipl, the rest is HTML.
@@ -798,6 +884,40 @@ function f(ts){if(!on){raf=0;return;}if(last)n++;last=ts;if(!t0)t0=ts;if(ts-t0>=
 function apply(){d.style.display=on?'block':'none';if(on&&!raf){last=0;n=0;t0=0;d.textContent='– FPS';raf=requestAnimationFrame(f);}}
 window.fpsOn=function(){return on;};window.fpsSet=function(v){on=!!v;try{localStorage.setItem(K,on?'1':'0');}catch(e){}apply();};apply();})();
 </script>
-<script>(function(){var e=document.createElement('script');e.src='game.js?v='+BV;e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);})();</script>
+<script>/* start menu logic: slideshow, three screens, real loading progress; the game files are only fetched after "Подключиться" (a page opened with ?seed= / ?play=1 / ?nomenu=1 goes straight into the game, tests use that) */
+(function(){var mn=document.getElementById('mn');
+if(!mn)return;
+if(/[?&](seed|play|nomenu)=/.test(location.search)){mn.parentNode.removeChild(mn);window.MENU=0;return;}
+window.MENU=1;
+var NAME='[RU] MINI-RUST · ОСТРОВ',BG=['menu/bg1.jpg','menu/bg2.jpg','menu/bg3.jpg','menu/bg4.jpg','menu/bg5.jpg','menu/bg6.jpg'],
+ TIPS=['Белые значки на карте — монументы. Открой карту кнопкой справа сверху, чтобы увидеть остров целиком.','Дороги и тропы соединяют платформы и монументы — иди по ним, чтобы не заблудиться.','Топором можно рубить деревья и добывать камень, металл и серу.','Ночью на острове очень темно — успей найти укрытие до заката.','Внутри склада стоят стеллажи, ящики и техника — загляни внутрь.','Карту можно двигать одним пальцем, приближать двумя пальцами или двойным нажатием.','Если игра тормозит, открой настройки (шестерёнка) и выбери уровень графики пониже.'];
+function $(i){return document.getElementById(i);}
+$('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$('mver').textContent='Версия '+(typeof HV!=='undefined'?HV:'');
+/* background: two layers cross-fade, every photo is fetched only when its turn comes */
+var bl=mn.querySelectorAll('.mb'),bi=Math.floor(Math.random()*BG.length),bt=0,cur=0,tm=0;
+function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();im.onload=function(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;};im.onerror=function(){};im.src=s;}
+nextBg();tm=setInterval(nextBg,9000);
+function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2);}
+$('mrow').addEventListener('click',function(){show(2);});
+$('mbk').addEventListener('click',function(){show(1);});
+$('c3x').addEventListener('click',function(){location.reload();});
+/* connecting screen: the progress follows what the page really waits for */
+var tipI=Math.floor(Math.random()*TIPS.length),tipT=0,ct=0,P=0,hold=0,t0=0,fin=0,errd=0;
+function tip(){var e=$('c3t'),box=e.parentNode;box.style.opacity=0;setTimeout(function(){e.textContent=TIPS[tipI%TIPS.length];tipI++;box.style.opacity=1;},500);}
+var STG=[['Согласование соединения',9],['Загрузка игры',24],['Генерация мира',52],['Загрузка моделей',92],['Вход в игру',100]];
+function stage(){if(!window.GLOADED)return 0;var M=window.Module;if(!(M&&M.calledRun))return 1;if(!window.WRD)return 2;if(!(window.TRDY&&window.G&&window.G[11]&&window.MONST!=='загружается'))return 3;return 4;}
+function tick(){if(fin||errd)return;var el=(Date.now()-t0)/1000,s=stage();
+ if(s===3&&el>40&&window.WRD)s=4;   /* a model that never comes must not keep the player out */
+ var lo=s?STG[s-1][1]:0,hi=STG[s][1];if(P<lo)P+=(lo-P)*.25+.1;if(s<4)P=Math.min(P+.06,hi-1);else P=Math.min(100,P+(100-P)*.2+.4);
+ $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=STG[s][0]+(s?' · '+Math.floor(P)+'%':'');
+ if(s===4){hold++;if(hold>14&&P>=99.5){fin=1;$('c3b').textContent='Подключено';mn.classList.add('out');clearInterval(tm);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}}
+ ct=setTimeout(tick,90);}
+$('mgo').addEventListener('click',function(){show(3);t0=Date.now();P=2;tip();tipT=setInterval(tip,7500);window.startGame();tick();});
+window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
+})();
+</script>
+<script>window.startGame=function(){if(window.GSTART)return;window.GSTART=Date.now();var e=document.createElement('script');e.src='game.js?v='+BV;e.onload=function(){window.GLOADED=1;};e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);
+ setTimeout(function(){if(hudEl().textContent.indexOf('Загрузка')===0)fail('Игра не запустилась за 45 секунд.\nПроверьте Settings → Pages → Source: GitHub Actions и вкладку Actions.');},45000);};
+if(!window.MENU)window.startGame();</script>
 </body>
 </html>

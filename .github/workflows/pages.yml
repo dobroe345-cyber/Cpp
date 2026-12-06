@@ -30,7 +30,7 @@ jobs:
         run: |
           mkdir dist
           cp index.html game.js game.wasm dist/
-          for d in icons models sounds; do
+          for d in icons menu models sounds; do
             if [ -d "$d" ]; then cp -r "$d" dist/; fi
           done
           touch dist/.nojekyll

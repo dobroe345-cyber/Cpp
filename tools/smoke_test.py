@@ -43,7 +43,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)[:300]))
     page.on('dialog', lambda d: (dialogs.append(d.message[:300]), d.dismiss()))
     page.on('console', lambda m: console_errors.append(m.text[:200]) if m.type == 'error' else None)
-    page.goto(url)
+    page.goto(url + '?play=1')   # without a parameter the page shows the start menu first
     t0 = time.time()
     while time.time() - t0 < LIMIT:
         time.sleep(0.5)
