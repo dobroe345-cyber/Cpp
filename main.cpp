@@ -77,6 +77,7 @@ static double last = 0; static unsigned rs = 12345;
 EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14) window.G[i] = 0; return v; });
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
+EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on), { window.SPK = on ? [x, y, z, r] : null; });   // test hook: where the weak spot of the node in front of the player is
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
 EM_JS(void, glbV, (const char* nm, float* dst), { HEAPF32.set(window.GL3[UTF8ToString(nm)].v, dst >> 2); });
 EM_JS(void, glbI, (const char* nm, unsigned short* dst), { HEAPU16.set(window.GL3[UTF8ToString(nm)].i, dst >> 1); });
@@ -2181,7 +2182,7 @@ static void sparkBuild(NChunk* c, int k) {
     int q[4] = {j*(G + 1) + i, j*(G + 1) + i + 1, (j + 1)*(G + 1) + i + 1, (j + 1)*(G + 1) + i}; int uu[4] = {i, i + 1, i + 1, i}, vv[4] = {j, j, j + 1, j + 1}; int tri[6] = {0, 1, 2, 0, 2, 3};
     for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, 1.f}); }
   }
-  spk.on = true;
+  spk.on = true; sparkInfo(spk.p[0], spk.p[1], spk.p[2], spk.hr, 1);
 }
 static void sparkFocus() {   // every frame: the nearest tree / boulder in front of the player gets its weak spot (rebuilt only when the node or its hit points change)
   NChunk* bc = 0; int bi = -1; float bd = 7.5f, fx = -sinf(yaw), fz = -cosf(yaw), cxn = floorf(px/NCS), czn = floorf(pz/NCS);
@@ -2193,7 +2194,7 @@ static void sparkFocus() {   // every frame: the nearest tree / boulder in front
       if (d < bd && dx*fx + dz*fz > .8f*d) { bd = d; bc = c; bi = k; }
     }
   }
-  if (!bc) { spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
+  if (!bc) { if (spk.on) sparkInfo(0.f, 0.f, 0.f, 0.f, 0); spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
   if (!(spk.on && spk.cx == bc->cx && spk.cz == bc->cz && spk.k == bi && spk.hp == bc->hp[bi])) sparkBuild(bc, bi);
 }
 static bool sparkHit(NChunk* c, int k, const float* hp) {   // is the point where the axe hit inside the weak spot?
