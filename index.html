@@ -694,21 +694,46 @@ function start(){
 }
 var tries=0,iv=setInterval(function(){if(window.G[11]||++tries>60){clearInterval(iv);start();}},200);   // start after the building models
 })();
-(function(){var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;var AC=new AX();
-var N=['walk_grass','run_grass','walk_sand','run_sand','walk_snow','run_snow','jump_grass','bush','morning','evening','place'],B={},L={},SF=['grass','sand','snow'];
-var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;setTimeout(dpump,80);};try{AC.decodeAudioData(a[1],function(b){B[a[0]]=b;nx();},nx);}catch(e){nx();}}   // sounds are downloaded in parallel but decoded one at a time: no start-up burst\nN.forEach(function(n){var x=new XMLHttpRequest();x.open('GET',window.SU[n]);x.responseType='arraybuffer';x.onload=function(){DQ.push([n,x.response]);dpump();};x.send();});
-document.addEventListener('pointerdown',function(){if(AC.state!=='running')AC.resume();},{passive:true});
+(function(){var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;var AC;
+try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){return;}}
+try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   /* iOS 17+: the sound is heard with the silent switch on */
+var N=['walk_grass','run_grass','walk_sand','run_sand','walk_snow','run_snow','jump_grass','bush','morning','evening','place'],B={},L={},SF=['grass','sand','snow'],EV=0;
+/* the sounds are downloaded in parallel but decoded one at a time: no start-up burst */
+var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;setTimeout(dpump,80);};try{var p=AC.decodeAudioData(a[1],function(b){B[a[0]]=b;nx();},nx);if(p&&p.catch)p.catch(function(){});}catch(e){nx();}}
+N.forEach(function(n){var u=window.SU&&window.SU[n];if(!u)return;var x=new XMLHttpRequest();x.open('GET',u);x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300)DQ.push([n,x.response]);dpump();};x.send();});
+/* iOS / Safari unlock the sound only inside touchend / click (not pointerdown): every kind of tap, key and touch tries to resume, until the context really runs; it is tried again after the page was in the background */
+var unl=false;
+function kick(){try{if(AC.state!=='running'&&AC.resume){var p=AC.resume();if(p&&p.catch)p.catch(function(){});}
+if(!unl){var b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}
+if(AC.state==='running')unl=true;}catch(e){}}
+['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup','click','keydown'].forEach(function(t){document.addEventListener(t,kick,{passive:true,capture:true});window.addEventListener(t,kick,{passive:true,capture:true});});
+AC.onstatechange=function(){if(AC.state!=='running')unl=false;};
+document.addEventListener('visibilitychange',function(){if(!document.hidden){unl=false;kick();}});
 function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n];
 if(!l){var g=AC.createGain();g.gain.value=0;g.connect(AC.destination);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;s.connect(g);s.start(0);l=L[n]={g:g,t:0};}
 if(l.t===v)return;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,.1);}
 function once(n,v){if(!B[n]||AC.state!=='running')return;var g=AC.createGain();g.gain.value=v;g.connect(AC.destination);var s=AC.createBufferSource();s.buffer=B[n];s.connect(g);s.start(0);}
-window.audioEvent=function(id){if(id===1)once('place',.9);};
+/* the harvest sounds are made here (no files needed): a noise buffer, filtered bursts and a few decaying sine partials */
+var NB=null;function noise(){if(NB)return NB;var n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;return NB=b;}
+function nz(t0,dur,type,f0,f1,q,v){var s=AC.createBufferSource();s.buffer=noise();s.loop=true;var f=AC.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t0);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t0,Math.random());s.stop(t0+dur+.05);}
+function tn(t0,dur,f0,f1,v,type){var o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t0);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.003);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.05);}
+function synth(id){var t=AC.currentTime+.005,r=.92+Math.random()*.16;
+if(id===2){tn(t,.16,150*r,62*r,.9);nz(t,.09,'bandpass',950*r,520*r,1.2,.9);nz(t,.03,'highpass',2600,2600,.7,.35);}   /* axe in wood: a dull knock + a short crack */
+else if(id===3){tn(t,.13,110*r,70*r,.55);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.8);tn(t,.14,1750*r,1700*r,.16);tn(t,.1,2790*r,2700*r,.1);nz(t,.02,'highpass',4200,4200,.7,.4);}   /* pick on a stone: a hard clack with a ring */
+else if(id===4){var b=1320*r;tn(t,.7,b,b,.22);tn(t+.02,.55,b*1.5,b*1.5,.15);tn(t+.04,.4,b*2,b*2,.1);tn(t,.12,b*.5,b*1.1,.12);}   /* the weak spot: a bright ring on top of the hit */
+else if(id===5){nz(t,.2,'bandpass',450*r,1500*r,.9,.5);}   /* a swing that hit nothing */
+else if(id===6){tn(t,.45,95*r,40*r,.9);nz(t,.5,'lowpass',1400,200,.6,.8);nz(t+.05,.3,'bandpass',700,300,.8,.5);}   /* the tree / the rock is used up */
+else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}}   /* a gulp of water */
+window.audioEvent=function(id){EV++;if(id===1)once('place',.9);else if(id>=2&&id<=7&&AC.state==='running'){try{synth(id);}catch(e){}}};
 window.audioState=function(su,sp,bu,td,jm){
 var cur=sp?(sp>1?'run_':'walk_')+SF[su]:'';
 for(var i=0;i<6;i++)vol(N[i],N[i]===cur?(sp>1?.9:.8):0);
 vol('bush',bu&&sp?.7:0);if(jm)once('jump_grass',.8);
 var d1=Math.abs(td-.12);d1=Math.min(d1,1-d1);var d2=Math.abs(td-.52);d2=Math.min(d2,1-d2);
 vol('morning',Math.max(0,1-d1/.2)*.45);vol('evening',Math.max(0,1-d2/.3)*.45);};
+window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);}};   /* for the tests */
 })();
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */

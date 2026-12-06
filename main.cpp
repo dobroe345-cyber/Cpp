@@ -1248,30 +1248,7 @@ static void place() {
   if (!gh.ok) { if (gh.why[0]) say(gh.why); return; }
   pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}); wood -= COST[gh.type]; sfx(1); shDirty = true;
 }
-static void act() {
-  cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
-  if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item
-  for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
-  if (mode == 3) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); } return; }   // bare hands: drink, open doors, nothing to chop
-  NChunk* bc = 0; int bi = -1; float bd = 4.5f, cxn = floorf(px/NCS), czn = floorf(pz/NCS);
-  for (int j = (int)czn - 1; j <= (int)czn + 1; j++) for (int i = (int)cxn - 1; i <= (int)cxn + 1; i++) {
-    NChunk* c = ncFind(i, j); if (!c) continue;
-    for (int k = 0; k < c->n; k++) {
-      int ty = c->type[k]; if (c->hp[k] <= 0 || (ty >= 20 && SPC[ty - 20].kind == 1)) continue;
-      float dx = c->x[k] - px, dz = c->z[k] - pz, d = sqrtf(dx*dx + dz*dz);
-      if (d < bd && dx*fx + dz*fz > .6f*d) { bd = d; bc = c; bi = k; }
-    }
-  }
-  if (!bc) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); } else say("Мимо"); return; }
-  int ty = bc->type[bi]; bc->mod = true;
-  if (--bc->hp[bi] <= 0) { bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
-  int kd = ty >= 20 ? SPC[ty - 20].kind : -1;
-  if (kd == 0 || kd == 3) { wood += 10; say("+10 дерева"); }
-  else if (kd == 2) { thirst = fminf(100.f, thirst + 22); say("+22 воды"); }
-  else if (ty == 1) { stone += 8; say("+8 камня"); }
-  else if (ty == 5) { metal += 6; say("+6 металла"); }
-  else if (ty == 6) { sulfur += 6; say("+6 серы"); }
-}
+static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static EM_BOOL tc(int type, const EmscriptenTouchEvent* e, void*) {
   for (int i = 0; i < e->numTouches; i++) {
     const auto& t = e->touches[i]; if (!t.isChanged) continue;
@@ -1535,6 +1512,7 @@ struct RB { float x, y, z, rx, ry, rz, rough; int seed, mat; float cy, sy, ct, s
 static float rockP(const float* v, const RB& o, int* win) {   // angular rock: the sphere is cut by a few planes (a convex lump with flat faces, like a broken piece of a cliff)
   float r = 1.3f; int w = -1; for (int k = 0; k < o.np; k++) { const float* p = o.pl + k*4; float d = v[0]*p[0] + v[1]*p[1] + v[2]*p[2]; if (d > .04f) { float q = p[3]/d; if (q < r) { r = q; w = k; } } } *win = w; return r;
 }
+static vector<float>* rcol = 0;   // when set, rtri collects world positions (3 per vertex) instead of emitting vertices
 static void rtri(const RB& o, const float* a, const float* b, const float* c, int lev) {
   if (lev > 0) {
     float ab[3] = {a[0]+b[0], a[1]+b[1], a[2]+b[2]}, bc[3] = {b[0]+c[0], b[1]+c[1], b[2]+c[2]}, ca[3] = {c[0]+a[0], c[1]+a[1], c[2]+a[2]};
@@ -1547,7 +1525,9 @@ static void rtri(const RB& o, const float* a, const float* b, const float* c, in
     int win = -1; float d = o.np ? rockP(v[i], o, &win) : rockD(v[i][0], v[i][1], v[i][2], o.seed, o.rough);
     float ox = (v[i][0]*d + o.shx)*o.rx, oy = fmaxf((v[i][1]*d + o.shy)*o.ry, -.48f*o.ry), oz = (v[i][2]*d + o.shz)*o.rz;
     float y1 = oy*o.ct - oz*o.st, z1 = oy*o.st + oz*o.ct;   // tilt about x, then yaw about y
-    tv(o.x + ox*o.cy + z1*o.sy, o.y + y1, o.z - ox*o.sy + z1*o.cy, 10.f*(o.mat + 1) + .9f, (o.cut >= 0 && win == o.cut) ? 2.f : o.g, o.b);   // g = 2: inside a crack (dark)
+    float wx = o.x + ox*o.cy + z1*o.sy, wy = o.y + y1, wz = o.z - ox*o.sy + z1*o.cy;
+    if (rcol) { rcol->push_back(wx); rcol->push_back(wy); rcol->push_back(wz); }   // the hit test of an ore boulder asks for the triangles instead of drawing them
+    else tv(wx, wy, wz, 10.f*(o.mat + 1) + .9f, (o.cut >= 0 && win == o.cut) ? 2.f : o.g, o.b);   // g = 2: inside a crack (dark)
   }
 }
 static const float T_ = 1.618f, IV[12][3] = {{-1,T_,0},{1,T_,0},{-1,-T_,0},{1,-T_,0},{0,-1,T_},{0,1,T_},{0,-1,-T_},{0,1,-T_},{T_,0,-1},{T_,0,1},{-T_,0,-1},{-T_,0,1}};
@@ -2010,12 +1990,27 @@ static void drawPcsInst(const Frus& f, bool shadow) {
 }
 // ---- plants: the GLB models (3 detail levels each) are uploaded once, every plant node is one instance (scale / yaw / snow in its matrix) ----
 struct TrPart { GLuint vbo, ibo; int n; };   // n = number of indices (0: this part does not exist)
-struct TrSp { bool ok; float bb[6], R; GLuint tex[4]; TrPart p[3][2]; };
+struct TrSp { bool ok; float bb[6], R; GLuint tex[4]; TrPart p[3][2]; vector<float> hit; float tcx, tcz, tr; bool hok; };   // hit: triangles (9 floats each, model space) of the trunk at full detail; tcx/tcz/tr: trunk axis and radius
 static TrSp TS[NSP]; static GLuint trTexId[64]; static bool trTexOk[64]; static int trStage = 0, trNext = 0;
 static vector<float> tinst[NSP][3];
 static void restoreModelTex() {   // the plants borrow texture units 2..5 while they are drawn: give them back to the building pieces
   for (int k = 0; k < 6; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, (mReady && mTexOk[k]) ? mTex[k] : dummyTex); }
   glActiveTexture(GL_TEXTURE0);
+}
+static void trHitBuild(int s, const vector<V>& v, const vector<unsigned short>& ix) {   // the trunk of a species as a small triangle list: the axle and radius first (the same measure the page uses for the collision), then the triangles close to the axle
+  TrSp& t = TS[s]; double sx = 0, sz = 0; int n = 0;
+  for (const V& q : v) if (q.y > .3f && q.y < 1.1f) { sx += q.x; sz += q.z; n++; }
+  float cx = 0.f, cz = 0.f, r = SPC[s].rad*.6f;
+  if (n > 5) { cx = (float)(sx/n); cz = (float)(sz/n); double sr = 0; for (const V& q : v) if (q.y > .3f && q.y < 1.1f) sr += hypot(q.x - cx, q.z - cz); r = (float)(sr/n); }
+  r = fmaxf(r, .06f); t.tcx = cx; t.tcz = cz; t.tr = r; t.hit.clear();
+  float lim = fmaxf(r*2.2f, r + .3f);
+  for (size_t i = 0; i + 2 < ix.size(); i += 3) {
+    const V& a = v[ix[i]]; const V& b = v[ix[i + 1]]; const V& c = v[ix[i + 2]];
+    float mx = (a.x + b.x + c.x)/3.f, my = (a.y + b.y + c.y)/3.f, mz = (a.z + b.z + c.z)/3.f;
+    if (my > 4.6f || hypotf(mx - cx, mz - cz) > lim) continue;   // crowns and far branches are not the trunk
+    const float q9[9] = {a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z}; t.hit.insert(t.hit.end(), q9, q9 + 9);
+  }
+  t.hok = t.hit.size() >= 27;
 }
 static void trLoadStep() {   // runs every frame until everything is uploaded: the textures first, then one species per frame (no long hitch)
   if (trStage == 0) {
@@ -2026,7 +2021,7 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
     glActiveTexture(GL_TEXTURE0); trStage = 1; return;
   }
   if (trNext >= NSP) return;
-  int s = trNext++; TrSp& t = TS[s]; t.ok = false;
+  int s = trNext++; TrSp& t = TS[s]; t.ok = false; t.hok = false; t.hit.clear();
   if (!trN(s, 0, 0, 1) && !trN(s, 0, 1, 1)) return;   // model missing: this species is simply not drawn
   for (int k = 0; k < 6; k++) t.bb[k] = trB(s, k);
   t.R = fmaxf(fmaxf(fabsf(t.bb[0]), fabsf(t.bb[3])), fmaxf(fabsf(t.bb[2]), fabsf(t.bb[5])));
@@ -2037,6 +2032,7 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
     TrPart& q = t.p[l][pt]; q.vbo = q.ibo = 0; q.n = 0;
     int nv = trN(s, l, pt, 0), ni = trN(s, l, pt, 1); if (!nv || !ni) continue;
     vector<V> v(nv); vector<unsigned short> ix(ni); trV(s, l, pt, (float*)v.data()); trI(s, l, pt, ix.data());
+    if (l == 0 && pt == 0) trHitBuild(s, v, ix);
     glGenBuffers(1, &q.vbo); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)nv*sizeof(V), v.data(), GL_STATIC_DRAW);
     glGenBuffers(1, &q.ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)ni*2, ix.data(), GL_STATIC_DRAW); q.n = ni;
   }
@@ -2089,13 +2085,150 @@ static void trDraw(const Frus& f, bool shadow) {   // all plants near the player
   useV(v0); restoreModelTex(); uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   static int fcnt = 0; if (!shadow && (++fcnt & 15) == 0) trStat(tris, insts);   // for the test page: what the plants cost this frame
 }
+// ---- harvesting: the swing is a ray from the eye against the real mesh of the trunk / boulder, so hitting beside a tree hits nothing. Every tree and ore boulder has a weak spot (the "spark"):
+// a hit inside it gives double, and it jumps to a new place after every hit. The spark is a small patch that follows the real surface (rays from the axle of the trunk / the centre of the
+// boulder through a grid, pushed 1.2 cm out of the surface), so it lies on the tree and does not stick out. ----
+static bool rayTri(const float* o, const float* d, const float* a, const float* b, const float* c, float& t) {   // Moeller-Trumbore, both sides
+  float e1[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, e2[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+  float p[3] = {d[1]*e2[2] - d[2]*e2[1], d[2]*e2[0] - d[0]*e2[2], d[0]*e2[1] - d[1]*e2[0]};
+  float det = e1[0]*p[0] + e1[1]*p[1] + e1[2]*p[2]; if (fabsf(det) < 1e-10f) return false;
+  float iv = 1.f/det, sv[3] = {o[0] - a[0], o[1] - a[1], o[2] - a[2]}, u = (sv[0]*p[0] + sv[1]*p[1] + sv[2]*p[2])*iv; if (u < 0.f || u > 1.f) return false;
+  float q[3] = {sv[1]*e1[2] - sv[2]*e1[1], sv[2]*e1[0] - sv[0]*e1[2], sv[0]*e1[1] - sv[1]*e1[0]}, v = (d[0]*q[0] + d[1]*q[1] + d[2]*q[2])*iv; if (v < 0.f || u + v > 1.f) return false;
+  t = (e2[0]*q[0] + e2[1]*q[1] + e2[2]*q[2])*iv; return t > 1e-4f;
+}
+static int rayMesh(const float* tr, int nt, const float* o, const float* d, float tmax, float& tb, float* nrm) {   // nearest triangle hit (index or -1), its unit normal
+  int bi = -1; tb = tmax;
+  for (int i = 0; i < nt; i++) { const float* a = tr + i*9; float t; if (rayTri(o, d, a, a + 3, a + 6, t) && t < tb) { tb = t; bi = i; } }
+  if (bi >= 0 && nrm) { const float* a = tr + bi*9; float e1[3] = {a[3] - a[0], a[4] - a[1], a[5] - a[2]}, e2[3] = {a[6] - a[0], a[7] - a[1], a[8] - a[2]};
+    float n0 = e1[1]*e2[2] - e1[2]*e2[1], n1 = e1[2]*e2[0] - e1[0]*e2[2], n2 = e1[0]*e2[1] - e1[1]*e2[0], l = sqrtf(n0*n0 + n1*n1 + n2*n2) + 1e-9f; nrm[0] = n0/l; nrm[1] = n1/l; nrm[2] = n2/l; }
+  return bi;
+}
+static float segD2(float ox, float oz, float dx, float dz, float tm, float cx, float cz) {   // squared distance of (cx, cz) from the ground track of a ray (t in 0..tm)
+  float l2 = dx*dx + dz*dz, t = l2 > 1e-8f ? ((cx - ox)*dx + (cz - oz)*dz)/l2 : 0.f; t = fminf(fmaxf(t, 0.f), tm);
+  float qx = ox + dx*t - cx, qz = oz + dz*t - cz; return qx*qx + qz*qz;
+}
+static float hsh(int a, int b, int c) { unsigned h = a*374761393u + b*668265263u + c*2246822519u + 12345u; h = (h ^ (h >> 13))*1274126177u; return ((h ^ (h >> 16)) & 0xffff)/65535.f; }
+static vector<float> rkTri; static float rkX = 1e30f, rkZ = 1e30f;   // the triangles of the last ore boulder that was asked for (world space, the same mesh the cell batch draws)
+static void rockMesh(NChunk* c, int k) {
+  float nx = c->x[k], ny = c->y[k], nz = c->z[k]; if (rkX == nx && rkZ == nz) return;
+  rkTri.clear(); rcol = &rkTri; blob(nx, ny - .25f, nz, ORX, ORY, ORZ, (int)(nx*7) ^ (int)(nz*13), 0, .36f, 2); rcol = 0; rkX = nx; rkZ = nz;
+}
+static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk axle in the world
+  int s = c->type[k] - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), tx = ts.hok ? ts.tcx : 0.f, tz = ts.hok ? ts.tcz : 0.f;
+  ax = c->x[k] + sc*(ca*tx + sa*tz); az = c->z[k] + sc*(-sa*tx + ca*tz);
+}
+static bool nodeRay(NChunk* c, int k, const float* o, const float* d, float tmax, float& t) {   // the ray against one tree / boulder
+  int ty = c->type[k];
+  if (ty >= 20) {
+    int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], R = (ts.hok ? ts.tr : SPC[s].rad*.6f)*sc, ax, az; treeAxle(c, k, ax, az);
+    float Rc = fmaxf(R*2.4f, R + .3f) + .1f; if (segD2(o[0], o[2], d[0], d[2], tmax, ax, az) > Rc*Rc) return false;
+    if (!ts.hok) {   // no trunk mesh: a plain cylinder
+      float a2 = d[0]*d[0] + d[2]*d[2], ex = o[0] - ax, ez = o[2] - az, b2 = 2.f*(ex*d[0] + ez*d[2]), c2 = ex*ex + ez*ez - R*R, ds = b2*b2 - 4.f*a2*c2; if (a2 < 1e-8f || ds < 0.f) return false;
+      float tt = (-b2 - sqrtf(ds))/(2.f*a2); float yy = o[1] + d[1]*tt; if (tt < 0.f || tt > tmax || yy < c->y[k] || yy > c->y[k] + 3.f*sc) return false; t = tt; return true; }
+    float a = c->rt[k], ca = cosf(a), sa = sinf(a), ox = (o[0] - c->x[k])/sc, oy = (o[1] - c->y[k])/sc, oz = (o[2] - c->z[k])/sc;   // into the model's space (yaw and scale of the instance undone)
+    float Om[3] = {ca*ox - sa*oz, oy, sa*ox + ca*oz}, Dm[3] = {ca*d[0] - sa*d[2], d[1], sa*d[0] + ca*d[2]}, tm;
+    if (rayMesh(ts.hit.data(), (int)ts.hit.size()/9, Om, Dm, tmax/sc, tm, 0) < 0) return false; t = tm*sc; return true;
+  }
+  if (segD2(o[0], o[2], d[0], d[2], tmax, c->x[k], c->z[k]) > 1.7f*1.7f) return false;
+  rockMesh(c, k); return rayMesh(rkTri.data(), (int)rkTri.size()/9, o, d, tmax, t, 0) >= 0;
+}
+static bool pickNode(const float* o, const float* d, float reach, NChunk*& bc, int& bi, float& bt) {   // the nearest tree / boulder the ray touches within the reach
+  bc = 0; bi = -1; bt = reach; int cxn = (int)floorf(px/NCS), czn = (int)floorf(pz/NCS);
+  for (int j = czn - 1; j <= czn + 1; j++) for (int i = cxn - 1; i <= cxn + 1; i++) {
+    NChunk* c = ncFind(i, j); if (!c) continue;
+    for (int k = 0; k < c->n; k++) {
+      int ty = c->type[k]; if (c->hp[k] <= 0 || (ty >= 20 && SPC[ty - 20].kind == 1)) continue;
+      float dx = c->x[k] - px, dz = c->z[k] - pz, rr = reach + 3.5f; if (dx*dx + dz*dz > rr*rr) continue;
+      float t; if (nodeRay(c, k, o, d, bt, t) && t < bt) { bt = t; bc = c; bi = k; }
+    }
+  }
+  return bc != 0;
+}
+struct Spark { bool on; int cx, cz, k, hp; float p[3], hr; vector<V> v; };   // the weak spot of the tree / boulder the player faces: its place, radius and the patch that shows it
+static Spark spk = {false, 0, 0, -1, -1, {0.f, 0.f, 0.f}, .2f, vector<V>()};
+static void sparkBuild(NChunk* c, int k) {
+  spk.on = false; spk.v.clear(); spk.cx = c->cx; spk.cz = c->cz; spk.k = k; spk.hp = c->hp[k];
+  int ty = c->type[k]; float nx = c->x[k], ny = c->y[k], nz = c->z[k], h1 = hsh((int)(nx*3.f), (int)(nz*5.f), c->hp[k]*7 + 1), h2 = hsh((int)(nz*3.f) + 5, (int)(nx*5.f) - 9, c->hp[k]*13 + 2);
+  const int G = 6; float gp[(G + 1)*(G + 1)][3];
+  if (ty >= 20) {
+    int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
+    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*1.3f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
+    float lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f;
+    if (ts.hok) { double sx = 0, sz = 0; int n = 0; for (size_t i = 0; i + 8 < ts.hit.size(); i += 9) { float my = (ts.hit[i + 1] + ts.hit[i + 4] + ts.hit[i + 7])/3.f; if (fabsf(my - hm) < .3f) { sx += (ts.hit[i] + ts.hit[i + 3] + ts.hit[i + 6])/3.f; sz += (ts.hit[i + 2] + ts.hit[i + 5] + ts.hit[i + 8])/3.f; n++; } } if (n > 3) { lx = (float)(sx/n); lz = (float)(sz/n); } }   // where the trunk really is at that height (a leaning birch)
+    float wdx = cosf(ang), wdz = sinf(ang), mdx = ca*wdx - sa*wdz, mdz = sa*wdx + ca*wdz, th = atan2f(mdz, mdx), psi = fminf(hs/fmaxf(R, .05f), 1.1f);
+    for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
+      float u = (i - G*.5f)/(G*.5f), w = (j - G*.5f)/(G*.5f), t2 = th + u*psi, ym = hm + w*hs/sc, dx = cosf(t2), dz = sinf(t2), tb = trm, O[3] = {lx, ym, lz}, D[3] = {dx, 0.f, dz};
+      if (ts.hok) { float t3; if (rayMesh(ts.hit.data(), (int)ts.hit.size()/9, O, D, trm*4.f + 1.f, t3, 0) >= 0) tb = t3; }
+      tb += .012f/sc; float mx = lx + dx*tb, mz = lz + dz*tb;
+      gp[j*(G + 1) + i][0] = c->x[k] + sc*(ca*mx + sa*mz); gp[j*(G + 1) + i][1] = c->y[k] + sc*ym; gp[j*(G + 1) + i][2] = c->z[k] + sc*(-sa*mx + ca*mz);
+    }
+    spk.hr = hs;
+  } else {
+    rockMesh(c, k); const float* M = rkTri.data(); int nt = (int)rkTri.size()/9; float C[3] = {nx, ny + .09f, nz};
+    float ang = atan2f(pz - nz, px - nx) + (h1 - .5f)*1.4f, el = .25f + .6f*h2, u0[3] = {cosf(ang)*cosf(el), sinf(el), sinf(ang)*cosf(el)};
+    float t1[3] = {u0[2], 0.f, -u0[0]}, l1 = sqrtf(t1[0]*t1[0] + t1[2]*t1[2]) + 1e-6f; t1[0] /= l1; t1[2] /= l1;
+    float t2[3] = {u0[1]*t1[2] - u0[2]*t1[1], u0[2]*t1[0] - u0[0]*t1[2], u0[0]*t1[1] - u0[1]*t1[0]}, hs = .27f, ha = hs/1.1f;
+    for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
+      float u = (i - G*.5f)/(G*.5f), w = (j - G*.5f)/(G*.5f), D[3] = {u0[0] + t1[0]*u*ha + t2[0]*w*ha, u0[1] + t1[1]*u*ha + t2[1]*w*ha, u0[2] + t1[2]*u*ha + t2[2]*w*ha}, dl = sqrtf(D[0]*D[0] + D[1]*D[1] + D[2]*D[2]);
+      D[0] /= dl; D[1] /= dl; D[2] /= dl; float tb, N[3] = {D[0], D[1], D[2]}; int bi = rayMesh(M, nt, C, D, 3.f, tb, N); if (bi < 0) tb = 1.f;
+      if (N[0]*D[0] + N[1]*D[1] + N[2]*D[2] < 0.f) { N[0] = -N[0]; N[1] = -N[1]; N[2] = -N[2]; }   // the normal looks out of the boulder
+      for (int q = 0; q < 3; q++) gp[j*(G + 1) + i][q] = C[q] + D[q]*tb + N[q]*.015f;
+    }
+    spk.hr = hs;
+  }
+  const float* ce = gp[(G/2)*(G + 1) + G/2]; spk.p[0] = ce[0]; spk.p[1] = ce[1]; spk.p[2] = ce[2];
+  for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) {
+    int q[4] = {j*(G + 1) + i, j*(G + 1) + i + 1, (j + 1)*(G + 1) + i + 1, (j + 1)*(G + 1) + i}; int uu[4] = {i, i + 1, i + 1, i}, vv[4] = {j, j, j + 1, j + 1}; int tri[6] = {0, 1, 2, 0, 2, 3};
+    for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, 1.f}); }
+  }
+  spk.on = true;
+}
+static void sparkFocus() {   // every frame: the nearest tree / boulder in front of the player gets its weak spot (rebuilt only when the node or its hit points change)
+  NChunk* bc = 0; int bi = -1; float bd = 7.5f, fx = -sinf(yaw), fz = -cosf(yaw), cxn = floorf(px/NCS), czn = floorf(pz/NCS);
+  if (mode == 0 && !invOpen) for (int j = (int)czn - 1; j <= (int)czn + 1; j++) for (int i = (int)cxn - 1; i <= (int)cxn + 1; i++) {
+    NChunk* c = ncFind(i, j); if (!c) continue;
+    for (int k = 0; k < c->n; k++) {
+      int ty = c->type[k]; if (c->hp[k] <= 0) continue; if (ty >= 20) { int kd = SPC[ty - 20].kind; if (kd == 1 || kd == 2) continue; }
+      float dx = c->x[k] - px, dz = c->z[k] - pz, d = sqrtf(dx*dx + dz*dz);
+      if (d < bd && dx*fx + dz*fz > .8f*d) { bd = d; bc = c; bi = k; }
+    }
+  }
+  if (!bc) { spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
+  if (!(spk.on && spk.cx == bc->cx && spk.cz == bc->cz && spk.k == bi && spk.hp == bc->hp[bi])) sparkBuild(bc, bi);
+}
+static bool sparkHit(NChunk* c, int k, const float* hp) {   // is the point where the axe hit inside the weak spot?
+  if (!(spk.on && spk.cx == c->cx && spk.cz == c->cz && spk.k == k && spk.hp == c->hp[k])) sparkBuild(c, k);
+  float dx = hp[0] - spk.p[0], dy = hp[1] - spk.p[1], dz = hp[2] - spk.p[2]; return dx*dx + dy*dy + dz*dz < spk.hr*spk.hr;
+}
+static void act() {
+  cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
+  if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item
+  for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
+  if (mode == 3) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); } return; }   // bare hands: drink, open doors, nothing to chop
+  float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + 1.7f, pz}; NChunk* bc; int bi; float bt;
+  if (!pickNode(o, d, 3.1f, bc, bi, bt)) {   // the crosshair is not on a trunk or a boulder: nothing is chopped
+    if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); } else { say("Мимо"); sfx(5); }
+    return;
+  }
+  int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
+  float hpnt[3] = {o[0] + d[0]*bt, o[1] + d[1]*bt, o[2] + d[2]*bt};
+  bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, hpnt), last = false;
+  if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
+  int m = bonus ? 2 : 1; char b[64];
+  if (kd == 0 || kd == 3) { wood += 10*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d дерева" : "+%d дерева", 10*m); say(b); }
+  else if (kd == 2) { thirst = fminf(100.f, thirst + 22); say("+22 воды"); }
+  else if (ty == 1) { stone += 8*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d камня" : "+%d камня", 8*m); say(b); }
+  else if (ty == 5) { metal += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d металла" : "+%d металла", 6*m); say(b); }
+  else if (ty == 6) { sulfur += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d серы" : "+%d серы", 6*m); say(b); }
+  sfx(last ? 6 : ty >= 20 ? 2 : 3); if (bonus) sfx(4);
+}
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
 static void resetWorldCaches() {
   for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
   for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
-  pcClear(); shDirty = true;
+  pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f;
 }
 static void unloadFar() {
   for (auto it = tcm.begin(); it != tcm.end();) { TChunk* c = it->second; float dx = (c->cx + .5f)*80.f - px, dz = (c->cz + .5f)*80.f - pz;
@@ -2327,6 +2460,21 @@ static void grassBend(float dt) {
   for (int i = 32; i < 64; i++) gpv[i] = 0.f;
   uSet(U_GP, gpv, 64);
 }
+// ---- the spark: a small glowing patch on the weak spot (alpha blended over the surface, depth tested but not written, pushed a little towards the camera) ----
+static GLuint spProg = 0; static GLint spM = -1, spT = -1;
+static const char* SPVS = "attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 q;void main(){q=c;gl_Position=m*vec4(p,1.);}";
+static const char* SPFS = "precision mediump float;varying vec3 q;uniform float tm;void main(){vec2 u=q.xy*2.-1.;float d=length(u);if(d>1.)discard;"
+  "float a=abs(u.x),b=abs(u.y);float c1=exp(-a*16.-b*2.4)+exp(-b*16.-a*2.4);vec2 w=vec2(u.x+u.y,u.x-u.y)*.7071;float c2=.5*(exp(-abs(w.x)*18.-abs(w.y)*3.)+exp(-abs(w.y)*18.-abs(w.x)*3.));"
+  "float pl=.78+.22*sin(tm*6.),g=exp(-d*d*7.),ring=smoothstep(.14,0.,abs(d-(.78+.05*sin(tm*6.))));float I=(g*.9+c1+c2)*pl;"
+  "vec3 col=mix(vec3(1.,.55,.08),vec3(1.,.96,.72),clamp(I*.55,0.,1.));float al=clamp(I+ring*.6,0.,1.)*smoothstep(1.,.8,d);gl_FragColor=vec4(col*al,al);}";
+static void sparkInit() { spProg = cProg(SPVS, SPFS); spM = glGetUniformLocation(spProg, "m"); spT = glGetUniformLocation(spProg, "tm"); }
+static void drawSpark(const float* A, float tm) {
+  if (!spk.on || spk.v.empty() || !spProg) return;
+  glUseProgram(spProg); curV = -1; glUniformMatrix4fv(spM, 1, 0, A); glUniform1f(spT, tm);
+  glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.f, -2.f);
+  glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBufferData(GL_ARRAY_BUFFER, spk.v.size()*sizeof(V), spk.v.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)spk.v.size());
+  glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+}
 static void render(float dt) {
   PROF_SCOPE(0);
   grassBend(dt);
@@ -2388,6 +2536,7 @@ static void render(float dt) {
   if (shOn) { uMat(U_LM, shLM); { const float* M = shLM; uV3(U_LSE, M[0]*cxp + M[4]*cyp + M[8]*czp + M[12], M[1]*cxp + M[5]*cyp + M[9]*czp + M[13], M[2]*cxp + M[6]*cyp + M[10]*czp + M[14]); } uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
   uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, .25f + .75f*k);
+  sparkFocus(); drawSpark(A, tt);
   if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
@@ -2500,7 +2649,7 @@ int main() {
 #ifdef NO_INST
   instOk = false;
 #endif
-  buildWorldProgs(); cloudInit();
+  buildWorldProgs(); cloudInit(); sparkInit();
   uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
