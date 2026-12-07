@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mini-Rust">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen">
+<link rel="apple-touch-icon" href="icons/app/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/app/icon-192.png">
+<link rel="manifest" href="icons/app/manifest.webmanifest">
 <title>Mini-Rust</title>
 <style>
 html.nb *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -946,7 +952,7 @@ window.MENU=1;
 var NAME='[RU] MINI-RUST · ОСТРОВ',BG=['menu/bg1.jpg','menu/bg2.jpg','menu/bg3.jpg','menu/bg4.jpg','menu/bg5.jpg','menu/bg6.jpg'],
  TIPS=['Белые значки на карте — монументы. Открой карту кнопкой справа сверху, чтобы увидеть остров целиком.','Дороги и тропы соединяют платформы и монументы — иди по ним, чтобы не заблудиться.','Топором можно рубить деревья и добывать камень, металл и серу.','Ночью на острове очень темно — успей найти укрытие до заката.','Внутри склада стоят стеллажи, ящики и техника — загляни внутрь.','Карту можно двигать одним пальцем, приближать двумя пальцами или двойным нажатием.','Если игра тормозит, открой настройки (шестерёнка) и выбери уровень графики пониже.'];
 function $(i){return document.getElementById(i);}
-$('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$('mver').textContent='Версия '+(typeof HV!=='undefined'?HV:'');
+$('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$('mver').textContent='Версия '+(typeof HV!=='undefined'?HV:'')+(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?(navigator.standalone?'':' · Полный экран: Поделиться → На экран «Домой»'):'');
 /* background: two layers cross-fade, every photo is fetched only when its turn comes */
 var bl=mn.querySelectorAll('.mb'),bi=Math.floor(Math.random()*BG.length),bt=0,cur=0,tm=0;
 function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();im.onload=function(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;};im.onerror=function(){};im.src=s;}

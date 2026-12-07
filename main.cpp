@@ -125,10 +125,14 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
   "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.14*sin(tm*.7)+.09*sin(dot(p.xz,vec2(.06,.045))-tm*1.15)+.12*sin(dot(p.xz,vec2(.12,.05))-tm*.8);q.y+=o;}"
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float R=(j<1||j>6)?2.2:1.3,r=length(dj),u=1.-smoothstep(.2,R,r),f=gp[j].w*u*(.4+.6*u);ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
+// value noise n(): the lattice values come from the hash h() (ALU: 4 hashes + 3 mixes, ~45 operations per call, and the ground shader calls it 15+ times per pixel).
+// Where the GPU has a 9th texture unit the lattice values live in a 512x512 texture instead (NTEX) and the hardware blends the two neighbours (the quintic fade is applied to the fraction first): one fetch per call.
+#define NALU "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
+#define NTEX "uniform sampler2D nz;float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return texture2D(nz,(i+f+.5)*.001953125).r;}"
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
-  "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
+  NALU
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
   "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
   "float sv(float y){return smoothstep(-.02,.3,y);}vec3 sc3(float y){return mix(vec3(1.,.52,.26),vec3(.95,.88,.72),smoothstep(.04,.4,y));}"
@@ -228,11 +232,13 @@ static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P
 static int txV(float t) { int i = (int)(t + .5f); return i <= 0 ? V_T0 : i == 1 ? V_T1 : i == 2 ? V_T2 : i == 3 ? V_T3 : i <= 5 ? V_T4 : i == 6 ? V_T6 : i == 7 ? V_T7 : V_T8; }
 static void useTx() { useV(txV(txU)); }   // back to the world program after another program (shadow, player model) was used
 static string strRep(string s, const string& a, const string& b) { size_t i = s.find(a); if (i != string::npos) s.replace(i, a.size(), b); return s; }
+static bool nzOn = false; static GLuint nzTex = 0;   // texture-based value noise (see NTEX)
 static void mkProg(int k, const string& vs, const string& fs, bool shadow) {
   GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs.c_str())); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs.c_str()));
   const char* an[6] = {"p", "c", "i0", "i1", "i2", "i3"}; for (int a = 0; a < 6; a++) glBindAttribLocation(p, a, an[a]); glLinkProgram(p);
   Prog& P = PV[k]; P.p = p; P.dirty = U_ALL; for (int id = 0; id < U_N; id++) P.loc[id] = (shadow == (id >= U_SLM)) ? glGetUniformLocation(p, UNAME[id]) : -1;
   glUseProgram(p); curV = k; const char* tn[6] = {"t0", "t1", "t2", "t3", "t4", "t5"}; for (int t = 0; t < (shadow ? 4 : 6); t++) glUniform1i(glGetUniformLocation(p, tn[t]), 2 + t);
+  if (!shadow && nzOn) glUniform1i(glGetUniformLocation(p, "nz"), 8);   // the noise texture lives on unit 8 for good
   curV = -1;   // bound, but its uniforms are not uploaded yet: the next useV() binds it properly
 }
 static void tv(float x, float y, float z, float r, float g, float b) { vb.push_back({x, y, z, r, g, b}); }
@@ -2008,7 +2014,8 @@ static void trHitBuild(int s, const vector<V>& v, const vector<unsigned short>& 
   for (size_t i = 0; i + 2 < ix.size(); i += 3) {
     const V& a = v[ix[i]]; const V& b = v[ix[i + 1]]; const V& c = v[ix[i + 2]];
     float mx = (a.x + b.x + c.x)/3.f, my = (a.y + b.y + c.y)/3.f, mz = (a.z + b.z + c.z)/3.f;
-    if (my > 4.6f || hypotf(mx - cx, mz - cz) > lim) continue;   // crowns and far branches are not the trunk
+    if (SPC[s].kind >= 2) { if (my > 5.f) continue; }   // a cactus is hit as a whole (the arms too)
+    else if (my > 4.6f || hypotf(mx - cx, mz - cz) > lim) continue;   // crowns and far branches are not the trunk
     const float q9[9] = {a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z}; t.hit.insert(t.hit.end(), q9, q9 + 9);
   }
   t.hok = t.hit.size() >= 27;
@@ -2044,7 +2051,7 @@ static bool trDone() { return trStage == 1 && trNext >= NSP; }
 static void trDraw(const Frus& f, bool shadow) {   // all plants near the player: culled, sorted into (species, detail level) lists, one instanced draw call per list and part
   if (trStage < 1) return;
   for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) tinst[s][l].clear();
-  const float D0 = shadow ? 144.f : 324.f, D1 = shadow ? 1156.f : 3025.f, DF = shadow ? 8100.f : 12544.f;   // squared distances: full detail | medium | draw limit
+  const float D0 = shadow ? 144.f : 256.f, D1 = shadow ? 1156.f : 2304.f, DF = shadow ? 8100.f : 10000.f;   // squared distances: full detail | medium | draw limit
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS); bool any = false;
   for (int j = cz - 2; j <= cz + 2; j++) for (int i = cx - 2; i <= cx + 2; i++) {
     NChunk* c = ncFind(i, j); if (!c) continue;
@@ -2122,7 +2129,8 @@ static bool nodeRay(NChunk* c, int k, const float* o, const float* d, float tmax
   int ty = c->type[k];
   if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], R = (ts.hok ? ts.tr : SPC[s].rad*.6f)*sc, ax, az; treeAxle(c, k, ax, az);
-    float Rc = fmaxf(R*2.4f, R + .3f) + .1f; if (segD2(o[0], o[2], d[0], d[2], tmax, ax, az) > Rc*Rc) return false;
+    float Rc = fmaxf(R*2.4f, R + .3f) + .1f; if (SPC[s].kind >= 2) { Rc = ts.R*sc + .15f; ax = c->x[k]; az = c->z[k]; }
+    if (segD2(o[0], o[2], d[0], d[2], tmax, ax, az) > Rc*Rc) return false;
     if (!ts.hok) {   // no trunk mesh: a plain cylinder
       float a2 = d[0]*d[0] + d[2]*d[2], ex = o[0] - ax, ez = o[2] - az, b2 = 2.f*(ex*d[0] + ez*d[2]), c2 = ex*ex + ez*ez - R*R, ds = b2*b2 - 4.f*a2*c2; if (a2 < 1e-8f || ds < 0.f) return false;
       float tt = (-b2 - sqrtf(ds))/(2.f*a2); float yy = o[1] + d[1]*tt; if (tt < 0.f || tt > tmax || yy < c->y[k] || yy > c->y[k] + 3.f*sc) return false; t = tt; return true; }
@@ -2152,7 +2160,43 @@ static void sparkBuild(NChunk* c, int k) {
   int ty = c->type[k]; float nx = c->x[k], ny = c->y[k], nz = c->z[k], hpv = (float)c->hp[k];
   float h1 = fmodf(hsh((int)(nx*3.f), (int)(nz*5.f), 1) + hpv*.381966f, 1.f), h2 = fmodf(hsh((int)(nz*3.f) + 5, (int)(nx*5.f) - 9, 2) + hpv*.618034f, 1.f);   // golden-ratio steps: after every hit the spot jumps clearly away from the last one
   const int G = 6; float gp[(G + 1)*(G + 1)][3];
-  if (ty >= 20) {
+  bool cac = ty >= 20 && SPC[ty - 20].kind >= 2 && TS[ty - 20].hok;
+  if (cac) {   // a cactus (arms, ribs, pads): the mark lies on a real triangle that faces the player and is not hidden (a ray from an axle would come out in the air beside the arm)
+    int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a); const float* T = ts.hit.data(); int nt = (int)ts.hit.size()/9;
+    float ex = (px - nx)/sc, ez = (pz - nz)/sc, E[3] = {ca*ex - sa*ez, (py + 1.7f - ny)/sc, sa*ex + ca*ez}, Hm = ts.bb[4];   // the eye in the model's space
+    auto triN = [](const float* q, float* n) { float e1[3] = {q[3] - q[0], q[4] - q[1], q[5] - q[2]}, e2[3] = {q[6] - q[0], q[7] - q[1], q[8] - q[2]};
+      n[0] = e1[1]*e2[2] - e1[2]*e2[1]; n[1] = e1[2]*e2[0] - e1[0]*e2[2]; n[2] = e1[0]*e2[1] - e1[1]*e2[0]; float l = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]); if (l < 1e-9f) return false; n[0] /= l; n[1] /= l; n[2] /= l; return true; };
+    vector<int> el;
+    for (int pass = 0; pass < 3 && el.empty(); pass++) {   // triangles between the hip and the shoulder that look at the player (then any height, then any direction)
+      float lo = pass == 0 ? fminf(.5f, .3f*Hm*sc)/sc : -9.f, hi = pass == 0 ? fminf(1.9f, .8f*Hm*sc)/sc : 99.f, fc = pass < 2 ? .4f : -2.f;
+      for (int i = 0; i < nt; i++) { const float* q = T + i*9; float my = (q[1] + q[4] + q[7])/3.f; if (my < lo || my > hi) continue; float n[3]; if (!triN(q, n)) continue;
+        float dx = E[0] - (q[0] + q[3] + q[6])/3.f, dy = E[1] - my, dz = E[2] - (q[2] + q[5] + q[8])/3.f, dl = sqrtf(dx*dx + dy*dy + dz*dz) + 1e-6f;
+        if (dl*sc > 7.f || fabsf(n[0]*dx + n[1]*dy + n[2]*dz)/dl < fc) continue; el.push_back(i); }
+    }
+    int ne = (int)el.size(); float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f};
+    if (ne) { unsigned st = (unsigned)(h1*65521.f + h2*40503.f) % (unsigned)ne, sp = ne > 1 ? 7919u % (unsigned)ne : 1u; if (!sp) sp = 1;
+      for (int tr2 = 0; tr2 < 12; tr2++) {
+        const float* q = T + el[(st + (unsigned)tr2*sp) % (unsigned)ne]*9; for (int e = 0; e < 3; e++) m[e] = (q[e] + q[3 + e] + q[6 + e])/3.f; triN(q, n);
+        float d[3] = {E[0] - m[0], E[1] - m[1], E[2] - m[2]}, dl = sqrtf(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]) + 1e-6f; d[0] /= dl; d[1] /= dl; d[2] /= dl;
+        if (n[0]*d[0] + n[1]*d[1] + n[2]*d[2] < 0.f) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
+        float tb; rayMesh(T, nt, E, d, dl + .05f, tb, 0); if (tb > dl - .04f) break;   // nothing in front of it: the player sees this place
+      } }
+    float hs = .18f, up[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .9f) { up[0] = 1.f; up[1] = 0.f; }
+    float t1[3] = {n[1]*up[2] - n[2]*up[1], n[2]*up[0] - n[0]*up[2], n[0]*up[1] - n[1]*up[0]}, l1 = sqrtf(t1[0]*t1[0] + t1[1]*t1[1] + t1[2]*t1[2]) + 1e-9f; for (int e = 0; e < 3; e++) t1[e] /= l1;
+    float t2[3] = {t1[1]*n[2] - t1[2]*n[1], t1[2]*n[0] - t1[0]*n[2], t1[0]*n[1] - t1[1]*n[0]};   // up along the surface
+    vector<float> loc; float r2 = 1.f/(sc*sc); for (int i = 0; i < nt; i++) { const float* q = T + i*9; bool near = false;   // only the triangles within a metre of the mark take part in the 49 rays
+      for (int v = 0; v < 3 && !near; v++) { float dx = q[v*3] - m[0], dy = q[v*3 + 1] - m[1], dz = q[v*3 + 2] - m[2]; near = dx*dx + dy*dy + dz*dz < r2; } if (near) loc.insert(loc.end(), q, q + 9); }
+    int nl = (int)loc.size()/9;
+    for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
+      float u = (i - G*.5f)/(G*.5f)*hs/sc, w = (j - G*.5f)/(G*.5f)*hs/sc, P0[3], D[3] = {-n[0], -n[1], -n[2]}, S[3], tb, N2[3] = {n[0], n[1], n[2]};
+      for (int e = 0; e < 3; e++) P0[e] = m[e] + t1[e]*u + t2[e]*w + n[e]*.15f/sc;
+      int bi = nl ? rayMesh(loc.data(), nl, P0, D, .45f/sc, tb, N2) : -1; if (bi < 0) tb = .15f/sc;
+      if (N2[0]*n[0] + N2[1]*n[1] + N2[2]*n[2] < 0.f) { N2[0] = -N2[0]; N2[1] = -N2[1]; N2[2] = -N2[2]; }
+      for (int e = 0; e < 3; e++) S[e] = P0[e] + D[e]*tb + N2[e]*.012f/sc;
+      float* g = gp[j*(G + 1) + i]; g[0] = nx + sc*(ca*S[0] + sa*S[2]); g[1] = ny + sc*S[1]; g[2] = nz + sc*(-sa*S[0] + ca*S[2]);
+    }
+    spk.hr = hs;
+  } else if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
     float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
     float lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f;
@@ -2181,7 +2225,7 @@ static void sparkBuild(NChunk* c, int k) {
   const float* ce = gp[(G/2)*(G + 1) + G/2]; spk.p[0] = ce[0]; spk.p[1] = ce[1]; spk.p[2] = ce[2];
   for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) {
     int q[4] = {j*(G + 1) + i, j*(G + 1) + i + 1, (j + 1)*(G + 1) + i + 1, (j + 1)*(G + 1) + i}; int uu[4] = {i, i + 1, i + 1, i}, vv[4] = {j, j, j + 1, j + 1}; int tri[6] = {0, 1, 2, 0, 2, 3};
-    for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, 1.f}); }
+    for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, ty >= 20 ? 0.f : 1.f}); }   // z: 0 = red X (trees, cacti), 1 = star (boulders)
   }
   spk.on = true; sparkInfo(spk.p[0], spk.p[1], spk.p[2], spk.hr, 1);
 }
@@ -2465,10 +2509,19 @@ static void grassBend(float dt) {
 // ---- the spark: a small glowing patch on the weak spot (alpha blended over the surface, depth tested but not written, pushed a little towards the camera) ----
 static GLuint spProg = 0; static GLint spM = -1, spT = -1;
 static const char* SPVS = "attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 q;void main(){q=c;gl_Position=m*vec4(p,1.);}";
-static const char* SPFS = "precision mediump float;varying vec3 q;uniform float tm;void main(){vec2 u=q.xy*2.-1.;float d=length(u);if(d>1.)discard;"
-  "float a=abs(u.x),b=abs(u.y);float c1=exp(-a*16.-b*2.4)+exp(-b*16.-a*2.4);vec2 w=vec2(u.x+u.y,u.x-u.y)*.7071;float c2=.5*(exp(-abs(w.x)*18.-abs(w.y)*3.)+exp(-abs(w.y)*18.-abs(w.x)*3.));"
-  "float pl=.78+.22*sin(tm*6.),g=exp(-d*d*7.),ring=smoothstep(.14,0.,abs(d-(.78+.05*sin(tm*6.))));float I=(g*.9+c1+c2)*pl;"
-  "vec3 col=mix(vec3(1.,.55,.08),vec3(1.,.96,.72),clamp(I*.55,0.,1.));float al=clamp(I+ring*.6,0.,1.)*smoothstep(1.,.8,d);gl_FragColor=vec4(col*al,al);}";
+static const char* SPFS = "precision mediump float;varying vec3 q;uniform float tm;"
+  "float nd(vec2 a,vec2 b){return a.x*b.x-a.y*b.y;}"
+  "float rh(vec2 p,vec2 b){p=abs(p);float h=clamp(nd(b-2.*p,b)/dot(b,b),-1.,1.);return length(p-.5*b*vec2(1.-h,1.+h))*sign(p.x*b.y+p.y*b.x-b.x*b.y);}"   // distance to a rhombus
+  "float sg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}"
+  "float F(vec2 u,float k){if(k>.5){vec2 r=vec2(u.x+u.y,u.x-u.y)*.7071;return min(min(rh(u,vec2(.92,.3)),rh(u.yx,vec2(.92,.3))),min(rh(r,vec2(.6,.22)),rh(r.yx,vec2(.6,.22))));}"   // star: four long rays and four short ones between them
+  "return min(sg(u,vec2(-.6,-.6),vec2(.6,.6)),sg(u,vec2(-.6,.6),vec2(.6,-.6)))-.17;}"   // red X: two thick bars
+  "void main(){vec2 u=q.xy*2.-1.;float k=q.z,s=F(u,k);if(s>.07)discard;float e=.02;"
+  "vec2 g=vec2(F(u+vec2(e,0.),k)-F(u-vec2(e,0.),k),F(u+vec2(0.,e),k)-F(u-vec2(0.,e),k))/(2.*e);"
+  "float dp=clamp(-s/(k>.5?.2:.12),0.,1.);vec3 N=normalize(vec3(-g*(1.-dp)*1.15,.3+dp*1.3));"   // the distance to the edge is a height: the middle is raised, the rim is a bevel
+  "vec3 L=normalize(vec3(-.5,.7,.55));float df=max(dot(N,L),0.),sp=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),20.),pl=.93+.07*sin(tm*5.);"
+  "vec3 b=k>.5?mix(vec3(.8,.34,.03),vec3(1.,.8,.28),dp):mix(vec3(.5,.02,.015),vec3(.92,.09,.05),dp);"
+  "vec3 col=b*(.4+.8*df)*pl+vec3(1.,.88,.7)*sp*.55;float al=smoothstep(.03,-.01,s),ha=(1.-al)*smoothstep(.07,0.,s)*.45;"   // dark rim outside the edge keeps it readable on any bark / rock
+  "gl_FragColor=vec4(col*al,al+ha*(1.-al));}";
 static void sparkInit() { spProg = cProg(SPVS, SPFS); spM = glGetUniformLocation(spProg, "m"); spT = glGetUniformLocation(spProg, "tm"); }
 static void drawSpark(const float* A, float tm) {
   if (!spk.on || spk.v.empty() || !spProg) return;
@@ -2624,8 +2677,17 @@ static void loop() {
 EM_JS(int, dbgxGet, (), { var m = location.search.match(/[?&]dbgx=(\d+)/); return m ? +m[1] : 0; });
 #endif
 EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
+EM_JS(int, nzOff, (), { return /[?&]nz=0/.test(location.search) ? 1 : 0; });   // test hook: ?nz=0 keeps the ALU noise
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
-  string fs0 = FS;   // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
+  string fs0 = FS;
+  { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff();
+    if (nzOn) { fs0 = strRep(fs0, NALU, NTEX);
+      if (!nzTex) { static unsigned char nb[512*512]; for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) { unsigned u = (unsigned)x*374761393u + (unsigned)y*668265263u + 977u; u = (u ^ (u >> 13))*1274126177u; u ^= u >> 16; nb[y*512 + x] = (unsigned char)(u & 255); }
+        glGenTextures(1, &nzTex); glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, nzTex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, 512, 512, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, nb);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); } } }
+  // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
 #ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
   { int dx = dbgxGet(); const char* M = "void main(){if(tx>.5&&tx<1.5&&d>=110.)";
     if (dx & 1) { fs0 = strRep(fs0, M, string("float shwA(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return sc1(q.xy,q.z-bs);}") + M); for (size_t q; (q = fs0.find("shw(.")) != string::npos;) fs0.replace(q, 5, "shwA(."); }
@@ -2642,6 +2704,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
     string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
     if (k != V_LEAF) fs = strRep(fs, LEAFCUT, ""); if (k != V_T7) fs = strRep(fs, CLOUDCUT, "");
+    if (k == V_LEAF) fs = strRep(fs, "rk=vc.r>5.&&!pc;", "rk=false;");   // the leaf cards / alpha-tested pieces are never rocks: the compiler drops the whole rock block from this program
     GLuint old = PV[k].p; mkProg(k, vs, fs, false); if (old) glDeleteProgram(old); }
 }
 int main() {
