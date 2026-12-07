@@ -2153,14 +2153,14 @@ static void sparkBuild(NChunk* c, int k) {
   const int G = 6; float gp[(G + 1)*(G + 1)][3];
   if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
-    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*1.3f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
+    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
     float lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f;
     if (ts.hok) { double sx = 0, sz = 0; int n = 0; for (size_t i = 0; i + 8 < ts.hit.size(); i += 9) { float my = (ts.hit[i + 1] + ts.hit[i + 4] + ts.hit[i + 7])/3.f; if (fabsf(my - hm) < .3f) { sx += (ts.hit[i] + ts.hit[i + 3] + ts.hit[i + 6])/3.f; sz += (ts.hit[i + 2] + ts.hit[i + 5] + ts.hit[i + 8])/3.f; n++; } } if (n > 3) { lx = (float)(sx/n); lz = (float)(sz/n); } }   // where the trunk really is at that height (a leaning birch)
     float wdx = cosf(ang), wdz = sinf(ang), mdx = ca*wdx - sa*wdz, mdz = sa*wdx + ca*wdz, th = atan2f(mdz, mdx), psi = fminf(hs/fmaxf(R, .05f), 1.1f);
     for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
       float u = (i - G*.5f)/(G*.5f), w = (j - G*.5f)/(G*.5f), t2 = th + u*psi, ym = hm + w*hs/sc, dx = cosf(t2), dz = sinf(t2), tb = trm, O[3] = {lx, ym, lz}, D[3] = {dx, 0.f, dz};
       if (ts.hok) { float t3; if (rayMesh(ts.hit.data(), (int)ts.hit.size()/9, O, D, trm*4.f + 1.f, t3, 0) >= 0) tb = t3; }
-      tb += .012f/sc; float mx = lx + dx*tb, mz = lz + dz*tb;
+      tb += .009f/sc; float mx = lx + dx*tb, mz = lz + dz*tb;
       gp[j*(G + 1) + i][0] = c->x[k] + sc*(ca*mx + sa*mz); gp[j*(G + 1) + i][1] = c->y[k] + sc*ym; gp[j*(G + 1) + i][2] = c->z[k] + sc*(-sa*mx + ca*mz);
     }
     spk.hr = hs;

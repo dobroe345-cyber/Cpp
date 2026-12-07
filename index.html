@@ -742,17 +742,18 @@ if(!l){var g=AC.createGain();g.gain.value=0;g.connect(AC.destination);var s=AC.c
 if(l.t===v)return;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,.1);}
 function once(n,v){if(!B[n]||AC.state!=='running')return;var g=AC.createGain();g.gain.value=v;g.connect(AC.destination);var s=AC.createBufferSource();s.buffer=B[n];s.connect(g);s.start(0);}
 /* the harvest sounds are made here (no files needed): a noise buffer, filtered bursts and a few decaying sine partials */
+var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(AC.destination);   /* all synthesized sounds go through a limiter: no clipping when several overlap */
 var NB=null;function noise(){if(NB)return NB;var n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;return NB=b;}
 function nz(t0,dur,type,f0,f1,q,v){var s=AC.createBufferSource();s.buffer=noise();s.loop=true;var f=AC.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t0);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
-var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t0,Math.random());s.stop(t0+dur+.05);}
+var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(f);f.connect(g);g.connect(OUT);s.start(t0,Math.random());s.stop(t0+dur+.05);}
 function tn(t0,dur,f0,f1,v,type){var o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t0);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
-var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.003);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.05);}
+var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.003);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);o.connect(g);g.connect(OUT);o.start(t0);o.stop(t0+dur+.05);}
 function synth(id){var t=AC.currentTime+.005,r=.92+Math.random()*.16;
-if(id===2){tn(t,.16,150*r,62*r,.9);nz(t,.09,'bandpass',950*r,520*r,1.2,.9);nz(t,.03,'highpass',2600,2600,.7,.35);}   /* axe in wood: a dull knock + a short crack */
-else if(id===3){tn(t,.13,110*r,70*r,.55);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.8);tn(t,.14,1750*r,1700*r,.16);tn(t,.1,2790*r,2700*r,.1);nz(t,.02,'highpass',4200,4200,.7,.4);}   /* pick on a stone: a hard clack with a ring */
-else if(id===4){var b=1320*r;tn(t,.7,b,b,.22);tn(t+.02,.55,b*1.5,b*1.5,.15);tn(t+.04,.4,b*2,b*2,.1);tn(t,.12,b*.5,b*1.1,.12);}   /* the weak spot: a bright ring on top of the hit */
-else if(id===5){nz(t,.2,'bandpass',450*r,1500*r,.9,.5);}   /* a swing that hit nothing */
-else if(id===6){tn(t,.45,95*r,40*r,.9);nz(t,.5,'lowpass',1400,200,.6,.8);nz(t+.05,.3,'bandpass',700,300,.8,.5);}   /* the tree / the rock is used up */
+if(id===2){tn(t,.16,150*r,62*r,.55);nz(t,.09,'bandpass',950*r,520*r,1.2,.55);nz(t,.03,'highpass',2600,2600,.7,.22);}   /* axe in wood: a dull knock + a short crack */
+else if(id===3){tn(t,.13,110*r,70*r,.35);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.5);tn(t,.14,1750*r,1700*r,.12);tn(t,.1,2790*r,2700*r,.08);nz(t,.02,'highpass',4200,4200,.7,.25);}   /* pick on a stone: a hard clack with a ring */
+else if(id===4){var b=1320*r;tn(t,.7,b,b,.2);tn(t+.02,.55,b*1.5,b*1.5,.14);tn(t+.04,.4,b*2,b*2,.09);tn(t,.12,b*.5,b*1.1,.1);}   /* the weak spot: a bright ring on top of the hit */
+else if(id===5){nz(t,.22,'bandpass',450*r,1500*r,.9,.45);}   /* a swing that hit nothing */
+else if(id===6){tn(t,.45,95*r,40*r,.55);nz(t,.5,'lowpass',1400,200,.6,.5);nz(t+.05,.3,'bandpass',700,300,.8,.3);}   /* the tree / the rock is used up */
 else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}}   /* a gulp of water */
 window.audioEvent=function(id){EV++;if(id===1)once('place',.9);else if(id>=2&&id<=7&&AC.state==='running'){try{synth(id);}catch(e){}}};
 window.audioState=function(su,sp,bu,td,jm){
