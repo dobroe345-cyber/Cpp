@@ -2149,7 +2149,8 @@ struct Spark { bool on; int cx, cz, k, hp; float p[3], hr; vector<V> v; };   // 
 static Spark spk = {false, 0, 0, -1, -1, {0.f, 0.f, 0.f}, .2f, vector<V>()};
 static void sparkBuild(NChunk* c, int k) {
   spk.on = false; spk.v.clear(); spk.cx = c->cx; spk.cz = c->cz; spk.k = k; spk.hp = c->hp[k];
-  int ty = c->type[k]; float nx = c->x[k], ny = c->y[k], nz = c->z[k], h1 = hsh((int)(nx*3.f), (int)(nz*5.f), c->hp[k]*7 + 1), h2 = hsh((int)(nz*3.f) + 5, (int)(nx*5.f) - 9, c->hp[k]*13 + 2);
+  int ty = c->type[k]; float nx = c->x[k], ny = c->y[k], nz = c->z[k], hpv = (float)c->hp[k];
+  float h1 = fmodf(hsh((int)(nx*3.f), (int)(nz*5.f), 1) + hpv*.381966f, 1.f), h2 = fmodf(hsh((int)(nz*3.f) + 5, (int)(nx*5.f) - 9, 2) + hpv*.618034f, 1.f);   // golden-ratio steps: after every hit the spot jumps clearly away from the last one
   const int G = 6; float gp[(G + 1)*(G + 1)][3];
   if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
