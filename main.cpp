@@ -2172,18 +2172,18 @@ static void sparkBuild(NChunk* c, int k) {
     float ex = (px - nx)/sc, ez = (pz - nz)/sc, E[3] = {ca*ex - sa*ez, (py + 1.7f - ny)/sc, sa*ex + ca*ez}, Hm = ts.bb[4];   // the eye in the model's space
     auto triN = [](const float* q, float* n) { float e1[3] = {q[3] - q[0], q[4] - q[1], q[5] - q[2]}, e2[3] = {q[6] - q[0], q[7] - q[1], q[8] - q[2]};
       n[0] = e1[1]*e2[2] - e1[2]*e2[1]; n[1] = e1[2]*e2[0] - e1[0]*e2[2]; n[2] = e1[0]*e2[1] - e1[1]*e2[0]; float l = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]); if (l < 1e-9f) return false; n[0] /= l; n[1] /= l; n[2] /= l; return true; };
-    vector<int> el; int ne = 0; bool vis = false; float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f};
-    for (int pass = 0; pass < 3 && !vis; pass++) {   // triangles between the hip and the shoulder that look at the player (then any height, then any direction); the first one nothing stands in front of wins
-      float lo = pass == 0 ? fminf(.5f, .3f*Hm*sc)/sc : -9.f, hi = pass == 0 ? fminf(1.9f, .8f*Hm*sc)/sc : 99.f, fc = .35f; el.clear();
+    vector<int> el; int ne = 0; bool vis = false; float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f}, el2 = hypotf(E[0], E[2]) + 1e-6f;
+    for (int pass = 0; pass < 4 && !vis; pass++) {   // outer triangles that look straight at the player, close to the line eye - axis, between the hip and the shoulder; the wider and flatter the later passes; the first one nothing stands in front of wins
+      float lo = pass < 2 ? fminf(.5f, .3f*Hm*sc)/sc : -9.f, hi = pass < 2 ? fminf(1.9f, .8f*Hm*sc)/sc : 99.f, fc = pass == 0 ? .75f : pass == 1 ? .5f : .35f, lat = pass == 0 ? .4f/sc : pass == 1 ? .8f/sc : 99.f; el.clear();
       for (int i = 0; i < nt; i++) { const float* q = T + i*9; float my = (q[1] + q[4] + q[7])/3.f; if (my < lo || my > hi) continue; float nn[3]; if (!triN(q, nn)) continue;
-        float dx = E[0] - (q[0] + q[3] + q[6])/3.f, dy = E[1] - my, dz = E[2] - (q[2] + q[5] + q[8])/3.f, dl = sqrtf(dx*dx + dy*dy + dz*dz) + 1e-6f, dd = (nn[0]*dx + nn[1]*dy + nn[2]*dz)/dl;
-        if (dl*sc > 7.f || (pass < 2 ? dd < fc : false)) continue; el.push_back(i); }   // pass 0 and 1: the outer side only (the winding of the model faces outwards)
+        float mx = (q[0] + q[3] + q[6])/3.f, mz = (q[2] + q[5] + q[8])/3.f, dx = E[0] - mx, dy = E[1] - my, dz = E[2] - mz, dl = sqrtf(dx*dx + dy*dy + dz*dz) + 1e-6f, dd = (nn[0]*dx + nn[1]*dy + nn[2]*dz)/dl;
+        if (dl*sc > 7.f || fabsf(E[0]*mz - E[2]*mx)/el2 > lat || (pass < 3 ? dd < fc : fabsf(dd) < .1f)) continue; el.push_back(i); }   // the winding of the model faces outwards
       ne = (int)el.size(); if (!ne) continue;
       unsigned st = (unsigned)(h1*65521.f + h2*40503.f) % (unsigned)ne, sp = ne > 1 ? 7919u % (unsigned)ne : 1u; if (!sp) sp = 1;
       for (int tr2 = 0; tr2 < ne && tr2 < 64; tr2++) {
         const float* q = T + el[(st + (unsigned)tr2*sp) % (unsigned)ne]*9; for (int e = 0; e < 3; e++) m[e] = (q[e] + q[3 + e] + q[6 + e])/3.f; triN(q, n);
-        float d[3] = {E[0] - m[0], E[1] - m[1], E[2] - m[2]}, dl = sqrtf(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]) + 1e-6f; d[0] /= dl; d[1] /= dl; d[2] /= dl;
-        if (n[0]*d[0] + n[1]*d[1] + n[2]*d[2] < 0.f) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
+        float d[3] = {m[0] - E[0], m[1] - E[1], m[2] - E[2]}, dl = sqrtf(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]) + 1e-6f; d[0] /= dl; d[1] /= dl; d[2] /= dl;   // from the eye to the place
+        if (n[0]*d[0] + n[1]*d[1] + n[2]*d[2] > 0.f) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
         float tb; rayMesh(T, nt, E, d, dl + .05f, tb, 0); if (tb > dl - .04f) { vis = true; break; }   // nothing in front of it: the player sees this place
       }
     }
