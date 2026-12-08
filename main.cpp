@@ -77,7 +77,7 @@ static double last = 0; static unsigned rs = 12345;
 EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14) window.G[i] = 0; return v; });
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
-EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on), { window.SPK = on ? [x, y, z, r] : null; });   // test hook: where the weak spot of the node in front of the player is
+EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on, int ty), { window.SPK = on ? [x, y, z, r, ty] : null; });   // test hook: where the weak spot of the node in front of the player is
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
 EM_JS(void, glbV, (const char* nm, float* dst), { HEAPF32.set(window.GL3[UTF8ToString(nm)].v, dst >> 2); });
 EM_JS(void, glbI, (const char* nm, unsigned short* dst), { HEAPU16.set(window.GL3[UTF8ToString(nm)].i, dst >> 1); });
@@ -170,7 +170,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}vec2 mp=wp.xz*.6+wp.y*vec2(.9,.4);float m1=n(mp*.8),sk=n(vec2((wp.x+wp.z)*1.5,wp.y*.18));vec3 cb=mix(vec3(.26,.25,.24),vec3(.55,.51,.45),mix(vc.b,m1,.6));cb=mix(cb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.4+3.))*.4);al=cb*(.78+.4*st)*(.82+.3*gr)*(.85+.3*sk);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&tq.a<.5)discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
-  "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc)sh=shw1(.0012+.004*(1.-dif))*psh();else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
+  "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<10.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),f13=.5;if(d<45.)f13=mix(n(p*13.),.5,smoothstep(25.,45.,d));float fine=n(p*3.)*.5+f13*.5;"
   "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
@@ -1461,6 +1461,11 @@ static void update(float dt) {
           t[0] = x; t[1] = z; t[2] = atan2f(cosf(a), sinf(a)); t[3] = t[5]; hit = true; }
         if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
         t[4] = 0.f; }
+      else if (t[4] > 5.5f && t[4] < 6.5f) { float bd = 1e9f, bx = 0.f, bz = 0.f; int cx6 = (int)floorf(px/NCS), cz6 = (int)floorf(pz/NCS);   // 6 = 3.2 units in front of the nearest saguaro of the loaded chunks, looking at it
+        for (int j = cz6 - 2; j <= cz6 + 2; j++) for (int i = cx6 - 2; i <= cx6 + 2; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
+          for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 3) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
+        if (bd < 1e8f) { float dx = bx - px, dz = bz - pz, l = hypotf(dx, dz) + 1e-6f; t[0] = bx - dx/l*3.2f; t[1] = bz - dz/l*3.2f; t[2] = atan2f(-dx, -dz); t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
       else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
         for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
           float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
@@ -2153,8 +2158,8 @@ static bool pickNode(const float* o, const float* d, float reach, NChunk*& bc, i
   }
   return bc != 0;
 }
-struct Spark { bool on; int cx, cz, k, hp; float p[3], hr; vector<V> v; };   // the weak spot of the tree / boulder the player faces: its place, radius and the patch that shows it
-static Spark spk = {false, 0, 0, -1, -1, {0.f, 0.f, 0.f}, .2f, vector<V>()};
+struct Spark { bool on; int cx, cz, k, hp, ty; float p[3], hr; vector<V> v; };   // the weak spot of the tree / boulder the player faces: its place, radius and the patch that shows it
+static Spark spk = {false, 0, 0, -1, -1, 0, {0.f, 0.f, 0.f}, .2f, vector<V>()};
 static void sparkBuild(NChunk* c, int k) {
   spk.on = false; spk.v.clear(); spk.cx = c->cx; spk.cz = c->cz; spk.k = k; spk.hp = c->hp[k];
   int ty = c->type[k]; float nx = c->x[k], ny = c->y[k], nz = c->z[k], hpv = (float)c->hp[k];
@@ -2227,7 +2232,7 @@ static void sparkBuild(NChunk* c, int k) {
     int q[4] = {j*(G + 1) + i, j*(G + 1) + i + 1, (j + 1)*(G + 1) + i + 1, (j + 1)*(G + 1) + i}; int uu[4] = {i, i + 1, i + 1, i}, vv[4] = {j, j, j + 1, j + 1}; int tri[6] = {0, 1, 2, 0, 2, 3};
     for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, ty >= 20 ? 0.f : 1.f}); }   // z: 0 = red X (trees, cacti), 1 = star (boulders)
   }
-  spk.on = true; sparkInfo(spk.p[0], spk.p[1], spk.p[2], spk.hr, 1);
+  spk.on = true; spk.ty = ty; sparkInfo(spk.p[0], spk.p[1], spk.p[2], spk.hr, 1, spk.ty);
 }
 static void sparkFocus() {   // every frame: the nearest tree / boulder in front of the player gets its weak spot (rebuilt only when the node or its hit points change)
   NChunk* bc = 0; int bi = -1; float bd = 7.5f, fx = -sinf(yaw), fz = -cosf(yaw), cxn = floorf(px/NCS), czn = floorf(pz/NCS);
@@ -2239,7 +2244,7 @@ static void sparkFocus() {   // every frame: the nearest tree / boulder in front
       if (d < bd && dx*fx + dz*fz > .8f*d) { bd = d; bc = c; bi = k; }
     }
   }
-  if (!bc) { if (spk.on) sparkInfo(0.f, 0.f, 0.f, 0.f, 0); spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
+  if (!bc) { if (spk.on) sparkInfo(0.f, 0.f, 0.f, 0.f, 0, 0); spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
   if (!(spk.on && spk.cx == bc->cx && spk.cz == bc->cz && spk.k == bi && spk.hp == bc->hp[bi])) sparkBuild(bc, bi);
 }
 static bool sparkHit(NChunk* c, int k, const float* hp) {   // is the point where the axe hit inside the weak spot?
