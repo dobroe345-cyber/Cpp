@@ -2253,9 +2253,10 @@ static void sparkFocus() {   // every frame: the nearest tree / boulder in front
   if (!bc) { if (spk.on) sparkInfo(0.f, 0.f, 0.f, 0.f, 0, 0); spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
   if (!(spk.on && spk.cx == bc->cx && spk.cz == bc->cz && spk.k == bi && spk.hp == bc->hp[bi])) sparkBuild(bc, bi);
 }
-static bool sparkHit(NChunk* c, int k, const float* hp) {   // is the point where the axe hit inside the weak spot?
+static bool sparkHit(NChunk* c, int k, const float* o, const float* d, float bt) {   // does the swing pass through the weak spot? The ray (eye o, direction d) must go within the radius of its centre, and what it hit (at bt) must not be a surface well in front of it
   if (!(spk.on && spk.cx == c->cx && spk.cz == c->cz && spk.k == k && spk.hp == c->hp[k])) sparkBuild(c, k);
-  float dx = hp[0] - spk.p[0], dy = hp[1] - spk.p[1], dz = hp[2] - spk.p[2]; return dx*dx + dy*dy + dz*dz < spk.hr*spk.hr;
+  float w[3] = {spk.p[0] - o[0], spk.p[1] - o[1], spk.p[2] - o[2]}, tc = w[0]*d[0] + w[1]*d[1] + w[2]*d[2]; if (tc < 0.f) return false;
+  return w[0]*w[0] + w[1]*w[1] + w[2]*w[2] - tc*tc < spk.hr*spk.hr && tc <= bt + .2f;   // (the ribbed skin of a cactus has cracks: the ray can slip through to the far wall right at the spot)
 }
 static void act() {
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
@@ -2268,8 +2269,7 @@ static void act() {
     return;
   }
   int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
-  float hpnt[3] = {o[0] + d[0]*bt, o[1] + d[1]*bt, o[2] + d[2]*bt};
-  bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, hpnt), last = false;
+  bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, o, d, bt), last = false;
   if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
   int m = bonus ? 2 : 1; char b[64];
   if (kd == 0 || kd == 3) { wood += 10*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d дерева" : "+%d дерева", 10*m); say(b); }
