@@ -2688,7 +2688,10 @@ static void loop() {
 EM_JS(int, dbgxGet, (), { var m = location.search.match(/[?&]dbgx=(\d+)/); return m ? +m[1] : 0; });
 #endif
 EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
-EM_JS(int, nzOff, (), { return /[?&]nz=0/.test(location.search) ? 1 : 0; });   // test hook: ?nz=0 keeps the ALU noise
+EM_JS(int, nzOff, (), {   // ?nz=0 / ?nz=1 chooses the ALU hash noise / the noise texture and remembers the choice (also for the home-screen icon, which has no address bar); ?nz=2 forgets it. Default: the texture
+  var m = location.search.match(/[?&]nz=(\d)/), k = 'minirust.nz';
+  try { if (m) { if (m[1] === '2') localStorage.removeItem(k); else localStorage.setItem(k, m[1]); } var v = localStorage.getItem(k); if (v === '0') return 1; } catch (e) { if (m && m[1] === '0') return 1; }
+  return 0; });
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;
   { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff();
