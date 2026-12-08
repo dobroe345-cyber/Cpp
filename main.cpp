@@ -2192,12 +2192,16 @@ static void sparkBuild(NChunk* c, int k) {
     vector<float> loc; float r2 = 1.f/(sc*sc); for (int i = 0; i < nt; i++) { const float* q = T + i*9; bool near = false;   // only the triangles within a metre of the mark take part in the 49 rays
       for (int v = 0; v < 3 && !near; v++) { float dx = q[v*3] - m[0], dy = q[v*3 + 1] - m[1], dz = q[v*3 + 2] - m[2]; near = dx*dx + dy*dy + dz*dz < r2; } if (near) loc.insert(loc.end(), q, q + 9); }
     int nl = (int)loc.size()/9;
-    for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
-      float u = (i - G*.5f)/(G*.5f)*hs/sc, w = (j - G*.5f)/(G*.5f)*hs/sc, P0[3], D[3] = {-n[0], -n[1], -n[2]}, S[3], tb, N2[3] = {n[0], n[1], n[2]};
+    const int FN = 2*G; float hh[FN + 1][FN + 1];   // the ribs of a cactus are a few cm deep: the height of the surface is measured on a grid twice as fine, and every corner of the patch takes the highest point around it, so the patch rests on the ribs and does not sink into them
+    for (int j = 0; j <= FN; j++) for (int i = 0; i <= FN; i++) {
+      float u = (i - FN*.5f)/(FN*.5f)*hs/sc, w = (j - FN*.5f)/(FN*.5f)*hs/sc, P0[3], D[3] = {-n[0], -n[1], -n[2]}, tb, N2[3];
       for (int e = 0; e < 3; e++) P0[e] = m[e] + t1[e]*u + t2[e]*w + n[e]*.15f/sc;
-      int bi = nl ? rayMesh(loc.data(), nl, P0, D, .45f/sc, tb, N2) : -1; if (bi < 0) tb = .15f/sc;
-      if (N2[0]*n[0] + N2[1]*n[1] + N2[2]*n[2] < 0.f) { N2[0] = -N2[0]; N2[1] = -N2[1]; N2[2] = -N2[2]; }
-      for (int e = 0; e < 3; e++) S[e] = P0[e] + D[e]*tb + N2[e]*.012f/sc;
+      int bi = nl ? rayMesh(loc.data(), nl, P0, D, .45f/sc, tb, N2) : -1; hh[j][i] = bi >= 0 ? .15f/sc - tb : 0.f;
+    }
+    for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
+      float hm = -1e9f; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int fi = min(max(2*i + a, 0), FN), fj = min(max(2*j + b, 0), FN); hm = fmaxf(hm, hh[fj][fi]); }
+      float u = (i - G*.5f)/(G*.5f)*hs/sc, w = (j - G*.5f)/(G*.5f)*hs/sc, S[3];
+      for (int e = 0; e < 3; e++) S[e] = m[e] + t1[e]*u + t2[e]*w + n[e]*(hm + .02f/sc);
       float* g = gp[j*(G + 1) + i]; g[0] = nx + sc*(ca*S[0] + sa*S[2]); g[1] = ny + sc*S[1]; g[2] = nz + sc*(-sa*S[0] + ca*S[2]);
     }
     spk.hr = hs;
