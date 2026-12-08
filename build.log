@@ -1,0 +1,66 @@
+shared:INFO: (Emscripten: Running sanity checks)
+main.cpp:2234:173: error: use of undeclared identifier 'a'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                             ^
+main.cpp:2234:183: error: use of undeclared identifier 'sc'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                       ^
+main.cpp:2234:194: error: use of undeclared identifier 'E'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                  ^
+main.cpp:2234:207: error: use of undeclared identifier 'E'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                               ^
+main.cpp:2234:220: error: use of undeclared identifier 'E'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                            ^
+main.cpp:2234:233: error: use of undeclared identifier 'm'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                         ^
+main.cpp:2234:246: error: use of undeclared identifier 'm'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                      ^
+main.cpp:2234:260: error: use of undeclared identifier 'm'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                    ^
+main.cpp:2234:274: error: use of undeclared identifier 'n'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                                  ^
+main.cpp:2234:288: error: use of undeclared identifier 'n'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                                                ^
+main.cpp:2234:302: error: use of undeclared identifier 'n'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                                                              ^
+main.cpp:2234:323: error: use of undeclared identifier 'ne'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                                                                                   ^
+main.cpp:2234:342: error: use of undeclared identifier 'nl'
+ 2234 |     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+      |                                                                                                                                                                                                                                                                                                                                                      ^
+main.cpp:2690:1: warning: unknown escape sequence '\d' [-Wunknown-escape-sequence]
+ 2690 | EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:71:71: note: expanded from macro 'EM_JS'
+   71 | #define EM_JS(ret, name, params, ...) _EM_JS(ret, name, name, params, #__VA_ARGS__)
+      |                                                                       ^~~~~~~~~~~~
+<scratch space>:102:44: note: expanded from here
+  102 | "{ var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; }"
+      |                                            ^~
+/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:68:20: note: expanded from macro '_EM_JS'
+   68 |     #params "<::>" code;                                                       \
+      |                    ^~~~
+main.cpp:2690:1: warning: unknown escape sequence '\d' [-Wunknown-escape-sequence]
+ 2690 | EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:71:71: note: expanded from macro 'EM_JS'
+   71 | #define EM_JS(ret, name, params, ...) _EM_JS(ret, name, name, params, #__VA_ARGS__)
+      |                                                                       ^~~~~~~~~~~~
+<scratch space>:102:53: note: expanded from here
+  102 | "{ var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; }"
+      |                                                     ^~
+/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:68:20: note: expanded from macro '_EM_JS'
+   68 |     #params "<::>" code;                                                       \
+      |                    ^~~~
+2 warnings and 13 errors generated.
+em++: error: '/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/bin/clang++ -target wasm32-unknown-emscripten -fignore-exceptions -fvisibility=default --sysroot=/home/runner/work/_temp/378f8f84-99c7-466b-9be8-8fdfce86010c/emsdk-main/upstream/emscripten/cache/sysroot -DEMSCRIPTEN -Xclang -iwithsysroot/include/fakesdl -Xclang -iwithsysroot/include/compat -O3 -flto -std=c++17 -DNDEBUG -fno-rtti main.cpp -c -o /tmp/emscripten_temp_odupvw0c/main_0.o' failed (returned 1)
