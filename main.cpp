@@ -2206,6 +2206,7 @@ static void sparkBuild(NChunk* c, int k) {
       float* g = gp[j*(G + 1) + i]; g[0] = nx + sc*(ca*S[0] + sa*S[2]); g[1] = ny + sc*S[1]; g[2] = nz + sc*(-sa*S[0] + ca*S[2]);
     }
     spk.hr = hs;
+    { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   } else if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
     float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
@@ -2231,7 +2232,6 @@ static void sparkBuild(NChunk* c, int k) {
       for (int q = 0; q < 3; q++) gp[j*(G + 1) + i][q] = C[q] + D[q]*tb + N[q]*.015f;
     }
     spk.hr = hs;
-    { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   }
   const float* ce = gp[(G/2)*(G + 1) + G/2]; spk.p[0] = ce[0]; spk.p[1] = ce[1]; spk.p[2] = ce[2];
   for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) {
