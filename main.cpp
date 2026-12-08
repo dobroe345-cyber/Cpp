@@ -2172,21 +2172,21 @@ static void sparkBuild(NChunk* c, int k) {
     float ex = (px - nx)/sc, ez = (pz - nz)/sc, E[3] = {ca*ex - sa*ez, (py + 1.7f - ny)/sc, sa*ex + ca*ez}, Hm = ts.bb[4];   // the eye in the model's space
     auto triN = [](const float* q, float* n) { float e1[3] = {q[3] - q[0], q[4] - q[1], q[5] - q[2]}, e2[3] = {q[6] - q[0], q[7] - q[1], q[8] - q[2]};
       n[0] = e1[1]*e2[2] - e1[2]*e2[1]; n[1] = e1[2]*e2[0] - e1[0]*e2[2]; n[2] = e1[0]*e2[1] - e1[1]*e2[0]; float l = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]); if (l < 1e-9f) return false; n[0] /= l; n[1] /= l; n[2] /= l; return true; };
-    vector<int> el;
-    for (int pass = 0; pass < 3 && el.empty(); pass++) {   // triangles between the hip and the shoulder that look at the player (then any height, then any direction)
-      float lo = pass == 0 ? fminf(.5f, .3f*Hm*sc)/sc : -9.f, hi = pass == 0 ? fminf(1.9f, .8f*Hm*sc)/sc : 99.f, fc = pass < 2 ? .4f : -2.f;
-      for (int i = 0; i < nt; i++) { const float* q = T + i*9; float my = (q[1] + q[4] + q[7])/3.f; if (my < lo || my > hi) continue; float n[3]; if (!triN(q, n)) continue;
-        float dx = E[0] - (q[0] + q[3] + q[6])/3.f, dy = E[1] - my, dz = E[2] - (q[2] + q[5] + q[8])/3.f, dl = sqrtf(dx*dx + dy*dy + dz*dz) + 1e-6f;
-        if (dl*sc > 7.f || fabsf(n[0]*dx + n[1]*dy + n[2]*dz)/dl < fc) continue; el.push_back(i); }
-    }
-    int ne = (int)el.size(); float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f};
-    if (ne) { unsigned st = (unsigned)(h1*65521.f + h2*40503.f) % (unsigned)ne, sp = ne > 1 ? 7919u % (unsigned)ne : 1u; if (!sp) sp = 1;
-      for (int tr2 = 0; tr2 < 12; tr2++) {
+    vector<int> el; int ne = 0; bool vis = false; float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f};
+    for (int pass = 0; pass < 3 && !vis; pass++) {   // triangles between the hip and the shoulder that look at the player (then any height, then any direction); the first one nothing stands in front of wins
+      float lo = pass == 0 ? fminf(.5f, .3f*Hm*sc)/sc : -9.f, hi = pass == 0 ? fminf(1.9f, .8f*Hm*sc)/sc : 99.f, fc = .35f; el.clear();
+      for (int i = 0; i < nt; i++) { const float* q = T + i*9; float my = (q[1] + q[4] + q[7])/3.f; if (my < lo || my > hi) continue; float nn[3]; if (!triN(q, nn)) continue;
+        float dx = E[0] - (q[0] + q[3] + q[6])/3.f, dy = E[1] - my, dz = E[2] - (q[2] + q[5] + q[8])/3.f, dl = sqrtf(dx*dx + dy*dy + dz*dz) + 1e-6f, dd = (nn[0]*dx + nn[1]*dy + nn[2]*dz)/dl;
+        if (dl*sc > 7.f || (pass < 2 ? dd < fc : false)) continue; el.push_back(i); }   // pass 0 and 1: the outer side only (the winding of the model faces outwards)
+      ne = (int)el.size(); if (!ne) continue;
+      unsigned st = (unsigned)(h1*65521.f + h2*40503.f) % (unsigned)ne, sp = ne > 1 ? 7919u % (unsigned)ne : 1u; if (!sp) sp = 1;
+      for (int tr2 = 0; tr2 < ne && tr2 < 64; tr2++) {
         const float* q = T + el[(st + (unsigned)tr2*sp) % (unsigned)ne]*9; for (int e = 0; e < 3; e++) m[e] = (q[e] + q[3 + e] + q[6 + e])/3.f; triN(q, n);
         float d[3] = {E[0] - m[0], E[1] - m[1], E[2] - m[2]}, dl = sqrtf(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]) + 1e-6f; d[0] /= dl; d[1] /= dl; d[2] /= dl;
         if (n[0]*d[0] + n[1]*d[1] + n[2]*d[2] < 0.f) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
-        float tb; rayMesh(T, nt, E, d, dl + .05f, tb, 0); if (tb > dl - .04f) break;   // nothing in front of it: the player sees this place
-      } }
+        float tb; rayMesh(T, nt, E, d, dl + .05f, tb, 0); if (tb > dl - .04f) { vis = true; break; }   // nothing in front of it: the player sees this place
+      }
+    }
     float hs = .18f, up[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .9f) { up[0] = 1.f; up[1] = 0.f; }
     float t1[3] = {n[1]*up[2] - n[2]*up[1], n[2]*up[0] - n[0]*up[2], n[0]*up[1] - n[1]*up[0]}, l1 = sqrtf(t1[0]*t1[0] + t1[1]*t1[1] + t1[2]*t1[2]) + 1e-9f; for (int e = 0; e < 3; e++) t1[e] /= l1;
     float t2[3] = {t1[1]*n[2] - t1[2]*n[1], t1[2]*n[0] - t1[0]*n[2], t1[0]*n[1] - t1[1]*n[0]};   // up along the surface
@@ -2206,7 +2206,7 @@ static void sparkBuild(NChunk* c, int k) {
       float* g = gp[j*(G + 1) + i]; g[0] = nx + sc*(ca*S[0] + sa*S[2]); g[1] = ny + sc*S[1]; g[2] = nz + sc*(-sa*S[0] + ca*S[2]);
     }
     spk.hr = hs;
-    { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
+    { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = vis ? 1.f : 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   } else if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
     float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
