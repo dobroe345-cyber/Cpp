@@ -77,6 +77,7 @@ static double last = 0; static unsigned rs = 12345;
 EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14) window.G[i] = 0; return v; });
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
+EM_JS(void, sparkDbg, (float* a, int n), { window.SPD = Array.from(HEAPF32.subarray(a >> 2, (a >> 2) + n)); });   // test hook: how the mark of a cactus was built
 EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on, int ty), { window.SPK = on ? [x, y, z, r, ty] : null; });   // test hook: where the weak spot of the node in front of the player is
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
 EM_JS(void, glbV, (const char* nm, float* dst), { HEAPF32.set(window.GL3[UTF8ToString(nm)].v, dst >> 2); });
@@ -2230,6 +2231,7 @@ static void sparkBuild(NChunk* c, int k) {
       for (int q = 0; q < 3; q++) gp[j*(G + 1) + i][q] = C[q] + D[q]*tb + N[q]*.015f;
     }
     spk.hr = hs;
+    { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   }
   const float* ce = gp[(G/2)*(G + 1) + G/2]; spk.p[0] = ce[0]; spk.p[1] = ce[1]; spk.p[2] = ce[2];
   for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) {
