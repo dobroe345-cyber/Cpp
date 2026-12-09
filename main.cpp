@@ -1466,6 +1466,12 @@ static int oreCell(int i, int j, float* ox, float* oz, int* ot) {   // boulders 
   }
   return n;
 }
+struct OreC { float x[4], z[4]; int t[4], n; };
+static unordered_map<long long, OreC> oreCache;   // every lattice cell is asked for by up to four neighbouring chunks: computed once
+static int oreCellC(int i, int j, float* ox, float* oz, int* ot) {
+  auto it = oreCache.find(ckey(i, j)); if (it == oreCache.end()) { OreC o; o.n = oreCell(i, j, o.x, o.z, o.t); it = oreCache.emplace(ckey(i, j), o).first; }
+  const OreC& o = it->second; for (int k = 0; k < o.n; k++) { ox[k] = o.x[k]; oz[k] = o.z[k]; ot[k] = o.t[k]; } return o.n;
+}
 static void cragStep();
 static void update(float dt) {
   PROF_SCOPE(1);
@@ -1720,32 +1726,38 @@ static int plantPick(float bio, float h, float stand, float q) {
   if (h < 2.8f) return -1;   // snow: only conifers (no birches), a few dry bushes, rocks
   return q < .28f ? P_SPRS : q < .58f ? P_SPRM : q < .86f ? P_SPRT : q < .94f ? P_BUSHD : 1;
 }
-struct NGen { NChunk* c; int cx, cz, i, oN; float oX[56], oZ[56]; int oT[56]; vector<Crag> cgs; };   // a chunk that is being generated (the lattice is walked 8 points per call, so one call never takes long)
+struct NGen { NChunk* c; int cx, cz, i, oN, ci, cj, ci0, ci1, cj1; bool placed; float oX[56], oZ[56]; int oT[56]; vector<Crag> cgs; };   // a chunk that is being generated (the lattice is walked 8 points per call, so one call never takes long)
 static NGen* ngp = 0;
 static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk is finished and registered in nchm
   if (ngp && (ngp->cx != cx || ngp->cz != cz)) { delete ngp->c; delete ngp; ngp = 0; }   // the player went elsewhere: a half made chunk is dropped
   if (!ngp) {
-    SLOW_BEGIN ngp = new NGen(); NGen& g = *ngp; g.cx = cx; g.cz = cz; g.i = 0; g.oN = 0;
+    ngp = new NGen(); NGen& g = *ngp; g.cx = cx; g.cz = cz; g.i = 0; g.oN = 0; g.placed = false;
     NChunk* c = g.c = new NChunk(); c->cx = cx; c->cz = cz; c->dead = 0; c->mod = false;
     for (int k = 0; k < 4; k++) { Cell& e = c->c[k]; e.vbo[0] = e.vbo[1] = 0; e.n[0] = e.n[1] = 0; e.y0 = 0; e.y1 = 1; e.band = -1; e.dirty = true; e.built = false; }
     c->x.reserve(48); c->z.reserve(48); c->y.reserve(48); c->t.reserve(48); c->sc.reserve(48); c->rt.reserve(48); c->sn.reserve(48); c->type.reserve(48); c->hp.reserve(48); c->cell.reserve(48);
-    // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk; the plants below keep off all of them.
-    int& oN = g.oN; float* oX = g.oX; float* oZ = g.oZ; int* oT = g.oT;
-    for (int j = (int)floorf((cz*64.f - 12.f)/OCS); j <= (int)floorf((cz*64.f + 76.f)/OCS); j++) for (int i = (int)floorf((cx*64.f - 12.f)/OCS); i <= (int)floorf((cx*64.f + 76.f)/OCS); i++) {
-      float tx[4], tz[4]; int tt[4], n = oreCell(i, j, tx, tz, tt); for (int k = 0; k < n && oN < 56; k++) { oX[oN] = tx[k]; oZ[oN] = tz[k]; oT[oN] = tt[k]; oN++; } }
-    SLOW_END("chunk ore lookup")
-    SLOW_BEGIN2
+    g.ci0 = g.ci = (int)floorf((cx*64.f - 12.f)/OCS); g.ci1 = (int)floorf((cx*64.f + 76.f)/OCS); g.cj = (int)floorf((cz*64.f - 12.f)/OCS); g.cj1 = (int)floorf((cz*64.f + 76.f)/OCS);
+    return false;
+  }
+  NGen& g = *ngp; NChunk* c = g.c;
+  if (!g.placed) {
+    // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk (3 cells per call; the plants below keep off all of them), then the boulders themselves and the crags.
+    if (g.cj <= g.cj1) {
+      for (int n = 0; n < 3 && g.cj <= g.cj1; n++) {
+        float tx[4], tz[4]; int tt[4], m = oreCellC(g.ci, g.cj, tx, tz, tt); for (int k = 0; k < m && g.oN < 56; k++) { g.oX[g.oN] = tx[k]; g.oZ[g.oN] = tz[k]; g.oT[g.oN] = tt[k]; g.oN++; }
+        if (++g.ci > g.ci1) { g.ci = g.ci0; g.cj++; } }
+      return false;
+    }
+    int oN = g.oN; const float* oX = g.oX; const float* oZ = g.oZ; int cx = g.cx, cz = g.cz;
     for (int q = 0; q < oN; q++) {
       float x = oX[q], z = oZ[q]; if (x < cx*64.f || x >= cx*64.f + 64.f || z < cz*64.f || z >= cz*64.f + 64.f) continue;
       float yy = fminf(meshH(x, z), fminf(fminf(meshH(x + 1.1f, z), meshH(x - 1.1f, z)), fminf(meshH(x, z + 1.1f), meshH(x, z - 1.1f))));
-      c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(oT[q]); c->hp.push_back(nodeHp(oT[q]));
+      c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(g.oT[q]); c->hp.push_back(nodeHp(g.oT[q]));
       c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
     }
-    SLOW_END2("chunk ore place")
     { SLOW_BEGIN cragsIn(cx*64.f - 4.f, cz*64.f - 4.f, cx*64.f + 68.f, cz*64.f + 68.f, g.cgs); SLOW_END("chunk crags") }
-    return false;
+    g.placed = true; return false;
   }
-  NGen& g = *ngp; NChunk* c = g.c; int oN = g.oN; const float* oX = g.oX; const float* oZ = g.oZ; vector<Crag>& cgs = g.cgs;
+  int oN = g.oN; const float* oX = g.oX; const float* oZ = g.oZ; vector<Crag>& cgs = g.cgs;
   // Deterministic jittered lattice: low-frequency noise makes forests, groves and clearings.
   SLOW_BEGIN
   int i1 = min(64, g.i + 8);
@@ -2323,7 +2335,7 @@ static void act() {
 static void resetWorldCaches() {
   for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
   for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear();
-  if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1;
+  if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
   pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f;
