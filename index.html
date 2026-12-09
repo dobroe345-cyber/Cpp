@@ -121,7 +121,7 @@ body.inv #jb{display:none!important}
 #wp .acts #wgo{flex:2;background:#3b8f4a;border-color:rgba(255,255,255,.55);font-size:16px}
 #wgen{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1218;color:#fff;font:700 18px -apple-system,system-ui,sans-serif}
 #wgen.on{display:flex}
-#gm{position:fixed;inset:0;z-index:8;display:none;color:#d6d1cb;font:700 15px/1.2 "Roboto Condensed","Arial Narrow",-apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:radial-gradient(ellipse 70% 60% at 8% 75%,rgba(110,28,14,.5),rgba(0,0,0,0) 70%),radial-gradient(ellipse 60% 50% at 95% 10%,rgba(60,60,60,.35),rgba(0,0,0,0) 70%),rgba(22,21,20,.97);-webkit-user-select:none;user-select:none}
+#gm{position:fixed;inset:0;z-index:100001;display:none;color:#d6d1cb;font:700 15px/1.2 "Roboto Condensed","Arial Narrow",-apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:radial-gradient(ellipse 70% 60% at 8% 75%,rgba(110,28,14,.5),rgba(0,0,0,0) 70%),radial-gradient(ellipse 60% 50% at 95% 10%,rgba(60,60,60,.35),rgba(0,0,0,0) 70%),rgba(22,21,20,.97);-webkit-user-select:none;user-select:none}
 #gm.on{display:block}
 #gs{display:flex;height:100%;box-sizing:border-box;gap:clamp(14px,4.5vw,64px);padding:calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-top)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-right)) calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-bottom)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-left))}
 #gsl{flex:0 0 clamp(190px,27vw,300px);display:flex;flex-direction:column;gap:clamp(14px,4.5vh,50px);min-height:0}
@@ -144,6 +144,13 @@ body.inv #jb{display:none!important}
 .gr>span{min-width:0}
 .gv{flex:0 0 46%;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:6px 6px 6px 0;background:rgba(0,0,0,.3);color:#cdc8c2;text-align:center}
 .gv.of{color:rgba(205,200,194,.6)}
+#gm .gs{flex:0 0 46%;display:flex;align-items:center;align-self:stretch;gap:14px;margin:6px 6px 6px 0;padding:0 14px;background:rgba(0,0,0,.3)}
+#gm .gs input{-webkit-appearance:none;appearance:none;position:static;flex:1;min-width:0;height:34px;margin:0;padding:0;background:transparent;border:0;outline:0;touch-action:pan-y}
+#gm .gs input::-webkit-slider-runnable-track{height:4px;background:rgba(255,255,255,.28)}
+#gm .gs input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:0;border-radius:0;background:#a9c95a}
+#gm .gs input::-moz-range-track{height:4px;background:rgba(255,255,255,.28)}
+#gm .gs input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:0;background:#a9c95a}
+#gm .gs output{flex:0 0 3.4em;text-align:right;font-variant-numeric:tabular-nums;color:#efeae4}
 #gm .gdd{position:static;flex:0 0 46%;display:flex;align-items:stretch;align-self:stretch;margin:6px 6px 6px 0;padding:0;height:auto;border:0;border-radius:0;box-shadow:none;background:rgba(0,0,0,.3);color:#efeae4;font:inherit;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}
 #gm .gdd b{flex:1;display:flex;align-items:center;padding:0 14px;font-weight:700}
 #gm .gdd i{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:clamp(34px,5vh,42px);background:rgba(255,255,255,.14);font-style:normal}
@@ -292,6 +299,26 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .mgo:hover{filter:brightness(1.1)}
 #mn .mback{width:100%;margin-top:calc(var(--u)*.9);background:rgba(255,255,255,.08);color:#ddd;font-size:max(10px,calc(var(--u)*1.2));height:calc(var(--u)*3.6);min-height:38px}
 #mn .mback:hover{background:rgba(255,255,255,.14)}
+#mn .mnb{cursor:pointer;transition:background .15s,color .15s}
+#mn .mnb:not(.on):hover{background:rgba(255,255,255,.1);color:#fff}
+#mn .mset{position:absolute;right:max(4vw,calc(env(safe-area-inset-right) + 2vw));top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:calc(var(--u)*4.2);height:calc(var(--u)*4.2);min-width:42px;min-height:42px;background:rgba(18,20,22,.82);border-bottom:2px solid rgba(255,255,255,.08)}
+#mn .mset:hover{background:rgba(34,38,42,.9)}
+#mn .mset svg{width:55%;height:55%;fill:#d6d6d6}
+#mn.c3 .mset{display:none}
+#mn .mhome{position:absolute;left:max(4vw,calc(env(safe-area-inset-left) + 2vw));right:max(4vw,calc(env(safe-area-inset-right) + 2vw));top:calc(var(--u)*8.6);bottom:calc(var(--u)*7);display:none;gap:calc(var(--u)*2);align-items:stretch;min-height:0}
+#mn.home .mhome{display:flex}
+#mn.home .mbr{display:none}
+#mn .mhl{flex:1 1 56%;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--u)*2.8);background:rgba(8,10,12,.8);border-top:calc(var(--u)*.3) solid #d4382c}
+#mn .mhr{flex:1 1 36%;min-width:0;overflow:auto;padding:calc(var(--u)*2.4);background:rgba(8,10,12,.8);-webkit-overflow-scrolling:touch}
+#mn .mhk{font-size:max(10px,calc(var(--u)*1));letter-spacing:.22em;text-transform:uppercase;color:#a0a0a0}
+#mn .mht{font-size:calc(var(--u)*4.6);font-weight:800;letter-spacing:.04em;line-height:1.05;margin:calc(var(--u)*.7) 0 calc(var(--u)*1.3)}
+#mn .mht b{color:#d4382c}
+#mn .mhl p{font-size:calc(var(--u)*1.4);line-height:1.5;color:#cfcfcf;margin:0 0 calc(var(--u)*2.4);max-width:calc(var(--u)*46);letter-spacing:.02em}
+#mn .mhgo{width:calc(var(--u)*22);background:#7ea02a;color:#10150a;border:1px solid #a6c84a}
+#mn .mhgo:hover{filter:brightness(1.1)}
+#mn .mhr ul{list-style:none;margin:calc(var(--u)*1.2) 0 0;padding:0}
+#mn .mhr li{position:relative;padding:calc(var(--u)*1) 0 calc(var(--u)*1) calc(var(--u)*1.8);border-bottom:1px solid rgba(255,255,255,.07);font-size:calc(var(--u)*1.25);line-height:1.4;color:#d8d8d8;letter-spacing:.02em}
+#mn .mhr li::before{content:"";position:absolute;left:0;top:calc(var(--u)*1.75);width:calc(var(--u)*.7);height:calc(var(--u)*.7);background:#9fc23d}
 #mn .c3l{position:absolute;left:max(4.2vw,calc(env(safe-area-inset-left) + 1.5vw));bottom:calc(var(--u)*3.6);width:calc(var(--u)*50);max-width:56vw}
 #mn .c3n{font-size:calc(var(--u)*3);font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.7)}
 #mn .c3g{display:flex;gap:calc(var(--u)*3.6);margin-top:calc(var(--u)*1.3)}
@@ -308,7 +335,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .c3s span{display:block;margin-top:calc(var(--u)*.35);font-size:max(10px,calc(var(--u)*.95));letter-spacing:.1em;text-transform:uppercase;color:#8f8f8f}
 #mn .c3s.err span{color:#ff9c90;letter-spacing:.02em;text-transform:none;max-width:calc(var(--u)*30);white-space:pre-wrap}
 #mn .c3p{position:absolute;left:0;bottom:0;height:calc(var(--u)*.35);min-height:3px;width:0;background:#d4382c;box-shadow:0 0 12px rgba(212,56,44,.8);transition:width .25s linear}
-@media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
+@media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn .mhome{flex-direction:column;overflow:auto;bottom:calc(var(--u)*5)}#mn .mhl,#mn .mhr{flex:none}#mn .mht{font-size:calc(var(--u)*3.6)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
 @media (prefers-reduced-motion:reduce){#mn .mb.on{animation:none}}
 </style>
 </head>
@@ -316,7 +343,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 <div id="mn" class="c1">
 <div class="mb"></div><div class="mb"></div><div class="mdim"></div><div class="mvig"></div>
 <section id="ms1" class="msc on">
- <div class="mtop"><div class="mlogo">MINI<b>-</b>RUST</div><div class="mnav"><span class="mnb on">Играть</span></div></div>
+ <div class="mtop"><div class="mlogo">MINI<b>-</b>RUST</div><div class="mnav"><button class="mnb" id="mnh" type="button">Главная</button><button class="mnb on" id="mnp" type="button">Играть</button></div><button class="mset" id="mset" type="button" aria-label="Настройки звука"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.3 3.3 0 0 0 0-4.6zM17.6 6a8.6 8.6 0 0 1 0 12l-1.2-1.2a6.9 6.9 0 0 0 0-9.6z"/></svg></button></div>
  <div class="mbr">
   <div class="mtabs"><button class="mtab on" id="mto" type="button">Официальные<i>1</i></button><button class="mtab" id="mtm" type="button">Модифицированные<i>0</i></button></div>
   <div class="mtb">
@@ -328,6 +355,17 @@ body.inv #invb{background:rgba(150,160,165,.42)}
     <button class="mrow soon" type="button" tabindex="-1"><div><div class="mrn">[RU] MINI-RUST · ХАРДКОР</div><div class="mtg"><span>Холод</span><span>Смерть</span><span>Скоро</span></div></div><span class="mmd g">Скоро</span><div class="mrc">—</div><div class="mrc">—</div></button>
    </div>
   </div>
+ </div>
+ <div class="mhome" id="mhome">
+  <div class="mhl"><div class="mhk">Добро пожаловать</div><div class="mht">MINI<b>-</b>RUST</div>
+   <p>Одиночное выживание на процедурном острове: руби деревья, бей камни и руду, строй базу, исследуй дороги и монументы.</p>
+   <button class="mbtn mhgo" id="mhgo" type="button">Играть</button></div>
+  <div class="mhr"><div class="mhk">Что нового</div><ul>
+   <li>Звуки шагов по траве, песку, снегу и бетону — отдельно ходьба и бег</li>
+   <li>Звуки добычи: удар, попадание в крест и звезду, разрушение камня</li>
+   <li>Музыка в меню и настройки громкости</li>
+   <li>Красный крест на деревьях и звезда на камнях — бей точно и получай больше</li>
+   <li>Монумент «Склад», дороги и тропы между платформами</li></ul></div>
  </div>
  <div class="mver" id="mver"></div>
 </section>
@@ -407,7 +445,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
 window.G=new Float64Array(16);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
-window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a"};
+window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
 function glbParse(buf,reg){
   var dv=new DataView(buf),off=12,js=null,bin=null;
   while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);
@@ -731,24 +769,35 @@ var tries=0,iv=setInterval(function(){if(window.G[11]||++tries>60){clearInterval
 (function(){var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;var AC;
 try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){return;}}
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   /* iOS 17+: the sound is heard with the silent switch on */
-var N=['walk_grass','run_grass','walk_sand','run_sand','walk_snow','run_snow','jump_grass','bush','morning','evening','place'],B={},L={},SF=['grass','sand','snow'],EV=0;
+/* surfaces (the game sends the index): 0 grass, 1 sand, 2 snow, 3 concrete (road / monument yard); every surface has a walking and a running loop */
+var SFS=['grass','sand','snow','concrete'],STP=[],N=['jump_grass','bush','morning','evening','place','hit_stone','break_stone','hit_cross','hit_star'],B={},L={},EV=0,I={};
+SFS.forEach(function(s){STP.push('walk_'+s,'run_'+s);});N=N.concat(STP);
+/* one-shot samples: the silence before the hit is cut off, the level is brought to a common peak (the files come from different recordings) */
+var TG={hit_stone:.8,break_stone:.85,hit_cross:.5,hit_star:.7};
+function prep(n,b){if(TG[n]===undefined&&n!=='place')return;var d=b.getChannelData(0),k,pk=0,f=-1,a;for(k=0;k<d.length;k++){a=d[k]<0?-d[k]:d[k];if(a>pk)pk=a;if(f<0&&a>.004)f=k;}
+I[n]={off:Math.max(0,(f<0?0:f)/b.sampleRate-.004),g:TG[n]&&pk>.01?TG[n]/pk:1};}
 /* the sounds are downloaded in parallel but decoded one at a time: no start-up burst */
-var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;setTimeout(dpump,80);};try{var p=AC.decodeAudioData(a[1],function(b){B[a[0]]=b;nx();},nx);if(p&&p.catch)p.catch(function(){});}catch(e){nx();}}
+var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;setTimeout(dpump,80);};try{var p=AC.decodeAudioData(a[1],function(b){B[a[0]]=b;try{prep(a[0],b);}catch(e){}nx();},nx);if(p&&p.catch)p.catch(function(){});}catch(e){nx();}}
 N.forEach(function(n){var u=window.SU&&window.SU[n];if(!u)return;var x=new XMLHttpRequest();x.open('GET',u);x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300)DQ.push([n,x.response]);dpump();};x.send();});
+/* volume: master, sounds, music (0..1), remembered on this device. Everything goes through these three gains. */
+var VK='minirust.snd.v1',VOL=[1,1,.7],MG=AC.createGain(),SG=AC.createGain(),MU=AC.createGain();
+try{var sv=JSON.parse(localStorage.getItem(VK));if(sv&&sv.length===3)VOL=sv.map(function(x,i){x=+x;return x>=0&&x<=1?x:VOL[i];});}catch(e){}
+MG.gain.value=VOL[0];SG.gain.value=VOL[1];MU.gain.value=VOL[2]*.55;MG.connect(AC.destination);SG.connect(MG);MU.connect(MG);
+window.audioVol=function(k,v){if(v===undefined)return VOL[k];VOL[k]=Math.max(0,Math.min(1,+v||0));var t=AC.currentTime,g=[MG,SG,MU][k];g.gain.setTargetAtTime(k===2?VOL[2]*.55:VOL[k],t,.03);try{localStorage.setItem(VK,JSON.stringify(VOL));}catch(e){}};
 /* iOS / Safari unlock the sound only inside touchend / click (not pointerdown): every kind of tap, key and touch tries to resume, until the context really runs; it is tried again after the page was in the background */
 var unl=false;
 function kick(){try{if(AC.state!=='running'&&AC.resume){var p=AC.resume();if(p&&p.catch)p.catch(function(){});}
 if(!unl){var b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}
-if(AC.state==='running')unl=true;}catch(e){}}
+if(AC.state==='running')unl=true;}catch(e){}musicSync();}
 ['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup','click','keydown'].forEach(function(t){document.addEventListener(t,kick,{passive:true,capture:true});window.addEventListener(t,kick,{passive:true,capture:true});});
-AC.onstatechange=function(){if(AC.state!=='running')unl=false;};
+AC.onstatechange=function(){if(AC.state!=='running')unl=false;else musicSync();};
 document.addEventListener('visibilitychange',function(){if(!document.hidden){unl=false;kick();}});
 function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n];
-if(!l){var g=AC.createGain();g.gain.value=0;g.connect(AC.destination);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;s.connect(g);s.start(0);l=L[n]={g:g,t:0};}
+if(!l){var g=AC.createGain();g.gain.value=0;g.connect(SG);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;s.connect(g);s.start(0);l=L[n]={g:g,t:0};}
 if(l.t===v)return;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,.1);}
-function once(n,v){if(!B[n]||AC.state!=='running')return;var g=AC.createGain();g.gain.value=v;g.connect(AC.destination);var s=AC.createBufferSource();s.buffer=B[n];s.connect(g);s.start(0);}
-/* the harvest sounds are made here (no files needed): a noise buffer, filtered bursts and a few decaying sine partials */
-var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(AC.destination);   /* all synthesized sounds go through a limiter: no clipping when several overlap */
+/* the harvest sounds that have no file are made here: a noise buffer, filtered bursts and a few decaying sine partials; everything one-shot goes through a limiter: no clipping when several overlap */
+var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(SG);
+function once(n,v,r){if(!B[n]||AC.state!=='running')return false;var o=I[n]||{off:0,g:1},g=AC.createGain();g.gain.value=v*o.g;g.connect(OUT);var s=AC.createBufferSource();s.buffer=B[n];if(r)s.playbackRate.value=r;s.connect(g);s.start(0,o.off);return true;}
 var NB=null;function noise(){if(NB)return NB;var n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;return NB=b;}
 function nz(t0,dur,type,f0,f1,q,v){var s=AC.createBufferSource();s.buffer=noise();s.loop=true;var f=AC.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t0);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
 var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.004);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);s.connect(f);f.connect(g);g.connect(OUT);s.start(t0,Math.random());s.stop(t0+dur+.05);}
@@ -756,19 +805,37 @@ function tn(t0,dur,f0,f1,v,type){var o=AC.createOscillator();o.type=type||'sine'
 var g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.003);g.gain.exponentialRampToValueAtTime(.0008,t0+dur);o.connect(g);g.connect(OUT);o.start(t0);o.stop(t0+dur+.05);}
 function synth(id){var t=AC.currentTime+.005,r=.92+Math.random()*.16;
 if(id===2){tn(t,.16,150*r,62*r,.55);nz(t,.09,'bandpass',950*r,520*r,1.2,.55);nz(t,.03,'highpass',2600,2600,.7,.22);}   /* axe in wood: a dull knock + a short crack */
-else if(id===3){tn(t,.13,110*r,70*r,.35);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.5);tn(t,.14,1750*r,1700*r,.12);tn(t,.1,2790*r,2700*r,.08);nz(t,.02,'highpass',4200,4200,.7,.25);}   /* pick on a stone: a hard clack with a ring */
+else if(id===3){tn(t,.13,110*r,70*r,.35);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.5);tn(t,.14,1750*r,1700*r,.12);tn(t,.1,2790*r,2700*r,.08);nz(t,.02,'highpass',4200,4200,.7,.25);}   /* pick on a stone (when the file is missing): a hard clack with a ring */
 else if(id===4){var b=1320*r;tn(t,.7,b,b,.2);tn(t+.02,.55,b*1.5,b*1.5,.14);tn(t+.04,.4,b*2,b*2,.09);tn(t,.12,b*.5,b*1.1,.1);}   /* the weak spot: a bright ring on top of the hit */
 else if(id===5){nz(t,.22,'bandpass',450*r,1500*r,.9,.45);}   /* a swing that hit nothing */
 else if(id===6){tn(t,.45,95*r,40*r,.55);nz(t,.5,'lowpass',1400,200,.6,.5);nz(t+.05,.3,'bandpass',700,300,.8,.3);}   /* the tree / the rock is used up */
 else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}}   /* a gulp of water */
-window.audioEvent=function(id){EV++;if(id===1)once('place',.9);else if(id>=2&&id<=7&&AC.state==='running'){try{synth(id);}catch(e){}}};
+/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken */
+window.audioEvent=function(id){EV++;if(AC.state!=='running')return;var r=.95+Math.random()*.1;
+try{if(id===1)once('place',.9);
+else if(id===3){if(!once('hit_stone',.95,r))synth(3);}
+else if(id===8){if(!once('hit_cross',.8,r))synth(4);}
+else if(id===9){if(!once('hit_star',.9,r))synth(4);}
+else if(id===10){if(!once('break_stone',1))synth(6);}
+else if(id>=2&&id<=7)synth(id);}catch(e){}};
+var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
 window.audioState=function(su,sp,bu,td,jm){
-var cur=sp?(sp>1?'run_':'walk_')+SF[su]:'';
-for(var i=0;i<6;i++)vol(N[i],N[i]===cur?(sp>1?.9:.8):0);
+var cur=sp?(sp>1?'run_':'walk_')+SFS[su]:'';
+for(var i=0;i<STP.length;i++){var n=STP[i];vol(n,n===cur?(sp>1?.9:.8)*(GN[n]||1):0);}
 vol('bush',bu&&sp?.7:0);if(jm)once('jump_grass',.8);
 var d1=Math.abs(td-.12);d1=Math.min(d1,1-d1);var d2=Math.abs(td-.52);d2=Math.min(d2,1-d2);
 vol('morning',Math.max(0,1-d1/.2)*.45);vol('evening',Math.max(0,1-d2/.3)*.45);};
-window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);}};   /* for the tests */
+/* menu music: one long file, decoded when the menu is on screen, started by the first tap (the browser does not allow sound before it), faded out when the game opens; the memory is given back then */
+var MB=null,MS=null,MN=null,mOff=false,mLoad=0;
+function musicLoad(){if(mLoad||!window.MENU||!window.SU||!window.SU.music)return;mLoad=1;var x=new XMLHttpRequest();x.open('GET',window.SU.music);x.responseType='arraybuffer';
+x.onload=function(){if(x.status<200||x.status>=300||mOff)return;try{var p=AC.decodeAudioData(x.response,function(b){if(!mOff){MB=b;musicSync();}},function(){});if(p&&p.catch)p.catch(function(){});}catch(e){}};x.send();}
+function musicSync(){try{var want=!!window.MENU&&!mOff;
+ if(want&&MB&&!MS&&AC.state==='running'){MN=AC.createGain();MN.gain.value=0;MN.connect(MU);MS=AC.createBufferSource();MS.buffer=MB;MS.loop=true;MS.connect(MN);MS.start(0);MN.gain.setTargetAtTime(1,AC.currentTime,.7);}
+ else if(!want&&MS){var s=MS,g=MN;MS=null;g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(function(){try{s.stop();s.disconnect();g.disconnect();}catch(e){}},2200);MB=null;}
+ else if(!want)MB=null;}catch(e){}}
+window.audioMusic=function(on){mOff=!on;musicSync();};
+setTimeout(musicLoad,600);setTimeout(musicLoad,3000);
+window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},names:function(){return Object.keys(B);},info:function(){return I;}};   /* for the tests */
 })();
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
@@ -852,9 +919,13 @@ function draw(){var h='';
   h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
  }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>';
   var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div><div class="gn">Версия страницы: '+esc(HV)+' · склад: '+esc(window.MONST||'—')+'</div>';
+ }else if(cur==='audio'){var A=window.audioVol,ca=C[1];h+=hd(ca[1],ca[2].replace('<svg ','<svg class="f" '),1);
+  if(!A)h+='<div class="ge">Звук в этом браузере недоступен.</div>';
+  else h+='<div class="gb">'+[['Общая громкость',0],['Музыка',2],['Звуки',1]].map(function(r){var v=Math.round(A(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="0" max="100" step="5" value="'+v+'" data-v="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')+'</div><div class="gn">Музыка играет в главном меню и выключается, когда открывается игра. «Звуки» — шаги, добыча, стройка. Громкость запоминается на этом устройстве.</div>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);
+ Array.prototype.forEach.call(R.querySelectorAll('input[data-v]'),function(b){var o=b.nextElementSibling;b.addEventListener('input',function(){window.audioVol(+b.dataset.v,b.value/100);o.textContent=b.value+'%';});b.addEventListener('change',function(){if(+b.dataset.v!==2&&window.audioEvent)window.audioEvent(3);});});   /* after a change of the master / sounds slider a test hit is played */
  var gf=document.getElementById('gfps');if(gf)gf.addEventListener('click',function(e){e.stopPropagation();window.fpsSet(!window.fpsOn());draw();});
  Array.prototype.forEach.call(R.querySelectorAll('[data-d]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.DBG=(window.DBG|0)^(+b.dataset.d);draw();});});
  var dd=document.getElementById('gdd'),dl=document.getElementById('gdl');
@@ -863,7 +934,7 @@ function draw(){var h='';
   document.getElementById('gap').addEventListener('click',function(){if(sel!==window.GQI){gqSet(sel,true);draw();}});}}
 function side(){var q=(si.value||'').trim().toLowerCase(),h='';C.forEach(function(c){if(q&&c[1].toLowerCase().indexOf(q)<0)return;h+='<button class="gc'+(c[0]===cur?' on':'')+'" data-c="'+c[0]+'">'+c[2]+'<span>'+c[1]+'</span></button>';});
  cats.innerHTML=h;Array.prototype.forEach.call(cats.children,function(b){b.addEventListener('click',function(){cur=b.dataset.c;side();draw();});});}
-function open(){sel=window.GQI;cur='gfx';si.value='';side();draw();gm.classList.add('on');}
+function open(sec){sel=window.GQI;cur=typeof sec==='string'?sec:'gfx';si.value='';side();draw();gm.classList.add('on');}
 function close(){gm.classList.remove('on');si.blur();}
 si.addEventListener('input',side);
 R.addEventListener('click',function(){var dl=document.getElementById('gdl'),dd=document.getElementById('gdd');if(dl&&dl.classList.contains('on')){dl.classList.remove('on');dd.classList.remove('op');}});
@@ -959,6 +1030,10 @@ function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();im.onload=funct
 nextBg();tm=setInterval(nextBg,9000);
 function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2);}
 $('mrow').addEventListener('click',function(){show(2);});
+/* the home page and the server list are two pages of the same screen */
+function home(h){mn.classList.toggle('home',!!h);$('mnh').classList.toggle('on',!!h);$('mnp').classList.toggle('on',!h);if(h&&mn.classList.contains('c2'))show(1);}
+$('mnh').addEventListener('click',function(){home(1);});$('mnp').addEventListener('click',function(){home(0);});$('mhgo').addEventListener('click',function(){home(0);show(2);});
+$('mset').addEventListener('click',function(){if(window.gfxOpen)window.gfxOpen('audio');});
 /* the two categories: official (our server) and modified (what is coming: hardcore with cold and death) */
 function tab(m){$('mto').classList.toggle('on',!m);$('mtm').classList.toggle('on',!!m);$('mro').style.display=m?'none':'';$('mrm').style.display=m?'':'none';if(m&&mn.classList.contains('c2'))show(1);}
 $('mto').addEventListener('click',function(){tab(0);});$('mtm').addEventListener('click',function(){tab(1);});
@@ -985,7 +1060,7 @@ function tick(){if(fin||errd)return;var el=Date.now()-t0,c=comps(),T=0,first=-1,
   if(T>P)P+=(T-P)*.2+.05;P=Math.min(P,all&&Date.now()-allT>=1500?100:99);
   $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=(first<0?'Подготовка окружения':CMP[first][0])+' · '+Math.floor(P)+'%';
   if(all&&Date.now()-allT>=1500){phase=1;window.MAPOPEN=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,1400);return;}
- }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';mn.classList.add('out');clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}
+ }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}
  ct=setTimeout(tick,90);}
 $('mgo').addEventListener('click',function(){show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();});
 window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};

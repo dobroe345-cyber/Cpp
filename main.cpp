@@ -35,8 +35,10 @@ using namespace std;
 
 
 #ifdef PROF   // build with -DPROF to get a per-frame CPU / draw call report in the browser console (zero cost otherwise)
-static double pT[32]; static long pC[8]; static int pFr = 0;
-struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~PS() { pT[i] += emscripten_get_now() - t0; } };
+static double pT[32], pM[32]; static long pC[8]; static int pFr = 0;
+struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~PS() { double d = emscripten_get_now() - t0; pT[i] += d; if (d > pM[i]) pM[i] = d; } };
+#define SLOW_BEGIN double _sb = emscripten_get_now();
+#define SLOW_END(name) { double _d = emscripten_get_now() - _sb; if (_d > 2.0) { char _b[96]; snprintf(_b, sizeof _b, "SLOW %s %.1f ms", name, _d); EM_ASM({ console.log(UTF8ToString($0)); }, _b); } }
 #define PS_CAT2(a, b) a##b
 #define PS_CAT(a, b) PS_CAT2(a, b)
 #define PROF_SCOPE(i) PS PS_CAT(_ps, __LINE__)(i)
@@ -47,13 +49,16 @@ struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~P
 static int profNodes(); static int profChunks();
 static void profFrame() {
   if (++pFr % 15) return;
-  char b[600]; snprintf(b, sizeof b, "PROF {\"x\":[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f],\"frames\":15,\"upd\":%.2f,\"stream\":%.2f,\"shadow\":%.2f,\"world\":%.2f,\"frame\":%.2f,\"draws\":%ld,\"uploadKB\":%ld,\"verts\":%ld,\"occ\":%ld,\"nodes\":%d,\"chunks\":%d}",
+  char b[900]; snprintf(b, sizeof b, "PROF {\"mx\":[%.1f,%.1f,%.1f,%.1f,%.1f],\"x\":[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f],\"frames\":15,\"upd\":%.2f,\"stream\":%.2f,\"shadow\":%.2f,\"world\":%.2f,\"frame\":%.2f,\"draws\":%ld,\"uploadKB\":%ld,\"verts\":%ld,\"occ\":%ld,\"nodes\":%d,\"chunks\":%d}",
+    pM[1], pM[12], pM[3], pM[15], pM[20],
     pT[20]/15, pT[21]/15, pT[22]/15, pT[23]/15, pT[24]/15, pT[25]/15, pT[26]/15, pT[1]/15, pT[12]/15, pT[3]/15, pT[15]/15, pT[0]/15, pC[0]/15, pC[1]/15/1024, pC[2]/15, pC[3]/15, profNodes(), profChunks());
   EM_ASM({ console.log(UTF8ToString($0)); }, b);
-  memset(pT, 0, sizeof pT); memset(pC, 0, sizeof pC);
+  memset(pT, 0, sizeof pT); memset(pC, 0, sizeof pC); memset(pM, 0, sizeof pM);
 }
 #else
 #define PROF_SCOPE(i)
+#define SLOW_BEGIN
+#define SLOW_END(name)
 #endif
 struct V { float x, y, z, r, g, b; };
 struct Blk { float x, z, w, d; bool wall; float y; };       // building piece
@@ -799,6 +804,7 @@ static void genWorld(const Cfg& c) {
 // ---- road mask: a 256x256 unit window around the player, 512x512 texels (RGBA = road, trail, platform, markings), sampled by the terrain shader ----
 static const int RWN = 512; static const float RWS = 256.f;
 static unsigned char rbuf[RWN*RWN*4]; static float rox = 1e9f, roz = 1e9f;
+static inline void roadT(float x, float z, int& t0, int& t1, int& t2);
 static void rasterWindow(float cx, float cz) {
   rox = floorf(cx/32.f + .5f)*32.f - RWS*.5f; roz = floorf(cz/32.f + .5f)*32.f - RWS*.5f; memset(rbuf, 0, sizeof rbuf);
   const float T = RWS/RWN, x1w = rox + RWS, z1w = roz + RWS;
@@ -1510,7 +1516,8 @@ static void update(float dt) {
   } else plyLoad();
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
-    int a0 = b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
+    int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
+    int a0 = (rt0 > 150 || rt2 > 150) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); }
@@ -2277,7 +2284,7 @@ static void act() {
   else if (ty == 1) { stone += 8*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d камня" : "+%d камня", 8*m); say(b); }
   else if (ty == 5) { metal += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d металла" : "+%d металла", 6*m); say(b); }
   else if (ty == 6) { sulfur += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d серы" : "+%d серы", 6*m); say(b); }
-  sfx(last ? 6 : ty >= 20 ? 2 : 3); if (bonus) sfx(4);
+  sfx(last ? (ty >= 20 ? 6 : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
 }
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
 static void resetWorldCaches() {
@@ -2298,7 +2305,7 @@ static void unloadFar() {
 static bool rdirty = true, rup = true;   // rup: the mask changed on the CPU and has to be uploaded to the GPU
 static void roadSync() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units); the grass bake and the terrain shader both read it
   float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
-  if (rdirty || cx != rox || cz != roz) { rasterWindow(px, pz); rup = true; rdirty = false; }
+  if (rdirty || cx != rox || cz != roz) { SLOW_BEGIN rasterWindow(px, pz); SLOW_END("road mask") rup = true; rdirty = false; }
 }
 static void streamWorld(bool force) {
   PROF_SCOPE(12);
@@ -2309,10 +2316,10 @@ static void streamWorld(bool force) {
   if (ord.empty()) for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) ord.push_back(make_pair((float)(i*i + j*j), (j + 3)*7 + i + 3));
   if (!force || ord.size() == 49) sort(ord.begin(), ord.end());
   for (size_t q = 0; q < ord.size(); q++) {   // 1. node chunks, nearest first
-    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; ncGen(i, j); busy = true; if (over()) break; }
+    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; { SLOW_BEGIN ncGen(i, j); SLOW_END("node chunk") } busy = true; if (over()) break; }
   if (!over()) {   // 2. terrain blocks ahead of the player (physics and node placement need them anyway)
     int bx = (int)floorf(px/80.f), bz = (int)floorf(pz/80.f);
-    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { tcGet(i, j); busy = true; if (over()) break; } }
+    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { { SLOW_BEGIN tcGet(i, j); SLOW_END("terrain block") } busy = true; if (over()) break; } }
   }
   if (!over()) {   // 3. 32x32 batches: missing, dirty (harvested / respawned) or at a new detail level
     static vector<pair<float, int> > todo; todo.clear();
@@ -2321,13 +2328,13 @@ static void streamWorld(bool force) {
         if (!e.built || e.dirty || b != e.band) todo.push_back(make_pair(d2, (((j - cz + 3)*7 + (i - cx + 3)) << 2) | k)); } }
     sort(todo.begin(), todo.end()); if (!todo.empty()) busy = true;
     for (size_t q = 0; q < todo.size(); q++) { int id = todo[q].second, k = id & 3, o = id >> 2, i = cx + o % 7 - 3, j = cz + o/7 - 3; NChunk* c = ncFind(i, j);
-      cellBuild(c, k, bandFor(todo[q].first, c->c[k].band)); if (over() && !force) break; }
+      { SLOW_BEGIN cellBuild(c, k, bandFor(todo[q].first, c->c[k].band)); SLOW_END("plant cell") } if (over() && !force) break; }
   }
   if (!over()) {   // 4. grass blocks around the player
     int gx = (int)floorf(px/GCN), gz = (int)floorf(pz/GCN);
     for (int j = gz - 2; j <= gz + 2; j++) for (int i = gx - 2; i <= gx + 2; i++) { float d2 = gcD2(i, j); if (d2 > 900.f) continue; int want = d2 < 144.f ? 0 : 1;
       auto it = gcm.find(ckey(i, j)); GChunk* g; if (it == gcm.end()) { g = new GChunk(); g->cx = i; g->cz = j; g->vbo = 0; g->n = 0; g->lod = -1; gcm[ckey(i, j)] = g; } else g = it->second;
-      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < 121.f : d2 > 169.f))) { grassBuild(g, want); busy = true; if (over() && !force) break; } }
+      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < 121.f : d2 > 169.f))) { { SLOW_BEGIN grassBuild(g, want); SLOW_END("grass block") } busy = true; if (over() && !force) break; } }
   }
   static int fc = 0; if (++fc % 120 == 0) unloadFar();
   strBusy = busy || over(); strQuiet = strBusy ? 0 : strQuiet + 1;
