@@ -805,10 +805,9 @@ static void genWorld(const Cfg& c) {
 static const int RWN = 512; static const float RWS = 256.f;
 static unsigned char rbuf[RWN*RWN*4]; static float rox = 1e9f, roz = 1e9f;
 static inline void roadT(float x, float z, int& t0, int& t1, int& t2);
-static void rasterWindow(float cx, float cz) {
-  rox = floorf(cx/32.f + .5f)*32.f - RWS*.5f; roz = floorf(cz/32.f + .5f)*32.f - RWS*.5f; memset(rbuf, 0, sizeof rbuf);
+static void rasterRange(unsigned char* rbuf, float rox, float roz, int s0, int s1) {   // stages [s0, s1): stage q < polys.size() = road / trail q (with its centre line), stage polys.size() = the platforms (last: they overwrite the marking channel)
   const float T = RWS/RWN, x1w = rox + RWS, z1w = roz + RWS;
-  for (size_t q = 0; q < polys.size(); q++) {
+  for (size_t q = s0; q < (size_t)s1 && q < polys.size(); q++) {
     const Poly& P = polys[q]; bool road = P.type == 0; float hw = road ? RHW : THW, wr = road ? RSH : TSH, reach = hw + wr + .6f; int n = (int)P.x.size();
     for (int k = 0; k + 1 < n; k++) {
       float ax = P.x[k], az = P.z[k], bx = P.x[k+1], bz = P.z[k+1];
@@ -835,7 +834,7 @@ static void rasterWindow(float cx, float cz) {
       }
     }
   }
-  for (size_t q = 0; q < plats.size(); q++) {
+  if (s1 > (int)polys.size()) for (size_t q = 0; q < plats.size(); q++) {
     const Plat& p = plats[q]; float R = hypotf(p.hx, p.hz) + 3.f;
     if (p.x + R < rox || p.x - R > x1w || p.z + R < roz || p.z - R > z1w) continue;
     int i0 = max(0, (int)floorf((p.x - R - rox)/T)), i1 = min(RWN - 1, (int)ceilf((p.x + R - rox)/T)), j0 = max(0, (int)floorf((p.z - R - roz)/T)), j1 = min(RWN - 1, (int)ceilf((p.z + R - roz)/T));
@@ -845,6 +844,11 @@ static void rasterWindow(float cx, float cz) {
     }
   }
 }
+static void rasterWindow(float cx, float cz) {   // the whole window at once (start of the game, teleports)
+  rox = floorf(cx/32.f + .5f)*32.f - RWS*.5f; roz = floorf(cz/32.f + .5f)*32.f - RWS*.5f; memset(rbuf, 0, sizeof rbuf);
+  rasterRange(rbuf, rox, roz, 0, (int)polys.size() + 1);
+}
+static unsigned char rbuf2[RWN*RWN*4]; static int rps = -1; static float nox = 0, noz = 0;   // the next window, made in the background a few roads per frame, then swapped in
 // ---- minimap (whole island, hill-shaded, with roads, trails and platforms) ----
 static void mmLine(unsigned char* img, int M, float x0, float z0, float x1, float z1, float hw, float r, float g, float b, float a) {
   float k = (M - 1)/(2*WE), ax = (x0 + WE)*k, ay = (z0 + WE)*k, bx = (x1 + WE)*k, by = (z1 + WE)*k, R = hw + 1.5f;
@@ -1702,23 +1706,32 @@ static int plantPick(float bio, float h, float stand, float q) {
   if (h < 2.8f) return -1;   // snow: only conifers (no birches), a few dry bushes, rocks
   return q < .28f ? P_SPRS : q < .58f ? P_SPRM : q < .86f ? P_SPRT : q < .94f ? P_BUSHD : 1;
 }
-static void ncGen(int cx, int cz) {
-  NChunk* c = new NChunk(); c->cx = cx; c->cz = cz; c->dead = 0; c->mod = false;
-  for (int k = 0; k < 4; k++) { Cell& e = c->c[k]; e.vbo[0] = e.vbo[1] = 0; e.n[0] = e.n[1] = 0; e.y0 = 0; e.y1 = 1; e.band = -1; e.dirty = true; e.built = false; }
-  c->x.reserve(48); c->z.reserve(48); c->y.reserve(48); c->t.reserve(48); c->sc.reserve(48); c->rt.reserve(48); c->sn.reserve(48); c->type.reserve(48); c->hp.reserve(48); c->cell.reserve(48);
-  // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk; the plants below keep off all of them.
-  float oX[56], oZ[56]; int oT[56], oN = 0;
-  for (int j = (int)floorf((cz*64.f - 12.f)/OCS); j <= (int)floorf((cz*64.f + 76.f)/OCS); j++) for (int i = (int)floorf((cx*64.f - 12.f)/OCS); i <= (int)floorf((cx*64.f + 76.f)/OCS); i++) {
-    float tx[4], tz[4]; int tt[4], n = oreCell(i, j, tx, tz, tt); for (int k = 0; k < n && oN < 56; k++) { oX[oN] = tx[k]; oZ[oN] = tz[k]; oT[oN] = tt[k]; oN++; } }
-  for (int q = 0; q < oN; q++) {
-    float x = oX[q], z = oZ[q]; if (x < cx*64.f || x >= cx*64.f + 64.f || z < cz*64.f || z >= cz*64.f + 64.f) continue;
-    float yy = fminf(meshH(x, z), fminf(fminf(meshH(x + 1.1f, z), meshH(x - 1.1f, z)), fminf(meshH(x, z + 1.1f), meshH(x, z - 1.1f))));
-    c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(oT[q]); c->hp.push_back(nodeHp(oT[q]));
-    c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
+struct NGen { NChunk* c; int cx, cz, i, oN; float oX[56], oZ[56]; int oT[56]; vector<Crag> cgs; };   // a chunk that is being generated (the lattice is walked 8 points per call, so one call never takes long)
+static NGen* ngp = 0;
+static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk is finished and registered in nchm
+  if (ngp && (ngp->cx != cx || ngp->cz != cz)) { delete ngp->c; delete ngp; ngp = 0; }   // the player went elsewhere: a half made chunk is dropped
+  if (!ngp) {
+    ngp = new NGen(); NGen& g = *ngp; g.cx = cx; g.cz = cz; g.i = 0; g.oN = 0;
+    NChunk* c = g.c = new NChunk(); c->cx = cx; c->cz = cz; c->dead = 0; c->mod = false;
+    for (int k = 0; k < 4; k++) { Cell& e = c->c[k]; e.vbo[0] = e.vbo[1] = 0; e.n[0] = e.n[1] = 0; e.y0 = 0; e.y1 = 1; e.band = -1; e.dirty = true; e.built = false; }
+    c->x.reserve(48); c->z.reserve(48); c->y.reserve(48); c->t.reserve(48); c->sc.reserve(48); c->rt.reserve(48); c->sn.reserve(48); c->type.reserve(48); c->hp.reserve(48); c->cell.reserve(48);
+    // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk; the plants below keep off all of them.
+    int& oN = g.oN; float* oX = g.oX; float* oZ = g.oZ; int* oT = g.oT;
+    for (int j = (int)floorf((cz*64.f - 12.f)/OCS); j <= (int)floorf((cz*64.f + 76.f)/OCS); j++) for (int i = (int)floorf((cx*64.f - 12.f)/OCS); i <= (int)floorf((cx*64.f + 76.f)/OCS); i++) {
+      float tx[4], tz[4]; int tt[4], n = oreCell(i, j, tx, tz, tt); for (int k = 0; k < n && oN < 56; k++) { oX[oN] = tx[k]; oZ[oN] = tz[k]; oT[oN] = tt[k]; oN++; } }
+    for (int q = 0; q < oN; q++) {
+      float x = oX[q], z = oZ[q]; if (x < cx*64.f || x >= cx*64.f + 64.f || z < cz*64.f || z >= cz*64.f + 64.f) continue;
+      float yy = fminf(meshH(x, z), fminf(fminf(meshH(x + 1.1f, z), meshH(x - 1.1f, z)), fminf(meshH(x, z + 1.1f), meshH(x, z - 1.1f))));
+      c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(oT[q]); c->hp.push_back(nodeHp(oT[q]));
+      c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
+    }
+    cragsIn(cx*64.f - 4.f, cz*64.f - 4.f, cx*64.f + 68.f, cz*64.f + 68.f, g.cgs);
+    return false;
   }
-  vector<Crag> cgs; cragsIn(cx*64.f - 4.f, cz*64.f - 4.f, cx*64.f + 68.f, cz*64.f + 68.f, cgs);
+  NGen& g = *ngp; NChunk* c = g.c; int oN = g.oN; const float* oX = g.oX; const float* oZ = g.oZ; vector<Crag>& cgs = g.cgs;
   // Deterministic jittered lattice: low-frequency noise makes forests, groves and clearings.
-  for (int i = 0; i < 64; i++) {
+  int i1 = min(64, g.i + 8);
+  for (int i = g.i; i < i1; i++) {
     int gx = i % 8, gz = i / 8;
     float x = cx*64.f + (gx + .12f + .76f*vn(cx*29 + gx*7, cz*37 + gz))*8.f;
     float z = cz*64.f + (gz + .12f + .76f*vn(cx*41 + gx*11, cz*23 + gz*5))*8.f;
@@ -1736,11 +1749,12 @@ static void ncGen(int cx, int cz) {
     c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(sc); c->rt.push_back(rot); c->sn.push_back(snow); c->type.push_back(ty); c->hp.push_back(nodeHp(ty));
     c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
   }
-  c->n = (int)c->x.size(); nchm[ckey(cx, cz)] = c;
+  g.i = i1; if (i1 < 64) return false;
+  c->n = (int)c->x.size(); nchm[ckey(cx, cz)] = c; delete ngp; ngp = 0; return true;
 }
 // ---- 32x32 static batches of nodes (and beach pebbles): baked once per detail level, redrawn only when something changes ----
 static int bandFor(float d2, int cur) {   // 0 full detail | 1 medium | 2 low | 3 low without bushes; hysteresis keeps cells from flip-flopping
-  static const float T[3] = {1500.f, 5000.f, 8100.f}; int b = 0; while (b < 3 && d2 >= T[b]) b++;
+  static const float T[3] = {1400.f, 4200.f, 7000.f}; int b = 0; while (b < 3 && d2 >= T[b]) b++;
   if (cur >= 0 && b != cur) { float lo = cur > 0 ? T[cur - 1] : -1e9f, hi = cur < 3 ? T[cur] : 1e30f; if (d2 > lo*.88f && d2 < hi*1.12f) return cur; }
   return b;
 }
@@ -2064,7 +2078,7 @@ static bool trDone() { return trStage == 1 && trNext >= NSP; }
 static void trDraw(const Frus& f, bool shadow) {   // all plants near the player: culled, sorted into (species, detail level) lists, one instanced draw call per list and part
   if (trStage < 1) return;
   for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) tinst[s][l].clear();
-  const float D0 = shadow ? 144.f : 256.f, D1 = shadow ? 1156.f : 2304.f, DF = shadow ? 8100.f : 10000.f;   // squared distances: full detail | medium | draw limit
+  const float D0 = shadow ? 144.f : 256.f, D1 = shadow ? 1024.f : 1936.f, DF = shadow ? 6400.f : 8100.f;   // squared distances: full detail | medium | draw limit
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS); bool any = false;
   for (int j = cz - 2; j <= cz + 2; j++) for (int i = cx - 2; i <= cx + 2; i++) {
     NChunk* c = ncFind(i, j); if (!c) continue;
@@ -2290,6 +2304,7 @@ static void act() {
 static void resetWorldCaches() {
   for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
   for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear();
+  if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1;
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
   pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f;
@@ -2305,7 +2320,13 @@ static void unloadFar() {
 static bool rdirty = true, rup = true;   // rup: the mask changed on the CPU and has to be uploaded to the GPU
 static void roadSync() {   // keep the 256x256 unit road mask centred on the player (re-rasterised every 32 units); the grass bake and the terrain shader both read it
   float cx = floorf(px/32.f + .5f)*32.f - RWS*.5f, cz = floorf(pz/32.f + .5f)*32.f - RWS*.5f;
-  if (rdirty || cx != rox || cz != roz) { SLOW_BEGIN rasterWindow(px, pz); SLOW_END("road mask") rup = true; rdirty = false; }
+  bool far = fabsf(px - (rox + RWS*.5f)) > RWS*.5f - 40.f || fabsf(pz - (roz + RWS*.5f)) > RWS*.5f - 40.f;   // (a teleport: the old window is of no use at all)
+  if (rdirty || far) { SLOW_BEGIN rasterWindow(px, pz); SLOW_END("road mask") rup = true; rdirty = false; rps = -1; }
+  else {   // walking: the next window is rasterised into the second buffer, about a millisecond per frame, and swapped in when it is complete
+    if (rps < 0 && (cx != rox || cz != roz)) { nox = cx; noz = cz; memset(rbuf2, 0, sizeof rbuf2); rps = 0; }
+    if (rps >= 0) { int n = (int)polys.size() + 1; double t0 = emscripten_get_now(); while (rps < n && emscripten_get_now() - t0 < .8) { SLOW_BEGIN rasterRange(rbuf2, nox, noz, rps, rps + 1); SLOW_END("road mask part") rps++; }
+      if (rps >= n) { memcpy(rbuf, rbuf2, sizeof rbuf); rox = nox; roz = noz; rup = true; rps = -1; } }
+  }
 }
 static void streamWorld(bool force) {
   PROF_SCOPE(12);
@@ -2316,7 +2337,7 @@ static void streamWorld(bool force) {
   if (ord.empty()) for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) ord.push_back(make_pair((float)(i*i + j*j), (j + 3)*7 + i + 3));
   if (!force || ord.size() == 49) sort(ord.begin(), ord.end());
   for (size_t q = 0; q < ord.size(); q++) {   // 1. node chunks, nearest first
-    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; { SLOW_BEGIN ncGen(i, j); SLOW_END("node chunk") } busy = true; if (over()) break; }
+    int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; bool done; { SLOW_BEGIN done = ncGen(i, j); if (force) while (!done) done = ncGen(i, j); SLOW_END("node chunk") } busy = true; if (!done || over()) break; }   // a chunk is made in several small steps: the nearest unfinished one is continued next frame
   if (!over()) {   // 2. terrain blocks ahead of the player (physics and node placement need them anyway)
     int bx = (int)floorf(px/80.f), bz = (int)floorf(pz/80.f);
     for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { { SLOW_BEGIN tcGet(i, j); SLOW_END("terrain block") } busy = true; if (over()) break; } }
