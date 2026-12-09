@@ -38,6 +38,8 @@ using namespace std;
 static double pT[32], pM[32]; static long pC[8]; static int pFr = 0;
 struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~PS() { double d = emscripten_get_now() - t0; pT[i] += d; if (d > pM[i]) pM[i] = d; } };
 #define SLOW_BEGIN double _sb = emscripten_get_now();
+#define SLOW_BEGIN2 double _sb2 = emscripten_get_now();
+#define SLOW_END2(name) { double _d = emscripten_get_now() - _sb2; if (_d > 2.0) { char _b[96]; snprintf(_b, sizeof _b, "SLOW %s %.1f ms", name, _d); EM_ASM({ console.log(UTF8ToString($0)); }, _b); } }
 #define SLOW_END(name) { double _d = emscripten_get_now() - _sb; if (_d > 2.0) { char _b[96]; snprintf(_b, sizeof _b, "SLOW %s %.1f ms", name, _d); EM_ASM({ console.log(UTF8ToString($0)); }, _b); } }
 #define PS_CAT2(a, b) a##b
 #define PS_CAT(a, b) PS_CAT2(a, b)
@@ -58,7 +60,9 @@ static void profFrame() {
 #else
 #define PROF_SCOPE(i)
 #define SLOW_BEGIN
+#define SLOW_BEGIN2
 #define SLOW_END(name)
+#define SLOW_END2(name)
 #endif
 struct V { float x, y, z, r, g, b; };
 struct Blk { float x, z, w, d; bool wall; float y; };       // building piece
@@ -805,11 +809,28 @@ static void genWorld(const Cfg& c) {
 static const int RWN = 512; static const float RWS = 256.f;
 static unsigned char rbuf[RWN*RWN*4]; static float rox = 1e9f, roz = 1e9f;
 static inline void roadT(float x, float z, int& t0, int& t1, int& t2);
-static void rasterRange(unsigned char* rbuf, float rox, float roz, int s0, int s1) {   // stages [s0, s1): stage q < polys.size() = road / trail q (with its centre line), stage polys.size() = the platforms (last: they overwrite the marking channel)
+static vector<int> rsOff;   // rsOff[q] = first stage of road / trail q; the last entry = the platform stage (the road mask is made in many small stages: 24 segments of a polyline, or its dashed centre line, or all platforms)
+static void rsBuild() { rsOff.assign(polys.size() + 1, 0); int a = 0; for (size_t q = 0; q < polys.size(); q++) { rsOff[q] = a; int n = (int)polys[q].x.size(); a += max(1, (n - 1 + 23)/24) + (polys[q].type == 0 && n >= 8 ? 1 : 0); } rsOff[polys.size()] = a; }
+static void rasterStage(unsigned char* rbuf, float rox, float roz, int st) {
   const float T = RWS/RWN, x1w = rox + RWS, z1w = roz + RWS;
-  for (size_t q = s0; q < (size_t)s1 && q < polys.size(); q++) {
-    const Poly& P = polys[q]; bool road = P.type == 0; float hw = road ? RHW : THW, wr = road ? RSH : TSH, reach = hw + wr + .6f; int n = (int)P.x.size();
-    for (int k = 0; k + 1 < n; k++) {
+  if (st >= rsOff.back()) {
+  for (size_t q = 0; q < plats.size(); q++) {
+    const Plat& p = plats[q]; float R = hypotf(p.hx, p.hz) + 3.f;
+    if (p.x + R < rox || p.x - R > x1w || p.z + R < roz || p.z - R > z1w) continue;
+    int i0 = max(0, (int)floorf((p.x - R - rox)/T)), i1 = min(RWN - 1, (int)ceilf((p.x + R - rox)/T)), j0 = max(0, (int)floorf((p.z - R - roz)/T)), j1 = min(RWN - 1, (int)ceilf((p.z + R - roz)/T));
+    for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
+      float sd = rectSdf(p, rox + (i + .5f)*T, roz + (j + .5f)*T), ss = fabsf(sd + .9f) - .3f; unsigned char* t = rbuf + (j*RWN + i)*4;
+      unsigned char b = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - sd/2.4f))*255.f + .5f), m = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - ss*.5f))*255.f + .5f); if (b > t[2]) t[2] = b; if (sd < 1.8f) t[3] = m;
+    }
+  }
+    return;
+  }
+  size_t q = upper_bound(rsOff.begin(), rsOff.end(), st) - rsOff.begin() - 1; int loc = st - rsOff[q];
+  const Poly& P = polys[q]; bool road = P.type == 0; float hw = road ? RHW : THW, wr = road ? RSH : TSH, reach = hw + wr + .6f; int n = (int)P.x.size();
+  int G = max(1, (n - 1 + 23)/24);
+  if (loc < G) {
+    int k0 = loc*24, k1 = min(n - 1, k0 + 24);
+    for (int k = k0; k < k1; k++) {
       float ax = P.x[k], az = P.z[k], bx = P.x[k+1], bz = P.z[k+1];
       float mnx = fminf(ax, bx) - reach, mxx = fmaxf(ax, bx) + reach, mnz = fminf(az, bz) - reach, mxz = fmaxf(az, bz) + reach;
       if (mxx < rox || mnx > x1w || mxz < roz || mnz > z1w) continue;
@@ -819,7 +840,9 @@ static void rasterRange(unsigned char* rbuf, float rox, float roz, int s0, int s
         unsigned char b = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - (d - hw)/(2*wr)))*255.f + .5f), *t = rbuf + (j*RWN + i)*4 + (road ? 0 : 1); if (b > *t) *t = b;
       }
     }
-    if (!road || n < 8) continue;
+    return;
+  }
+  if (!road || n < 8) return;
     for (float s0 = 8.f; s0 + 5.f < P.s.back() - 8.f; s0 += 10.f) {   // dashed centre line, drawn as box distance fields so it stays crisp
       int a = 0, b = 0; while (a + 1 < n && P.s[a+1] < s0) a++; while (b + 1 < n && P.s[b+1] < s0 + 5.f) b++;
       float ta = (s0 - P.s[a])/fmaxf(P.s[a+1] - P.s[a], 1e-4f), tb = (s0 + 5.f - P.s[b])/fmaxf(P.s[b+1] - P.s[b], 1e-4f);
@@ -833,20 +856,11 @@ static void rasterRange(unsigned char* rbuf, float rox, float roz, int s0, int s
         unsigned char b2 = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - sd*.5f))*255.f + .5f), *t = rbuf + (j*RWN + i)*4 + 3; if (b2 > *t) *t = b2;
       }
     }
-  }
-  if (s1 > (int)polys.size()) for (size_t q = 0; q < plats.size(); q++) {
-    const Plat& p = plats[q]; float R = hypotf(p.hx, p.hz) + 3.f;
-    if (p.x + R < rox || p.x - R > x1w || p.z + R < roz || p.z - R > z1w) continue;
-    int i0 = max(0, (int)floorf((p.x - R - rox)/T)), i1 = min(RWN - 1, (int)ceilf((p.x + R - rox)/T)), j0 = max(0, (int)floorf((p.z - R - roz)/T)), j1 = min(RWN - 1, (int)ceilf((p.z + R - roz)/T));
-    for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
-      float sd = rectSdf(p, rox + (i + .5f)*T, roz + (j + .5f)*T), ss = fabsf(sd + .9f) - .3f; unsigned char* t = rbuf + (j*RWN + i)*4;
-      unsigned char b = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - sd/2.4f))*255.f + .5f), m = (unsigned char)(fminf(1.f, fmaxf(0.f, .5f - ss*.5f))*255.f + .5f); if (b > t[2]) t[2] = b; if (sd < 1.8f) t[3] = m;
-    }
-  }
 }
+static int rsTotal() { return rsOff.back() + 1; }
 static void rasterWindow(float cx, float cz) {   // the whole window at once (start of the game, teleports)
-  rox = floorf(cx/32.f + .5f)*32.f - RWS*.5f; roz = floorf(cz/32.f + .5f)*32.f - RWS*.5f; memset(rbuf, 0, sizeof rbuf);
-  rasterRange(rbuf, rox, roz, 0, (int)polys.size() + 1);
+  rox = floorf(cx/32.f + .5f)*32.f - RWS*.5f; roz = floorf(cz/32.f + .5f)*32.f - RWS*.5f; memset(rbuf, 0, sizeof rbuf); rsBuild();
+  for (int st = 0; st < rsTotal(); st++) rasterStage(rbuf, rox, roz, st);
 }
 static unsigned char rbuf2[RWN*RWN*4]; static int rps = -1; static float nox = 0, noz = 0;   // the next window, made in the background a few roads per frame, then swapped in
 // ---- minimap (whole island, hill-shaded, with roads, trails and platforms) ----
@@ -1711,7 +1725,7 @@ static NGen* ngp = 0;
 static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk is finished and registered in nchm
   if (ngp && (ngp->cx != cx || ngp->cz != cz)) { delete ngp->c; delete ngp; ngp = 0; }   // the player went elsewhere: a half made chunk is dropped
   if (!ngp) {
-    ngp = new NGen(); NGen& g = *ngp; g.cx = cx; g.cz = cz; g.i = 0; g.oN = 0;
+    SLOW_BEGIN ngp = new NGen(); NGen& g = *ngp; g.cx = cx; g.cz = cz; g.i = 0; g.oN = 0;
     NChunk* c = g.c = new NChunk(); c->cx = cx; c->cz = cz; c->dead = 0; c->mod = false;
     for (int k = 0; k < 4; k++) { Cell& e = c->c[k]; e.vbo[0] = e.vbo[1] = 0; e.n[0] = e.n[1] = 0; e.y0 = 0; e.y1 = 1; e.band = -1; e.dirty = true; e.built = false; }
     c->x.reserve(48); c->z.reserve(48); c->y.reserve(48); c->t.reserve(48); c->sc.reserve(48); c->rt.reserve(48); c->sn.reserve(48); c->type.reserve(48); c->hp.reserve(48); c->cell.reserve(48);
@@ -1719,17 +1733,21 @@ static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk 
     int& oN = g.oN; float* oX = g.oX; float* oZ = g.oZ; int* oT = g.oT;
     for (int j = (int)floorf((cz*64.f - 12.f)/OCS); j <= (int)floorf((cz*64.f + 76.f)/OCS); j++) for (int i = (int)floorf((cx*64.f - 12.f)/OCS); i <= (int)floorf((cx*64.f + 76.f)/OCS); i++) {
       float tx[4], tz[4]; int tt[4], n = oreCell(i, j, tx, tz, tt); for (int k = 0; k < n && oN < 56; k++) { oX[oN] = tx[k]; oZ[oN] = tz[k]; oT[oN] = tt[k]; oN++; } }
+    SLOW_END("chunk ore lookup")
+    SLOW_BEGIN2
     for (int q = 0; q < oN; q++) {
       float x = oX[q], z = oZ[q]; if (x < cx*64.f || x >= cx*64.f + 64.f || z < cz*64.f || z >= cz*64.f + 64.f) continue;
       float yy = fminf(meshH(x, z), fminf(fminf(meshH(x + 1.1f, z), meshH(x - 1.1f, z)), fminf(meshH(x, z + 1.1f), meshH(x, z - 1.1f))));
       c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(1.f); c->rt.push_back(0.f); c->sn.push_back(0.f); c->type.push_back(oT[q]); c->hp.push_back(nodeHp(oT[q]));
       c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
     }
-    cragsIn(cx*64.f - 4.f, cz*64.f - 4.f, cx*64.f + 68.f, cz*64.f + 68.f, g.cgs);
+    SLOW_END2("chunk ore place")
+    { SLOW_BEGIN cragsIn(cx*64.f - 4.f, cz*64.f - 4.f, cx*64.f + 68.f, cz*64.f + 68.f, g.cgs); SLOW_END("chunk crags") }
     return false;
   }
   NGen& g = *ngp; NChunk* c = g.c; int oN = g.oN; const float* oX = g.oX; const float* oZ = g.oZ; vector<Crag>& cgs = g.cgs;
   // Deterministic jittered lattice: low-frequency noise makes forests, groves and clearings.
+  SLOW_BEGIN
   int i1 = min(64, g.i + 8);
   for (int i = g.i; i < i1; i++) {
     int gx = i % 8, gz = i / 8;
@@ -1749,6 +1767,7 @@ static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk 
     c->x.push_back(x); c->z.push_back(z); c->y.push_back(yy); c->t.push_back(0.f); c->sc.push_back(sc); c->rt.push_back(rot); c->sn.push_back(snow); c->type.push_back(ty); c->hp.push_back(nodeHp(ty));
     c->cell.push_back((signed char)((x - cx*64.f >= 32.f ? 1 : 0) + (z - cz*64.f >= 32.f ? 2 : 0)));
   }
+  SLOW_END("chunk lattice 8")
   g.i = i1; if (i1 < 64) return false;
   c->n = (int)c->x.size(); nchm[ckey(cx, cz)] = c; delete ngp; ngp = 0; return true;
 }
@@ -2323,8 +2342,8 @@ static void roadSync() {   // keep the 256x256 unit road mask centred on the pla
   bool far = fabsf(px - (rox + RWS*.5f)) > RWS*.5f - 40.f || fabsf(pz - (roz + RWS*.5f)) > RWS*.5f - 40.f;   // (a teleport: the old window is of no use at all)
   if (rdirty || far) { SLOW_BEGIN rasterWindow(px, pz); SLOW_END("road mask") rup = true; rdirty = false; rps = -1; }
   else {   // walking: the next window is rasterised into the second buffer, about a millisecond per frame, and swapped in when it is complete
-    if (rps < 0 && (cx != rox || cz != roz)) { nox = cx; noz = cz; memset(rbuf2, 0, sizeof rbuf2); rps = 0; }
-    if (rps >= 0) { int n = (int)polys.size() + 1; double t0 = emscripten_get_now(); while (rps < n && emscripten_get_now() - t0 < .8) { SLOW_BEGIN rasterRange(rbuf2, nox, noz, rps, rps + 1); SLOW_END("road mask part") rps++; }
+    if (rps < 0 && (cx != rox || cz != roz)) { nox = cx; noz = cz; memset(rbuf2, 0, sizeof rbuf2); rsBuild(); rps = 0; }
+    if (rps >= 0) { int n = rsTotal(); double t0 = emscripten_get_now(); while (rps < n && emscripten_get_now() - t0 < .8) { SLOW_BEGIN rasterStage(rbuf2, nox, noz, rps); SLOW_END("road mask part") rps++; }
       if (rps >= n) { memcpy(rbuf, rbuf2, sizeof rbuf); rox = nox; roz = noz; rup = true; rps = -1; } }
   }
 }
