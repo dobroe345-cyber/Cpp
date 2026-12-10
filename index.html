@@ -819,7 +819,8 @@ else if(id===9){if(!once('hit_star',.9,r))synth(4);}
 else if(id===10){if(!once('break_stone',1))synth(6);}
 else if(id>=2&&id<=7)synth(id);}catch(e){}};
 var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
-window.audioState=function(su,sp,bu,td,jm){
+var LS=[0,0];
+window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];
 var cur=sp?(sp>1?'run_':'walk_')+SFS[su]:'';
 for(var i=0;i<STP.length;i++){var n=STP[i];vol(n,n===cur?(sp>1?.9:.8)*(GN[n]||1):0);}
 vol('bush',bu&&sp?.7:0);if(jm)once('jump_grass',.8);
@@ -835,7 +836,7 @@ function musicSync(){try{var want=!!window.MENU&&!mOff;
  else if(!want)MB=null;}catch(e){}}
 window.audioMusic=function(on){mOff=!on;musicSync();};
 setTimeout(musicLoad,600);setTimeout(musicLoad,3000);
-window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},names:function(){return Object.keys(B);},info:function(){return I;}};   /* for the tests */
+window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},last:function(){return LS;},names:function(){return Object.keys(B);},info:function(){return I;}};   /* for the tests */
 })();
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
