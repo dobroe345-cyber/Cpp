@@ -1,4 +1,4 @@
-// Mini-Rust: survival sandbox. C++ -> WebAssembly (Emscripten), touch controls for iPhone.
+// Fust: survival sandbox. C++ -> WebAssembly (Emscripten), touch controls for iPhone.
 // =====================================================================================================
 //  PERFORMANCE NOTES (what the engine does so that a big map stays fast)
 //   * terrain:   5-unit lattice cache (heights / normals / biome, 80x80 unit blocks) -> static indexed meshes, frustum culled
@@ -127,6 +127,7 @@ EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
 EM_JS(void, aud, (int sf, int sp, int bu, float td, int jm), { if (window.audioState) window.audioState(sf, sp, bu, td, jm); });
 EM_JS(void, hud, (const char* s), { if (window.hudUpdate) window.hudUpdate(UTF8ToString(s)); });
+EM_JS(void, cmpNote, (float x, float z, float y), { var a = window.CMV || (window.CMV = new Float32Array(3)); a[0] = x; a[1] = z; a[2] = y; });   // every frame: player position and look direction for the compass at the top of the screen
 EM_JS(double, wcf, (int i, double d), { return window.WC && window.WC.length > i ? +window.WC[i] : d; });   // world settings from the menu
 EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.worldReady) window.worldReady(seed, np, rk, tk); });
 EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), { if (y0 === 0) { window.mapTmp = document.createElement('canvas'); window.mapTmp.width = window.mapTmp.height = m; } var c = window.mapTmp, g = c.getContext('2d'), d = g.createImageData(m, n); d.data.set(HEAPU8.subarray(p + y0*m*4, p + (y0 + n)*m*4)); g.putImageData(d, 0, y0); if (y0 + n >= m) { window.mapCanvas = c; window.MAPE = e; window.MAPM = m; window.mapTmp = null; } });   // the 2048 x 2048 picture goes to the page in strips of 128 rows, one per frame (one big putImageData froze the game for a moment)
@@ -2675,6 +2676,7 @@ static void render(float dt) {
   }
   txOn = 3; flush(I, sky, 1);
   if (invOpen) plyInventory();
+  cmpNote(px, pz, yaw);
   hudT -= dt;
   if (hudT <= 0) {
     hudT = .1f; char b[220];

@@ -1,6 +1,6 @@
 {
-  "name": "Mini-Rust",
-  "short_name": "Mini-Rust",
+  "name": "Fust",
+  "short_name": "Fust",
   "description": "Survival game in the browser",
   "start_url": "../../index.html",
   "scope": "../../",
