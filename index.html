@@ -73,14 +73,7 @@ body.inv #jb{display:none!important}
 #mc{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #mx{position:absolute;top:calc(26px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);color:#e4e4e4;font:600 16px -apple-system,system-ui,sans-serif;letter-spacing:.3px;padding:12px 30px;background:#26282b;border:1px solid #5b5e62;border-radius:0;cursor:pointer;white-space:nowrap}
 #mx:active{background:#3a3d41}
-#mkb{position:absolute;top:calc(26px + env(safe-area-inset-top));left:calc(50% + 74px);width:54px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#26282b;border:1px solid #5b5e62;cursor:pointer}
-#mkb.on{background:#4d681a;border-color:#9fc23d}
 #mleg{bottom:calc(36px + env(safe-area-inset-bottom))}
-#mkp{position:absolute;z-index:2;display:none;align-items:center;gap:8px;padding:8px 10px;background:rgba(16,20,26,.95);border:1px solid #5b5e62;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-#mkp.on{display:flex}
-#mkp i{display:block;width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.22);box-sizing:border-box;cursor:pointer}
-#mkp i.s{border-color:#fff}
-#mkp b{display:flex;align-items:center;justify-content:center;width:36px;height:32px;margin-left:4px;padding-left:10px;border-left:1px solid #5b5e62;font-size:20px;cursor:pointer}
 #cmp{inset:auto;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2;pointer-events:none}
 body.inv #cmp{display:none!important}
 #bar button img{width:40px;height:40px;object-fit:contain;pointer-events:none}
@@ -424,7 +417,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <button id="anb"><img src="icons/items/anim.png"></button><button id="anx">✕</button>
 <div id="am"><div id="aring"><svg id="asv" viewBox="0 0 200 200"></svg><div id="ahole"><b id="an"></b><span id="ad"></span></div></div></div>
 <button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button><button id="gfxb"><b>⚙️</b></button>
-<div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; <span style="color:#fff">●</span> монументы</div><div id="mkb">📍</div><div id="mkp"><i data-c="0"></i><i data-c="1"></i><i data-c="2"></i><i data-c="3"></i><i data-c="4"></i><b>🗑</b></div></div>
+<div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; <span style="color:#fff">●</span> монументы</div></div>
 <button id="invb"><b>🎒</b>Инв</button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
@@ -626,30 +619,19 @@ MONL.forEach(function(cfg,ix){
 /* Full-screen map: the 2048 px picture built by the game (window.mapCanvas) is drawn through a view (sc = screen px per picture px,
    ox/oy = where its top-left corner is). One finger drags, two fingers zoom (pinch), mouse wheel / double tap zoom as well. */
 var W=0,H=0,dpr=1,sc=1,ox=0,oy=0,M=2048,minS=.3,maxS=4,fitS=.5,ptr={},drag=null,pinch=null,lastTap=0,lastX=0,lastY=0,lastIm=null;
-/* markers (like Rust): a long press puts one on the map, a tap on one opens its colour / delete bar; at most 5, kept per world seed.
+/* markers (like Rust): a tap on the map puts one (dragging / pinching does not), a tap on a marker removes it; at most 5, kept per world seed; the colours are given automatically and never repeat: when all five are used the oldest goes and the new one takes its colour.
    window.MK = [{x,z,c}] in world units (x east, z south), c = colour 0..4 (yellow, blue, green, red, purple); the compass at the top of the screen reads it */
-var MK=window.MK=[],MKC=['#f2c230','#3a9be8','#58b84a','#e5493a','#a45fd6'],MAXK=5,lp=null,tapS=null,sel=-1,pop=document.getElementById('mkp'),SAT=0,SAL=0,SAB=0,SAR=0,placing=false,mkb=document.getElementById('mkb'),spr=document.createElement('div');
+var MK=window.MK=[],MKC=['#f2c230','#3a9be8','#58b84a','#e5493a','#a45fd6'],MAXK=5,tapS=null,multi=false,pendT=0,pend=null,SAT=0,SAL=0,SAB=0,SAR=0,spr=document.createElement('div');
 spr.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(spr);
 function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;mc.width=Math.round(W*dpr);mc.height=Math.round(H*dpr);var cs=getComputedStyle(spr);SAT=parseFloat(cs.paddingTop)||0;SAL=parseFloat(cs.paddingLeft)||0;SAB=parseFloat(cs.paddingBottom)||0;SAR=parseFloat(cs.paddingRight)||0;}
 function mkSave(){window.MKV=(window.MKV|0)+1;try{if(window.WSEED!==undefined)localStorage.setItem('fust.mk.'+window.WSEED,JSON.stringify(MK.map(function(m){return [Math.round(m.x*10)/10,Math.round(m.z*10)/10,m.c];})));}catch(_){}}
-window.mkLoad=function(sd){MK.length=0;try{JSON.parse(localStorage.getItem('fust.mk.'+sd)||'[]').forEach(function(r){if(MK.length<MAXK&&isFinite(r[0])&&isFinite(r[1]))MK.push({x:+r[0],z:+r[1],c:(r[2]|0)%5});});}catch(_){}window.MKV=(window.MKV|0)+1;popClose();draw();};
-function freeC(){var u={},i;MK.forEach(function(m){u[m.c]=1;});for(i=0;i<5;i++)if(!u[i])return i;return 0;}
-function addMk(sx,sy){var E=window.MAPE||440,x=(sx-ox)/(M*sc)*2*E-E,z=(sy-oy)/(M*sc)*2*E-E;if(Math.abs(x)>E||Math.abs(z)>E)return;if(MK.length>=MAXK)MK.shift();MK.push({x:x,z:z,c:freeC()});mkSave();draw();}
+window.mkLoad=function(sd){MK.length=0;try{JSON.parse(localStorage.getItem('fust.mk.'+sd)||'[]').forEach(function(r){if(MK.length<MAXK&&isFinite(r[0])&&isFinite(r[1]))MK.push({x:+r[0],z:+r[1],c:(r[2]|0)%5});});}catch(_){}window.MKV=(window.MKV|0)+1;draw();};
+function freeC(){var u={},i;MK.forEach(function(m){u[m.c]=1;});for(i=0;i<5;i++)if(!u[i])return i;return -1;}
+function addMk(sx,sy){var E=window.MAPE||440,x=(sx-ox)/(M*sc)*2*E-E,z=(sy-oy)/(M*sc)*2*E-E,c;if(Math.abs(x)>E||Math.abs(z)>E)return;c=freeC(-1);if(c<0){c=MK[0].c;MK.shift();}MK.push({x:x,z:z,c:c});mkSave();draw();}
 function hitMk(sx,sy){var E=window.MAPE||440,k=M*sc/(2*E),i,bx,by;for(i=MK.length-1;i>=0;i--){bx=ox+(MK[i].x+E)*k;by=oy+(MK[i].z+E)*k;if(Math.hypot(sx-bx,sy-(by-17))<21||Math.hypot(sx-bx,sy-by)<14)return i;}return -1;}
-function popClose(){sel=-1;pop.classList.remove('on');}
-function popOpen(i){var E=window.MAPE||440,k=M*sc/(2*E),bx=ox+(MK[i].x+E)*k,by=oy+(MK[i].z+E)*k;sel=i;Array.prototype.forEach.call(pop.querySelectorAll('i'),function(e){e.classList.toggle('s',+e.dataset.c===MK[i].c);e.style.background=MKC[+e.dataset.c];});
- pop.classList.add('on');var w=pop.offsetWidth,h=pop.offsetHeight,l=Math.max(8+SAL,Math.min(W-w-8,bx-w/2)),t=by-36-h;if(t<SAT+34)t=by+14;pop.style.left=l+'px';pop.style.top=Math.max(SAT+34,Math.min(H-h-8,t))+'px';draw();}
-Array.prototype.forEach.call(pop.querySelectorAll('i'),function(e){e.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();if(sel>=0&&MK[sel]){MK[sel].c=+e.dataset.c;mkSave();}popClose();draw();});});
-pop.querySelector('b').addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();if(sel>=0&&MK[sel]){MK.splice(sel,1);mkSave();}popClose();draw();});
-['pointerdown','pointermove','pointerup'].forEach(function(n){pop.addEventListener(n,function(ev){ev.stopPropagation();});});
-var lpDone=0,tlp=null;
-function fireLP(x,y){lpDone=Date.now();drag=null;tapS=null;lpCancel();var h=hitMk(x,y);if(h>=0)popOpen(h);else addMk(x,y);}
-function lpCancel(){if(lp){clearTimeout(lp.t);lp=null;}}
-function tlpCancel(){if(tlp){clearTimeout(tlp.t);tlp=null;}}
-/* backup for the long press: the same timer from the touch events (some iPads cut the pointer events short) */
-mc.addEventListener('touchstart',function(e){tlpCancel();if(e.touches.length!==1)return;var t=e.touches[0];tlp={x:t.clientX,y:t.clientY,t:setTimeout(function(){var q=tlp;tlp=null;if(!q||Date.now()-lpDone<1500)return;fireLP(q.x,q.y);},400)};},{passive:true});
-mc.addEventListener('touchmove',function(e){if(tlp&&(e.touches.length!==1||Math.hypot(e.touches[0].clientX-tlp.x,e.touches[0].clientY-tlp.y)>12))tlpCancel();},{passive:true});
-mc.addEventListener('touchend',tlpCancel,{passive:true});mc.addEventListener('touchcancel',tlpCancel,{passive:true});
+/* a tap (short, without moving, one finger) acts after 300 ms so that a double tap (zoom) is not taken for two taps */
+function tapAct(x,y){var h=hitMk(x,y);if(h>=0){MK.splice(h,1);mkSave();draw();}else addMk(x,y);}
+function tapFlush(){if(pend){clearTimeout(pendT);var q=pend;pend=null;tapAct(q.x,q.y);}}
 function colN(i){var s2='',n=i;do{s2=String.fromCharCode(65+n%26)+s2;n=Math.floor(n/26)-1;}while(n>=0);return s2;}
 /* the grid: squares of about 320 m over the whole picture; the letters (columns) run along the bottom edge of the screen, the numbers (rows) along the right edge */
 function grid(pass){var E=window.MAPE||440,N=Math.max(4,Math.round(2*E/320)),w=M*sc/N,i,t,x1=ox+M*sc,y1=oy+M*sc;
@@ -676,22 +658,25 @@ if(im){if(im!==lastIm){lastIm=im;fit();}cx.imageSmoothingEnabled=true;cx.imageSm
 else{cx.fillStyle='#fff';cx.font='600 20px -apple-system,system-ui,sans-serif';cx.textAlign='center';cx.fillText('Загрузка карты… '+Math.round((window.MAPP||0)*100)+'%',W/2,H/2);}}
 window.mapDraw=draw;
 function open(){window.MAPOPEN=1;G[7]=1;size();if(window.mapCanvas&&window.mapCanvas!==lastIm){lastIm=window.mapCanvas;fit();}mp.classList.add('on');draw();setTimeout(draw,300);}
-function close(){placing=false;mkb.classList.remove('on');window.MAPOPEN=0;mp.classList.remove('on');ptr={};drag=null;pinch=null;lpCancel();tapS=null;popClose();}
+function close(){tapFlush();window.MAPOPEN=0;mp.classList.remove('on');ptr={};drag=null;pinch=null;tapS=null;multi=false;}
 document.getElementById('mapb').addEventListener('pointerdown',function(e){e.preventDefault();open();});
 mx.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();close();});
-mkb.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();placing=!placing;mkb.classList.toggle('on',placing);popClose();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&mp.classList.contains('on'))close();});
 window.addEventListener('resize',function(){if(mp.classList.contains('on')){var cxm=(W/2-ox)/sc,cym=(H/2-oy)/sc;size();ox=W/2-cxm*sc;oy=H/2-cym*sc;clampV();draw();}});
 var MI={};function monIcon(k){var e=MI[k];if(!e){e=MI[k]=new Image();e.onload=function(){draw();};e.src=window.MONL[k].ic+'?v='+HV;}return e;}
 function pts(){var k,a=[];for(k in ptr)a.push(ptr[k]);return a;}
-mc.addEventListener('pointerdown',function(e){e.preventDefault();try{mc.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();if(sel>=0)popClose();lpCancel();tapS=null;
- if(a.length===1){tapS={x:e.clientX,y:e.clientY,t:e.timeStamp};lpDone=0;lp={t:setTimeout(function(){var q=lp;lp=null;if(!q||pts().length!==1||Date.now()-lpDone<1500)return;fireLP(q.x,q.y);},400),x:e.clientX,y:e.clientY};drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};var t=Date.now();if(t-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30){zoomAt(sc>fitS*3?fitS:sc*2.4,e.clientX,e.clientY);draw();lastTap=0;}else lastTap=t;lastX=e.clientX;lastY=e.clientY;}
- else if(a.length===2){drag=null;lpCancel();tapS=null;var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;pinch={d:d,sc:sc};}});
-mc.addEventListener('pointermove',function(e){if(!ptr[e.pointerId])return;e.preventDefault();ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){lpCancel();}if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10)tapS=null;
+mc.addEventListener('pointerdown',function(e){e.preventDefault();try{mc.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts(),t=Date.now();tapS=null;
+ if(a.length===1){multi=false;var dbl=t-lastTap<320&&Math.hypot(e.clientX-lastX,e.clientY-lastY)<30;
+  if(dbl){if(pend){clearTimeout(pendT);pend=null;}zoomAt(sc>fitS*3?fitS:sc*2.4,e.clientX,e.clientY);draw();lastTap=0;}   /* the second tap of a double tap: the first one is not a marker, it is the zoom */
+  else{tapFlush();tapS={x:e.clientX,y:e.clientY,t:e.timeStamp};lastTap=t;}
+  drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};lastX=e.clientX;lastY=e.clientY;}
+ else if(a.length===2){multi=true;drag=null;tapS=null;if(pend){clearTimeout(pendT);pend=null;}var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;pinch={d:d,sc:sc};}
+ else{multi=true;tapS=null;}});
+mc.addEventListener('pointermove',function(e){if(!ptr[e.pointerId])return;e.preventDefault();ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();if(tapS&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)>10){tapS=null;lastTap=0;}
  if(a.length>=2&&pinch){var mx0=(a[0].x+a[1].x)/2,my0=(a[0].y+a[1].y)/2,d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;
   if(pinch.px===undefined){pinch.px=mx0;pinch.py=my0;}ox+=mx0-pinch.px;oy+=my0-pinch.py;pinch.px=mx0;pinch.py=my0;zoomAt(pinch.sc*d/pinch.d,mx0,my0);draw();}
  else if(drag){ox=drag.ox+e.clientX-drag.x;oy=drag.oy+e.clientY-drag.y;clampV();draw();}});
-function up(e){var tp=tapS&&e.type==='pointerup'&&pts().length===1&&e.timeStamp-tapS.t<350?tapS:null;lpCancel();tapS=null;if(tp){var hh=hitMk(tp.x,tp.y);if(hh>=0)popOpen(hh);else if(placing){placing=false;mkb.classList.remove('on');addMk(tp.x,tp.y);}}delete ptr[e.pointerId];var a=pts();pinch=null;if(a.length===1)drag={x:a[0].x,y:a[0].y,ox:ox,oy:oy};else drag=null;}
+function up(e){var tp=tapS&&!multi&&e.type==='pointerup'&&pts().length===1&&e.timeStamp-tapS.t<600?tapS:null;tapS=null;if(tp){tapFlush();pend={x:tp.x,y:tp.y};pendT=setTimeout(function(){tapFlush();},300);}delete ptr[e.pointerId];var a=pts();pinch=null;if(a.length===1)drag={x:a[0].x,y:a[0].y,ox:ox,oy:oy};else{drag=null;if(!a.length)multi=false;}}
 mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);mc.addEventListener('lostpointercapture',up);
 mc.addEventListener('wheel',function(e){e.preventDefault();zoomAt(sc*Math.exp(-e.deltaY*.0016),e.clientX,e.clientY);draw();},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){mp.addEventListener(n,function(e){e.preventDefault();});});
