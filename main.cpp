@@ -78,6 +78,7 @@ EM_JS(int, meterOn, (), { return /[?&]fps=1/.test(location.search) ? 1 : 0; });
 EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; w.CPUN = (w.CPUN || 0) + 1; });
 
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
+static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
@@ -138,10 +139,10 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 // value noise n(): the lattice values come from the hash h() (ALU: 4 hashes + 3 mixes, ~45 operations per call, and the ground shader calls it 15+ times per pixel).
 // Where the GPU has a 9th texture unit the lattice values live in a 512x512 texture instead (NTEX) and the hardware blends the two neighbours (the quintic fade is applied to the fraction first): one fetch per call.
-#define NALU "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
-#define NTEX "uniform sampler2D nz;float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return texture2D(nz,(i+f+.5)*.001953125).r;}"
+#define NALU "float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=mix(f,f*f*(3.-2.*f),.5);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
+#define NTEX "uniform sampler2D nz;float ns(vec2 p){vec2 i=floor(p),f=p-i;f=mix(f,f*f*(3.-2.*f),.5);return texture2D(nz,(i+f+.5)*.001953125).r;}float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return texture2D(nz,(i+f+.5)*.001953125).r;}"
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   NALU
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
@@ -167,7 +168,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
   "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
   "*cap(pj[10].xyz,pj[11].xyz,.055,L)*cap(pj[11].xyz,pj[12].xyz,.045,L)*cap(pj[13].xyz,pj[14].xyz,.055,L)*cap(pj[14].xyz,pj[15].xyz,.045,L)*cap(pj[10].xyz,pj[13].xyz,.07,L);}"   // the whole body: torso, shoulders, head, two bones of each leg and arm
-  "void main(){if(tx>.5&&tx<1.5&&d>=110.){gl_FragColor=vec4(fgc(),1.);return;}vec3 c=vc;float a=1.;"
+  "void main(){if(tx>.5&&tx<1.5&&d>=110.-50.*wsn){gl_FragColor=vec4(fgc(),1.);return;}vec3 c=vc;float a=1.;"
   "if(tx<.5){vec3 al=vc;vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));if(dot(N,ey-wp)<0.)N=-N;bool pc=vc.b>19.5,lfx=vc.b>29.5,rk=vc.r>5.&&!pc;"
   "if(rk){float m10=floor(vc.r/10.),mt=m10-1.,sn=0.;if(mt>7.5){mt-=8.;sn=1.;}vec3 bs=mt<.5?vec3(.62,.62,.64):(mt<1.5?vec3(.3,.2,.16):(mt<2.5?vec3(.2,.22,.17):(mt<3.5?vec3(.42,.4,.38):(mt<4.5?vec3(.2,.42,.16):(mt<5.5?vec3(.05,.15,.05):(mt<6.5?vec3(.08,.18,.07):vec3(.3,.26,.12)))))));"
   "float st=n(vec2(wp.y*5.+n(wp.xz*1.1)*3.,(wp.x+wp.z)*.35)),gr=n(wp.xz*16.+wp.y*13.),vz=abs(n(wp.xz*2.4+wp.y*2.1)-.5),vein=1.-smoothstep(0.,.05,vz);al=bs*(.7+.45*st)*(.82+.3*gr);"
@@ -182,12 +183,13 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&tq.a<.5)discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
   "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<10.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
-  "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=n(p*.07),mid=n(p*.6),f13=.5;if(d<45.)f13=mix(n(p*13.),.5,smoothstep(25.,45.,d));float fine=n(p*3.)*.5+f13*.5;"
-  "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.98,.99,1.),fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
+  "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=ns(p*.07),mid=ns(p*.6);vec2 pq=mat2(.8,.6,-.6,.8)*p,dpx=dFdx(p),dpy=dFdy(p);float pw=sqrt(max(dot(dpx,dpx),dot(dpy,dpy)));float f13=mix(.5,ns(pq*9.+vec2(5.,2.)),1.-smoothstep(.2,.6,pw*9.)),f5=mix(.5,ns(pq*4.1+vec2(8.,3.)),1.-smoothstep(.2,.6,pw*4.1)),f3=mix(.5,ns(p*2.3),1.-smoothstep(.2,.6,pw*2.3)),fine=f3*.45+f5*.3+f13*.25;"
+  "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.99,1.,1.),smoothstep(.25,.75,mid*.5+big*.5))*(.96+.08*fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){vec2 mp=p+hh*vec2(.7,.4);float m1=n(mp*.3),m2=n(mp*.9+7.),g1=n(mp*2.6);vec3 rb=mix(vec3(.27,.26,.25),vec3(.58,.54,.48),m1*.55+m2*.45);rb=mix(rb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.17+3.))*.45);rb*=.8+.34*g1;rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5);rb=mix(mountainRock*(.75+.5*m1),rb,rfd);al=mix(al,rb,rkm);vec3 Np=Nf;float lq=.8;if(d<60.){vec3 t1=normalize(cross(Nf,abs(Nf.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(Nf,t1);float h0=hf(wp),a1=hf(wp+t1*.25)-h0,a2=hf(wp+t2*.25)-h0;Np=normalize(Nf-(a1*t1+a2*t2)*1.2*(1.-smoothstep(20.,60.,d)));lq=.8+.4*h0;}float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)))*lq;li=mix(li,lf,rkm*(.5+.5*rfd));}"
-  "vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,vec3(.55,.5,.46),sz*.7);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*n(p*9.));dt=mix(dt,vec3(.16,.29,.075),smoothstep(.4,.62,n(p*2.6+9.))*.85);dt=mix(dt,vec3(.09,.07,.05),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,vec3(.22,.36,.1),smoothstep(.45,.7,n(p*5.+2.))*.6*(1.-ra));vec3 rc=mix(gv,ac,ra);rc=mix(rc,sw,sz*.35*(1.-ra));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
-  "c=al*li*(.7+.55*(mid*.35+fine*.65));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);}"
+  "float rdm=0.;vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,mix(vec3(.74,.79,.88),vec3(.9,.93,.98),g2),sz*.92);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));float scv=sz*smoothstep(.32,.66,ns(p*.42+vec2(2.,8.)));vec3 snd=mix(vec3(.72,.62,.42),vec3(.84,.74,.52),g2),snv=mix(vec3(.82,.86,.93),vec3(.96,.98,1.),g2),grn=mix(mix(vec3(.16,.29,.075),vec3(.5,.46,.27),dz),vec3(.9,.94,1.),sz);ac=mix(ac,snv,scv*.95);ac=mix(ac,snd,dz*smoothstep(.4,.7,ns(p*.5+vec2(13.,3.)))*.65*(1.-hole)*(1.-cr*.7));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*ns(p*9.));dt=mix(dt,snd*(.92+.12*ns(p*5.)),dz);dt=mix(dt,snv,sz);dt=mix(dt,grn,smoothstep(.4,.62,ns(p*2.6+9.))*.85*(1.-dz*.6)*(1.-sz*.5));dt=mix(dt,mix(vec3(.09,.07,.05),vec3(.5,.58,.72),sz),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,snd,dz);gv=mix(gv,snv,sz);gv=mix(gv,grn,smoothstep(.45,.7,ns(p*5.+2.))*.6*(1.-ra)*(1.-dz*.7)*(1.-sz*.7));vec3 rc=mix(gv,ac,ra);rdm=max(pa,rg*ra*(1.-scv));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
+  "float snc=sz*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.55+ns(pq*.9+vec2(1.,5.))*.3+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.15;float Hh=(hs-.5)*.42,dep=0.;@DMF@Hh-=dep*.14;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm))*(1.-bm*(.5*dd+.12*hol))*mix(vec3(1.),vec3(.8,.88,1.06),bm*(dd*.8+.25*hol));}"
+  "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,fd=1.-smoothstep(30.,110.,d),hw=0.,ph;vec2 g=vec2(0.),k;"   // sea: six directional waves (analytic slopes) + one rippled noise octave near the eye
   "k=vec2(.31,.12);ph=dot(k,p)-tm*.9;hw+=.35*sin(ph);g+=.35*k*cos(ph);k=vec2(-.17,.29);ph=dot(k,p)-tm*1.1;hw+=.22*sin(ph);g+=.22*k*cos(ph);"
   "k=vec2(.62,-.45);ph=dot(k,p)-tm*1.6;hw+=.08*sin(ph);g+=.08*k*cos(ph);k=vec2(-.9,-.7);ph=dot(k,p)-tm*2.1;hw+=.04*sin(ph);g+=.04*k*cos(ph);"
@@ -209,7 +211,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.93,.75),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+mix(vec3(1.,1.,.96),vec3(1.,.7,.4),max(-vc.z,0.))*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,max(vc.z,0.));}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
-  "float ff=tx>3.5?0.:clamp(d/110.,0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
+  "float ff=tx>3.5?0.:clamp(d/(110.-50.*wsn),0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
 
 EM_JS(void, shfail, (const char* s), { alert('Shader error:\n' + UTF8ToString(s)); });
 static GLuint sh(GLenum t, const char* s) {
@@ -221,9 +223,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SLM, U_SMM, U_SINST, U_N };
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_SLM, U_SMM, U_SINST, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -243,13 +245,14 @@ static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P
 static int txV(float t) { int i = (int)(t + .5f); return i <= 0 ? V_T0 : i == 1 ? V_T1 : i == 2 ? V_T2 : i == 3 ? V_T3 : i <= 5 ? V_T4 : i == 6 ? V_T6 : i == 7 ? V_T7 : V_T8; }
 static void useTx() { useV(txV(txU)); }   // back to the world program after another program (shadow, player model) was used
 static string strRep(string s, const string& a, const string& b) { size_t i = s.find(a); if (i != string::npos) s.replace(i, a.size(), b); return s; }
-static bool nzOn = false; static GLuint nzTex = 0;   // texture-based value noise (see NTEX)
+static bool nzOn = false, dmOn = false; static GLuint nzTex = 0;   // texture-based value noise (see NTEX)
 static void mkProg(int k, const string& vs, const string& fs, bool shadow) {
   GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs.c_str())); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs.c_str()));
   const char* an[6] = {"p", "c", "i0", "i1", "i2", "i3"}; for (int a = 0; a < 6; a++) glBindAttribLocation(p, a, an[a]); glLinkProgram(p);
   Prog& P = PV[k]; P.p = p; P.dirty = U_ALL; for (int id = 0; id < U_N; id++) P.loc[id] = (shadow == (id >= U_SLM)) ? glGetUniformLocation(p, UNAME[id]) : -1;
   glUseProgram(p); curV = k; const char* tn[6] = {"t0", "t1", "t2", "t3", "t4", "t5"}; for (int t = 0; t < (shadow ? 4 : 6); t++) glUniform1i(glGetUniformLocation(p, tn[t]), 2 + t);
   if (!shadow && nzOn) glUniform1i(glGetUniformLocation(p, "nz"), 8);   // the noise texture lives on unit 8 for good
+  if (!shadow && dmOn) glUniform1i(glGetUniformLocation(p, "dm"), 9);   // the snow imprints live on unit 9 for good
   curV = -1;   // bound, but its uniforms are not uploaded yet: the next useV() binds it properly
 }
 static void tv(float x, float y, float z, float r, float g, float b) { vb.push_back({x, y, z, r, g, b}); }
@@ -1474,6 +1477,57 @@ static int oreCellC(int i, int j, float* ox, float* oz, int* ot) {
   const OreC& o = it->second; for (int k = 0; k < o.n; k++) { ox[k] = o.x[k]; oz[k] = o.z[k]; ot[k] = o.t[k]; } return o.n;
 }
 static void cragStep();
+// ---- snow imprints: steps, landings and felled trees press the snow in; the dent is then filled in again by drifting snow (faster in a snowfall) ----
+// A 512 x 512 torus of 5 cm cells around the player (25.6 m); the ground shader reads it from unit 9 (8 bit: 128 = flat, below = pushed up, above = pressed in).
+static const int DMN = 512; static const float DMC = .05f;
+static float dmH[DMN*DMN];   // > 0 pressed in, < 0 pushed up (the soft rim round a dent)
+static unsigned char dmB[DMN*DMN]; static GLuint dmTex = 0;
+static unsigned dmLive = 0, dmUp = 0;   // bit per band of 64 rows: has something in it / has to be uploaded
+static float dmBT[8], dmClk = 0.f, wxT = 0.f, wox = 0.f, woz = 0.f; static int dmCx = 0, dmCz = 0, dmBand = 0; static bool dmInit = false;
+EM_JS(float, snwHook, (float d), { return window.SNW !== undefined ? +window.SNW : d; });   // test hook: window.SNW = snowfall 0..1 (forced)
+EM_JS(void, snwOut, (float i, int live), { window.SNI = i; window.DML = live; });
+static float snowAt(float x, float z) { return sst(1.2f, 1.8f, 2.f*bioW(x, z)); }   // the same ramp as the ground shader's snow zone
+static void dmTouch(int row) { int b = (row & (DMN - 1)) >> 6; dmUp |= 1u << b; if (!(dmLive & (1u << b))) { dmLive |= 1u << b; dmBT[b] = dmClk; } }
+static void dmClearCol(int i) { int c = i & (DMN - 1); for (int r = 0; r < DMN; r++) if (dmH[r*DMN + c] != 0.f) { dmH[r*DMN + c] = 0.f; dmUp |= 1u << (r >> 6); } }
+static void dmClearRow(int j) { int r = j & (DMN - 1); float* p = dmH + r*DMN; for (int c = 0; c < DMN; c++) if (p[c] != 0.f) { memset(p, 0, DMN*sizeof(float)); dmUp |= 1u << (r >> 6); break; } }
+static void dmReset() { memset(dmH, 0, sizeof dmH); memset(dmB, 128, sizeof dmB); dmLive = 0; dmUp = 0xffu; dmInit = false; }
+static void dmShift(float x, float z) {   // the window follows the player: the rows / columns that fall out of it (and come in at the other edge of the torus) are wiped
+  int cx = (int)floorf(x/DMC), cz = (int)floorf(z/DMC);
+  if (!dmInit) { dmCx = cx; dmCz = cz; dmInit = true; return; }
+  int dx = cx - dmCx, dz = cz - dmCz;
+  if (abs(dx) >= DMN/2 || abs(dz) >= DMN/2) { memset(dmH, 0, sizeof dmH); dmUp = 0xffu; }
+  else { for (int s = 1; s <= dx; s++) dmClearCol(dmCx + s + 255); for (int s = 1; s <= -dx; s++) dmClearCol(dmCx - s - 256);
+         for (int s = 1; s <= dz; s++) dmClearRow(dmCz + s + 255); for (int s = 1; s <= -dz; s++) dmClearRow(dmCz - s - 256); }
+  dmCx = cx; dmCz = cz;
+}
+static void dmStamp(float x, float z, float dx, float dz, float hl, float hw, float depth) {   // an oriented ellipse (dx, dz = its long axis), half length hl, half width hw, with a soft rim
+  float R = fmaxf(hl, hw)*1.75f + DMC; int i0 = (int)floorf((x - R)/DMC), i1 = (int)floorf((x + R)/DMC), j0 = (int)floorf((z - R)/DMC), j1 = (int)floorf((z + R)/DMC);
+  if (i1 - i0 > 200 || j1 - j0 > 200) return;
+  float il = 1.f/hl, iw = 1.f/hw;
+  for (int j = j0; j <= j1; j++) { bool tch = false; float* row = dmH + (j & (DMN - 1))*DMN;
+    for (int i = i0; i <= i1; i++) {
+      float rx = (i + .5f)*DMC - x, rz = (j + .5f)*DMC - z, a = (rx*dx + rz*dz)*il, b = (-rx*dz + rz*dx)*iw, q = sqrtf(a*a + b*b); if (q > 1.75f) continue;
+      float v = ((1.f - sst(.55f, 1.f, q)) - .28f*sst(.9f, 1.15f, q)*(1.f - sst(1.2f, 1.75f, q)))*depth, &c = row[i & (DMN - 1)];
+      if (v > 0.f) { if (v > c) { c = v; tch = true; } } else if (v < 0.f && c <= 0.f && v < c) { c = v; tch = true; } }
+    if (tch) dmTouch(j); }
+}
+static void snowSteps(float x, float z, float ox, float oz, float y, float gy, bool jmp, float mag, float dt) {   // called every frame by update(): footprints, take-off and landing
+  dmShift(x, z);
+  static float airT = 0.f, dist = 0.f; static int foot = 0;
+  bool grd = y <= gy + .05f; float sn = snowAt(x, z), mv = hypotf(x - ox, z - oz);
+  if (mv > 2.f) { dist = 0.f; airT = 0.f; return; }   // a teleport
+  if (!grd) airT += dt; else { if (airT > .16f && sn > .3f) dmStamp(x, z, 0.f, 1.f, .36f, .3f, 1.f); airT = 0.f; }   // landing: both feet at once
+  if (jmp && sn > .3f) dmStamp(x, z, 0.f, 1.f, .28f, .2f, .8f);
+  if (grd && mv > 1e-4f) { dist += mv; float step = mag > .95f ? 1.05f : .78f;
+    if (dist >= step) { dist -= step; if (sn > .3f) { float hx = (x - ox)/mv, hz = (z - oz)/mv; foot ^= 1; float sd = foot ? .11f : -.11f; dmStamp(x - hz*sd, z + hx*sd, hx, hz, .17f, .075f, .8f); } } }
+}
+static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes down: its root and the trunk lying away from the player press the snow in; a boulder breaks: one round dent
+  if (snowAt(x, z) < .3f) return;
+  dmShift(px, pz);
+  float dx = x - px, dz = z - pz, l = hypotf(dx, dz) + 1e-4f; dx /= l; dz /= l;
+  if (tree) { dmStamp(x, z, dx, dz, .5f, .5f, 1.f); dmStamp(x + dx*1.9f, z + dz*1.9f, dx, dz, 1.9f, .32f, .9f); }
+  else dmStamp(x, z, dx, dz, .8f, .8f, .7f);
+}
 static void update(float dt) {
   PROF_SCOPE(1);
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
@@ -1531,6 +1585,7 @@ static void update(float dt) {
   float gy = surfaceY(px, pz, py, meshH(px, pz));
   bool jmp = false; if (gk(1) && !invOpen && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
     float mg = hypotf(sx, sy); bool air = py > gy + .15f;
     int rq = gk(14);   // the page's animation menu: 1..4 = play that emote, -1 = the X button
@@ -2323,7 +2378,7 @@ static void act() {
   }
   int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
   bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, o, d, bt), last = false;
-  if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
+  if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); }
   int m = bonus ? 2 : 1; char b[64];
   if (kd == 0 || kd == 3) { wood += 10*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d дерева" : "+%d дерева", 10*m); say(b); }
   else if (kd == 2) { thirst = fminf(100.f, thirst + 22); say("+22 воды"); }
@@ -2453,19 +2508,19 @@ static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U
 // render target switch on tile GPUs). After the opaque world the texture is laid over the screen with depth test LEQUAL on the far plane, so only
 // the pixels where the sky is still visible read it (one texture fetch per pixel).
 static const char* CVS = "attribute vec3 p;attribute vec3 c;varying vec3 vr;void main(){vr=c;gl_Position=vec4(p.xy,1.,1.);}";
-static const char* CFS = "precision highp float;varying vec3 vr;uniform vec3 ey;uniform vec3 sd;uniform vec3 fog;uniform vec3 zen;uniform float lit;uniform float tm;uniform float ns;uniform sampler2D cn;"
+static const char* CFS = "precision highp float;varying vec3 vr;uniform vec3 ey;uniform vec3 sd;uniform vec3 fog;uniform vec3 zen;uniform float lit;uniform float tm;uniform float ns;uniform float wsn;uniform sampler2D cn;"
   "const float B0=170.,B1=330.;"
   "float D(vec3 p){float h=(p.y-B0)/(B1-B0);vec2 q=p.xz*.00042+vec2(tm*.0007,tm*.00025);float cv=texture2D(cn,q).r;cv+=(texture2D(cn,q*1.9+vec2(h*.11,h*.07)).g-.5)*.18;"
-  "float ht=clamp((cv-.43)*2.6,0.,1.),dd=clamp((ht-h)*3.,0.,1.)*smoothstep(0.,.07,h)*step(h,1.);if(dd<=0.)return 0.;dd-=(texture2D(cn,q*3.7+vec2(h*.37,-h*.23)).a)*.3*(1.-dd*.5);return clamp(dd*1.6,0.,1.);}"
+  "float ht=clamp((cv-.43+.32*wsn)*2.6,0.,1.),dd=clamp((ht-h)*3.,0.,1.)*smoothstep(0.,.07,h)*step(h,1.);if(dd<=0.)return 0.;dd-=(texture2D(cn,q*3.7+vec2(h*.37,-h*.23)).a)*.3*(1.-dd*.5);return clamp(dd*1.6,0.,1.);}"
   "void main(){vec3 rd=normalize(vr);if(rd.y<.012){gl_FragColor=vec4(0.);return;}"
   "float t0=max((B0-ey.y)/rd.y,0.),t1=min((B1-ey.y)/rd.y,t0+520.),dt=(t1-t0)/ns,t=t0+dt*.5;"
   "vec3 L=normalize(sd);float si=clamp(L.y*2.5+.2,0.,1.),nt=1.-clamp(L.y*4.+.6,0.,1.),mu=dot(rd,L),ph=.85+.75*pow(max(mu,0.),8.);"
-  "vec3 sc=mix(vec3(1.,.62,.38),vec3(1.,.97,.92),smoothstep(.05,.4,L.y))*si,ab=fog*.78+vec3(.05),at=mix(fog,zen,.35)*.95+vec3(.1);"
+  "vec3 sc=mix(vec3(1.,.62,.38),vec3(1.,.97,.92),smoothstep(.05,.4,L.y))*si*(1.-.6*wsn),ab=fog*.78+vec3(.05),at=mix(fog,zen,.35)*.95+vec3(.1);"
   "float T=1.;vec3 C=vec3(0.);for(int i=0;i<16;i++){if(float(i)>=ns||T<.04)break;vec3 p=ey+rd*t;float d=D(p);"
-  "if(d>.001){float h=(p.y-B0)/(B1-B0),dl=D(p+L*28.)+D(p+L*70.)*.6,li=exp(-dl*1.8);vec3 col=sc*li*ph+mix(ab,at,h)*(.75+.25*li);float a=1.-exp(-d*dt*.018);C+=T*a*col;T*=1.-a;}t+=dt;}"
+  "if(d>.001){float h=(p.y-B0)/(B1-B0),dl=D(p+L*28.)+D(p+L*70.)*.6,li=exp(-dl*1.8);vec3 col=sc*li*ph+mix(ab,at,h)*(.75+.25*li);float a=1.-exp(-d*dt*.018*(1.+.8*wsn));C+=T*a*col;T*=1.-a;}t+=dt;}"
   "if(T<1.){vec3 cu=C/(1.-T);cu=1.-exp(-2.1*cu);C=cu*(1.-T);}"   // soft highlight roll-off: the sunlit tops keep their shading instead of clipping to flat white
   "float fd=smoothstep(.012,.11,rd.y),al=(1.-T)*fd;C=mix(C*fd,fog*al,smoothstep(900.,4200.,t0)*.85);"
-  "C*=mix(.45+.55*lit,.4,nt)*mix(vec3(1.),vec3(.55,.65,1.1),nt);gl_FragColor=vec4(C,al);}";
+  "C*=mix(.45+.55*lit,.4,nt)*mix(vec3(1.),vec3(.55,.65,1.1),nt)*(1.-.3*wsn);gl_FragColor=vec4(C,al);}";
 static const char* CCS = "precision mediump float;uniform sampler2D ct;uniform vec2 sc;uniform vec2 tx1;void main(){vec2 u=gl_FragCoord.xy*sc;gl_FragColor=.25*(texture2D(ct,u+vec2(tx1.x,tx1.y))+texture2D(ct,u+vec2(-tx1.x,tx1.y))+texture2D(ct,u+vec2(tx1.x,-tx1.y))+texture2D(ct,u-tx1));}";   // 4 bilinear taps = a soft tent filter over the small texture (no blocky up-scaling)
 static GLuint cpProg = 0, ccProg = 0, cFbo = 0, cTex = 0, cnTex = 0; static int cW = 0, cH = 0, cloudDv = 4; static float cloudNs = 10; static GLint cpU[8], ccU[2];
 static GLuint cProg(const char* vs, const char* fs) { GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs)); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs));
@@ -2481,7 +2536,7 @@ static GLuint skProg = 0; static GLint skU[4];
 static void cloudInit() {
   skProg = cProg(CVS, SFS); { const char* un[4] = {"sky", "zen", "sd", "tw"}; for (int i = 0; i < 4; i++) skU[i] = glGetUniformLocation(skProg, un[i]); }
   cpProg = cProg(CVS, CFS); ccProg = cProg(CVS, CCS);
-  const char* un[7] = {"ey", "sd", "fog", "zen", "lit", "tm", "ns"}; for (int i = 0; i < 7; i++) cpU[i] = glGetUniformLocation(cpProg, un[i]);
+  const char* un[8] = {"ey", "sd", "fog", "zen", "lit", "tm", "ns", "wsn"}; for (int i = 0; i < 8; i++) cpU[i] = glGetUniformLocation(cpProg, un[i]);
   glUseProgram(cpProg); glUniform1i(glGetUniformLocation(cpProg, "cn"), 0); glUseProgram(ccProg); glUniform1i(glGetUniformLocation(ccProg, "ct"), 0); ccU[0] = glGetUniformLocation(ccProg, "sc"); ccU[1] = glGetUniformLocation(ccProg, "tx1"); curV = -1;
   // tiling value-noise texture, 256 x 256: r = big shapes (4 cells across, 5 octaves), g = medium (16), b = fine (32), a = 8
   const int N = 256; vector<unsigned char> b(N*N*4); vector<float> v(N*N); const int F0[4] = {4, 16, 32, 8};
@@ -2520,7 +2575,7 @@ static void cloudPass(const float* sky, const float* top, float lt, float dt) { 
   glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
   glUseProgram(cpProg); curV = -1;
   glUniform3f(cpU[0], ex, ey, ez); glUniform3f(cpU[1], .62f*cosf(th), sinf(th), -.78f*cosf(th)); glUniform3fv(cpU[2], 1, sky); glUniform3fv(cpU[3], 1, top);
-  glUniform1f(cpU[4], lt); glUniform1f(cpU[5], ctm); glUniform1f(cpU[6], cloudNs);
+  glUniform1f(cpU[4], lt); glUniform1f(cpU[5], ctm); glUniform1f(cpU[6], cloudNs); glUniform1f(cpU[7], snowI);
   glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, cnTex);
   cloudQuad(true);
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H);
@@ -2601,8 +2656,58 @@ static void drawSpark(const float* A, float tm) {
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBufferData(GL_ARRAY_BUFFER, spk.v.size()*sizeof(V), spk.v.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)spk.v.size());
   glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE);
 }
+// ---- snowfall: the winter biome has weather. snowI (0..1) follows the winter weight at the player (+ a slow cycle between light and heavy snow); it greys the sky,
+// thickens the clouds, shortens the fog and drives the flakes (point sprites around the camera, wrapped in a box, all work in the vertex shader). ----
+static const char* SFVS = "attribute vec4 p;uniform mat4 m;uniform vec3 ey;uniform float tm;uniform vec2 wo;uniform float ps;uniform float dn;varying float al;"
+  "void main(){vec3 S=vec3(34.,20.,34.);float k=fract(p.x*91.7+p.z*37.3+p.y*11.9),sp=.8+1.1*k;vec3 w=p.xyz*S;w.y-=tm*sp;w.xz+=wo+vec2(sin(tm*.9+p.z*40.),cos(tm*.8+p.x*40.))*.35;"
+  "vec3 r=mod(w-ey+S*.5,S)-S*.5;vec4 c=m*vec4(ey+r,1.);gl_Position=c;float s=(.45+.9*fract(k*7.31))*ps/max(c.w,.5);gl_PointSize=clamp(s,1.5,10.);"
+  "float e=max(abs(r.x),abs(r.z))/(S.x*.5);al=(1.-smoothstep(.7,1.,e))*(1.-smoothstep(.8,1.,abs(r.y)/(S.y*.5)))*smoothstep(.4,1.4,c.w)*smoothstep(p.w,p.w+.08,dn)*clamp(s/1.5,0.,1.);}";
+static const char* SFFS = "precision mediump float;varying float al;uniform vec3 col;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=(1.-smoothstep(.1,1.,r))*al*.85;gl_FragColor=vec4(col*a,a);}";
+static GLuint sfProg = 0, sfVbo = 0; static GLint sfU[7]; static const int SFN = 2400;
+static int snowMax();
+static void snowInit() {
+  sfProg = cProg(SFVS, SFFS); const char* un[7] = {"m", "ey", "tm", "wo", "ps", "dn", "col"}; for (int i = 0; i < 7; i++) sfU[i] = glGetUniformLocation(sfProg, un[i]);
+  vector<float> f(SFN*4); unsigned sd = 2463534242u; auto rnd = [&]() { sd ^= sd << 13; sd ^= sd >> 17; sd ^= sd << 5; return (sd >> 8)/16777216.f; };
+  for (int i = 0; i < SFN; i++) { f[i*4] = rnd(); f[i*4 + 1] = rnd(); f[i*4 + 2] = rnd(); f[i*4 + 3] = (float)i/SFN; }
+  glGenBuffers(1, &sfVbo); glBindBuffer(GL_ARRAY_BUFFER, sfVbo); glBufferData(GL_ARRAY_BUFFER, f.size()*4, f.data(), GL_STATIC_DRAW);
+  if (dmOn) { dmReset(); glGenTextures(1, &dmTex); glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_2D, dmTex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, DMN, DMN, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, dmB);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glActiveTexture(GL_TEXTURE0); dmUp = 0; }
+  curV = -1;
+}
+static void snowTick(float dt) {   // every frame, before anything is drawn
+  wxT += dt; dmClk += dt;
+  float ww = sst(.35f, .8f, bioW(px, pz)), cyc = sst(.2f, .8f, .5f + .5f*sinf(wxT*.021f + 1.3f)), tgt = ww*(.3f + .7f*cyc);
+  float ov = snwHook(-1.f); if (ov >= 0.f) tgt = ov;
+  snowI += (tgt - snowI)*fminf(1.f, dt*.4f); if (snowI < .003f && tgt <= 0.f) snowI = 0.f;
+  float wa = wxT*.031f + 1.f, ws = .5f + 1.1f*snowI; wox += cosf(wa)*ws*dt; woz += sinf(wa)*ws*dt;
+  if (dmOn && dmTex) {
+    float rate = (1.f/110.f)*(1.f + 2.5f*snowI);
+    for (int t = 0; t < 8 && dmLive; t++) {   // one live band per frame: drifting snow fills the dents in (a pressed cell goes linearly to 0, a pushed up rim goes faster)
+      int b = dmBand; dmBand = (dmBand + 1) & 7; if (!(dmLive & (1u << b))) continue;
+      float db = dmClk - dmBT[b], rr = rate*db; dmBT[b] = dmClk; float* p = dmH + b*64*DMN; bool live = false;
+      for (int k = 0; k < 64*DMN; k++) { float v = p[k]; if (v > 0.f) { v -= rr*(1.f + .6f*v); if (v < 0.f) v = 0.f; p[k] = v; if (v > 0.f) live = true; } else if (v < 0.f) { v += rr*1.6f; if (v > 0.f) v = 0.f; p[k] = v; if (v < 0.f) live = true; } }
+      dmUp |= 1u << b; if (!live) dmLive &= ~(1u << b); break; }
+    for (int b = 0; b < 8 && dmUp; b++) if (dmUp & (1u << b)) {   // upload the bands that changed
+      unsigned char* o = dmB + b*64*DMN; const float* q = dmH + b*64*DMN; for (int k = 0; k < 64*DMN; k++) o[k] = (unsigned char)(128.5f + fminf(1.f, fmaxf(-1.f, q[k]))*127.f);
+      glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_2D, dmTex); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, b*64, DMN, 64, GL_LUMINANCE, GL_UNSIGNED_BYTE, o); glActiveTexture(GL_TEXTURE0); dmUp &= ~(1u << b); }
+  }
+  snwOut(snowI, (int)dmLive);
+}
+static void drawSnow(const float* A, float ex, float ey, float ez, float lt) {   // the flakes: after the opaque world and the player, depth tested, soft round sprites
+  if (!sfProg) return;
+  float dn = fminf(1.f, snowI*1.1f); int n = (int)fminf((float)snowMax(), SFN*dn + 8.f); if (n < 1) return;
+  float c = .2f + .8f*lt;
+  glUseProgram(sfProg); curV = -1; glUniformMatrix4fv(sfU[0], 1, 0, A); glUniform3f(sfU[1], ex, ey, ez); glUniform1f(sfU[2], wxT); glUniform2f(sfU[3], wox, woz); glUniform1f(sfU[4], H*.0144f); glUniform1f(sfU[5], dn); glUniform3f(sfU[6], .96f*c, .98f*c, c);
+  glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, sfVbo); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 16, (void*)0);
+  glDrawArrays(GL_POINTS, 0, n);
+  glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
+}
 static void render(float dt) {
   PROF_SCOPE(0);
+  snowTick(dt);
   grassBend(dt);
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
   dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
@@ -2614,6 +2719,8 @@ static void render(float dt) {
   plyJoints(bx0, py, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
+  if (snowI > .001f) { float g1 = sky[0]*.3f + sky[1]*.59f + sky[2]*.11f, g2 = top[0]*.3f + top[1]*.59f + top[2]*.11f, a1 = .78f*snowI; static const float tn[3] = {.97f, .99f, 1.05f};   // snowfall: a grey sky, no orange glow
+    for (int i = 0; i < 3; i++) { sky[i] += (g1*tn[i]*.93f - sky[i])*a1; top[i] += (g2*tn[i]*.8f - top[i])*a1; } tw *= 1.f - .8f*snowI; }
   cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
   if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
@@ -2626,7 +2733,7 @@ static void render(float dt) {
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
-  static float tt = 0; tt += dt; float lt = .25f + .75f*k;
+  static float tt = 0; tt += dt; float lt = (.25f + .75f*k)*(1.f - .22f*snowI);
   {
     float I0[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
@@ -2634,9 +2741,9 @@ static void render(float dt) {
     glUseProgram(skProg); curV = -1;   // the sky: one full-screen quad, the colour is worked out per pixel from the view ray (gradient, glow around the sun at sunrise / sunset)
     glUniform3fv(skU[0], 1, sky); glUniform3fv(skU[1], 1, top); glUniform3fv(skU[2], 1, sd); glUniform1f(skU[3], tw);
     cloudQuad(true);
-    uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw);
+    uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw); uF(U_SN, snowI);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
-    float night = fminf(fmaxf(.3f - sn*3.5f, 0.f), 1.f);   // stars only when the sun is under the horizon
+    float night = fminf(fmaxf(.3f - sn*3.5f, 0.f), 1.f)*(1.f - snowI);   // stars only when the sun is under the horizon
     if (night > .02f) {
       for (int i = 0; i < 170; i++) {
         float a = vn(i, 11)*6.2832f, e = .06f + 1.45f*vn(11, i), qx = cosf(a)*cosf(e), qy = sinf(e), qz = sinf(a)*cosf(e), s0 = .5f + .9f*vn(i, 12), br = night*(.35f + .65f*vn(i, 13));
@@ -2661,13 +2768,14 @@ static void render(float dt) {
   frustumFrom(fr, A);
   if (shOn) { uMat(U_LM, shLM); { const float* M = shLM; uV3(U_LSE, M[0]*cxp + M[4]*cyp + M[8]*czp + M[12], M[1]*cxp + M[5]*cyp + M[9]*czp + M[13], M[2]*cxp + M[6]*cyp + M[10]*czp + M[14]); } uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
   uF(U_SS, shOn ? 1.f : 0.f);
-  drawWorld(A, sky, lt, .25f + .75f*k);
+  drawWorld(A, sky, lt, (.25f + .75f*k)*(1.f - .22f*snowI));
   sparkFocus(); drawSpark(A, tt);
   if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f - .05f*u2, .52f + .36f*u2, .26f + .46f*u2}, shOn, !tpv};
     glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, py, bz0, plyCastAng, ld, E); }
+  if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {
@@ -2690,7 +2798,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
   double tn0 = emscripten_get_now();
 #endif
   Cfg c; c.seed = wcf(0, 12345); c.size = (float)wcf(1, 1.4); c.plat = (int)wcf(2, 8); c.loops = (int)wcf(3, 1); c.trails = (int)wcf(4, 8);
-  genWorld(c); resetWorldCaches();
+  genWorld(c); resetWorldCaches(); dmReset(); snowI = 0.f;
   px = spX; pz = spZ; py = meshH(px, pz); vy = 0; yaw = spYaw; pitch = 0; blks.clear();
   mapStart();
   rdirty = true; rasterWindow(px, pz);   // the grass bake needs the road mask around the player
@@ -2703,6 +2811,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
 static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
+static int snowMax() { return SFN - (gqSh ? 500 : 0) - (gqCl ? 500 : 0); }   // fewer flakes on the lighter quality levels
 static void autoReset() { autoS = 1; aPrevS = 0; aWait = 4; aBack = 30; aN = 0; aGood = 0; aT0 = 0; aRaise = -1e9; aHold = emscripten_get_now() + 3000; }
 static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 55 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
   aN++; if (aT0 == 0) { aT0 = now; aN = 0; return; }
@@ -2755,13 +2864,15 @@ EM_JS(int, nzOff, (), {   // ?nz=0 / ?nz=1 chooses the ALU hash noise / the nois
   return 0; });
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;
-  { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff();
+  { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff(); dmOn = mu >= 10;
     if (nzOn) { fs0 = strRep(fs0, NALU, NTEX);
       if (!nzTex) { static unsigned char nb[512*512]; for (int y = 0; y < 512; y++) for (int x = 0; x < 512; x++) { unsigned u = (unsigned)x*374761393u + (unsigned)y*668265263u + 977u; u = (u ^ (u >> 13))*1274126177u; u ^= u >> 16; nb[y*512 + x] = (unsigned char)(u & 255); }
         glGenTextures(1, &nzTex); glActiveTexture(GL_TEXTURE8); glBindTexture(GL_TEXTURE_2D, nzTex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, 512, 512, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, nb);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); } } }
+  fs0 = strRep(fs0, "@DMU@", dmOn ? "uniform sampler2D dm;" : "");
+  fs0 = strRep(fs0, "@DMF@", dmOn ? "if(d<16.){vec2 u=wp.xz*20.,ui=floor(u),uf=u-ui;uf=uf*uf*(3.-2.*uf);float q=texture2D(dm,(ui+uf+.5)*.001953125).r;dep=(q*255.-128.)*.007874*(1.-smoothstep(9.,12.,length(wp.xz-ey.xz)));}" : "");
   // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
 #ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
   { int dx = dbgxGet(); const char* M = "void main(){if(tx>.5&&tx<1.5&&d>=110.)";
@@ -2789,7 +2900,7 @@ int main() {
 #ifdef NO_INST
   instOk = false;
 #endif
-  buildWorldProgs(); cloudInit(); sparkInit();
+  buildWorldProgs(); cloudInit(); sparkInit(); snowInit();
   uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
