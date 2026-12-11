@@ -1,0 +1,81 @@
+shared:INFO: (Emscripten: Running sanity checks)
+main.cpp:2865:1: warning: unknown escape sequence '\d' [-Wunknown-escape-sequence]
+ 2865 | EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:71:71: note: expanded from macro 'EM_JS'
+   71 | #define EM_JS(ret, name, params, ...) _EM_JS(ret, name, name, params, #__VA_ARGS__)
+      |                                                                       ^~~~~~~~~~~~
+<scratch space>:117:44: note: expanded from here
+  117 | "{ var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; }"
+      |                                            ^~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:68:20: note: expanded from macro '_EM_JS'
+   68 |     #params "<::>" code;                                                       \
+      |                    ^~~~
+main.cpp:2865:1: warning: unknown escape sequence '\d' [-Wunknown-escape-sequence]
+ 2865 | EM_JS(float, rayK, (int i, float d), { var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; });   // test hook: ?rk=<density>,<gain> of the sun shafts
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:71:71: note: expanded from macro 'EM_JS'
+   71 | #define EM_JS(ret, name, params, ...) _EM_JS(ret, name, name, params, #__VA_ARGS__)
+      |                                                                       ^~~~~~~~~~~~
+<scratch space>:117:53: note: expanded from here
+  117 | "{ var m = location.search.match(/[?&]rk=([\d.]+),([\d.]+)/); return m ? +m[1 + i] : d; }"
+      |                                                     ^~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:68:20: note: expanded from macro '_EM_JS'
+   68 |     #params "<::>" code;                                                       \
+      |                    ^~~~
+main.cpp:2866:1: warning: unknown escape sequence '\d' [-Wunknown-escape-sequence]
+ 2866 | EM_JS(int, nzOff, (), {   // ?nz=0 / ?nz=1 chooses the ALU hash noise / the noise texture and remembers the choice (also for the home-screen icon, which has no address bar); ?nz=2 forgets it. Default: the texture
+      | ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2867 |   var m = location.search.match(/[?&]nz=(\d)/), k = 'minirust.nz';
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2868 |   try { if (m) { if (m[1] === '2') localStorage.removeItem(k); else localStorage.setItem(k, m[1]); } var v = localStorage.getItem(k); if (v === '0') return 1; } catch (e) { if (m && m[1] === '0') return 1; }
+      |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2869 |   return 0; });
+      |   ~~~~~~~~~~~~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:71:71: note: expanded from macro 'EM_JS'
+   71 | #define EM_JS(ret, name, params, ...) _EM_JS(ret, name, name, params, #__VA_ARGS__)
+      |                                                                       ^~~~~~~~~~~~
+<scratch space>:122:43: note: expanded from here
+  122 | "{ var m = location.search.match(/[?&]nz=(\d)/), k = 'minirust.nz'; try { if (m) { if (m[1] === '2') localStorage.removeItem(k); else localStorage.setItem(k, m[1]); } var v = localStorage.getItem(k); if (v === '0') return 1; } catch (e) { if (m && m[1] === '0') return 1; } return 0; }"
+      |                                           ^~
+/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/include/emscripten/em_js.h:68:20: note: expanded from macro '_EM_JS'
+   68 |     #params "<::>" code;                                                       \
+      |                    ^~~~
+3 warnings generated.
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libGL-getprocaddr.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libGL-getprocaddr.a" for subsequent builds)
+system_libs:INFO: compiled 4 inputs in 0.17s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libal.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libal.a" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libhtml5.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libhtml5.a" for subsequent builds)
+system_libs:INFO: compiled 5 inputs in 0.28s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libstubs.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libstubs.a" for subsequent builds)
+system_libs:INFO: compiled 2 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libnoexit.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libnoexit.a" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libc.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libc.a" for subsequent builds)
+system_libs:INFO: compiled 1028 inputs in 5.86s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libemmalloc.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libemmalloc.a" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.20s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libcompiler_rt.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libcompiler_rt.a" for subsequent builds)
+system_libs:INFO: compiled 162 inputs in 1.24s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libc++-noexcept.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libc++-noexcept.a" for subsequent builds)
+system_libs:INFO: compiled 55 inputs in 11.86s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libc++abi-noexcept.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libc++abi-noexcept.a" for subsequent builds)
+system_libs:INFO: compiled 16 inputs in 1.53s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm32-emscripten/lto/libsockets.a... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/sysroot/lib/wasm32-emscripten/lto/libsockets.a" for subsequent builds)
+system_libs:INFO: compiled 27 inputs in 0.48s
+cache:INFO:  - ok
+cache:INFO: generating system asset: symbol_lists/0a36ca325a014d21c0a106c9566af3eb077e666f.json... (this will be cached in "/home/runner/work/_temp/9c32a20f-323e-4109-9dcb-70b3e87cb936/emsdk-main/upstream/emscripten/cache/symbol_lists/0a36ca325a014d21c0a106c9566af3eb077e666f.json" for subsequent builds)
+cache:INFO:  - ok
+-rw-r--r-- 1 runner runner  60800 Dec 11 12:35 game.js
+-rwxr-xr-x 1 runner runner 350091 Dec 11 12:35 game.wasm
