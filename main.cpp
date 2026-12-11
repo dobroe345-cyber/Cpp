@@ -2534,9 +2534,9 @@ static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky
   "float g=tw*pow(mu,2.5)*exp(-max(y,0.)*1.5);c=mix(c,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(mu,12.)),clamp(g*.8,0.,.85));"   // the glow of the sunrise / sunset: a wide arch around the sun, orange outside, yellow near the sun
   "c=mix(c,vec3(.55,.5,.7),tw*.18*max(-dot(r,L),0.)*exp(-abs(y)*2.5)*(1.-t));"   // the cool pink-violet band on the opposite side of the sky
   "c+=vec3(1.,.9,.7)*pow(mu,60.)*.3*si;"   // a bright halo around the sun at day
-  "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*5.0930,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
-  "float h0=fract(sin(mod(i0,32.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,32.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,64.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,64.)*91.7)*23758.5453);"
-  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.93,.78)*pow(mu,9.)*.34*si*(1.-.85*wsn)*smoothstep(.38,.78,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
+  "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*3.8197,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
+  "float h0=fract(sin(mod(i0,24.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,24.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,48.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,48.)*91.7)*23758.5453);"
+  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.93,.78)*pow(mu,9.)*.2*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
 static GLuint skProg = 0; static GLint skU[5];
 static void cloudInit() {
