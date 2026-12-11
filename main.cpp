@@ -164,7 +164,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float te=min(1.,38./dist),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 d=(ls.xyz/ls.w-lse)*te;float s=0.;"
   "for(int i=0;i<8;i++){vec3 q=(lse+d*((float(i)+jt)*.125))*.5+.5;float ins=1.-smoothstep(.78,.95,max(abs(q.x-.5),abs(q.y-.5))*2.);s+=mix(1.,(q.z-.004>up(texture2D(sm,q.xy)))?0.:1.,ins);}"
   "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);s*=.125;float v=ph*s*s*1.4*(1.-exp(-dist*te*@D@))*hd;"
-  "if(dist>38.){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));vec2 q=vec2(dot(r,u),dot(r,cross(L,u)));q/=max(length(q),1e-4);float st=n(q*4.+vec2(3.,9.))*.55+n(q*9.+vec2(1.,4.))*.45;v+=ph*1.4*hd*(1.-exp(-(dist-38.)*.07))*smoothstep(.3,.7,st)*.9;}return v;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun. Beyond the shadow box (the far forest seen from outside) there is no shadow data: there the shafts are radial streaks around the sun axis (a ring of noise over the angle round the sun)
+  "if(dist>38.){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));vec2 q=vec2(dot(r,u),dot(r,cross(L,u)));q/=max(length(q),1e-4);float st=n(q*4.+vec2(3.,9.))*.55+n(q*9.+vec2(1.,4.))*.45;v+=ph*1.4*exp(-max(wp.y-ey.y,0.)*.03)*(1.-exp(-(dist-38.)*.07))*smoothstep(.3,.7,st)*2.2;}return v;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun. Beyond the shadow box (the far forest seen from outside) there is no shadow data: there the shafts are radial streaks around the sun axis (a ring of noise over the angle round the sun)
   "float cap(vec3 A,vec3 B,float r,vec3 L){vec3 u=B-A,w=wp-A;float a=dot(u,u),b=dot(u,L),dd=dot(u,w),e=dot(L,w),s=clamp((dd-b*e)/max(a-b*b,1e-4),0.,1.),t=max(b*s-e,0.);return smoothstep(r*.6,r+.03+.035*t,length(w+L*t-u*s));}"   // the ray from the point to the sun against a capsule (a bone of the player): 0 inside, 1 outside, a soft edge that widens with the distance
   "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
   "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
@@ -2528,16 +2528,19 @@ static const char* CCS = "precision mediump float;uniform sampler2D ct;uniform v
 static GLuint cpProg = 0, ccProg = 0, cFbo = 0, cTex = 0, cnTex = 0; static int cW = 0, cH = 0, cloudDv = 4; static float cloudNs = 10; static GLint cpU[8], ccU[2];
 static GLuint cProg(const char* vs, const char* fs) { GLuint p = glCreateProgram(); glAttachShader(p, sh(GL_VERTEX_SHADER, vs)); glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs));
   glBindAttribLocation(p, 0, "p"); glBindAttribLocation(p, 1, "c"); glLinkProgram(p); return p; }
-static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky;uniform vec3 zen;uniform vec3 sd;uniform float tw;"
+static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky;uniform vec3 zen;uniform vec3 sd;uniform float tw;uniform float wsn;"
   "void main(){vec3 r=normalize(vr);float y=r.y,t=smoothstep(0.,.7,y);vec3 L=normalize(sd);float mu=max(dot(r,L),0.),si=clamp(L.y*3.,0.,1.);vec3 c=mix(sky,zen,t);"
   "float q=mu*mu;q*=q;c=mix(c,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(y)*2.2),0.,.9));"   // the same orange haze as the fog of the ground (fgc), so the far hills join the sky
   "float g=tw*pow(mu,2.5)*exp(-max(y,0.)*1.5);c=mix(c,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(mu,12.)),clamp(g*.8,0.,.85));"   // the glow of the sunrise / sunset: a wide arch around the sun, orange outside, yellow near the sun
   "c=mix(c,vec3(.55,.5,.7),tw*.18*max(-dot(r,L),0.)*exp(-abs(y)*2.5)*(1.-t));"   // the cool pink-violet band on the opposite side of the sky
   "c+=vec3(1.,.9,.7)*pow(mu,60.)*.3*si;"   // a bright halo around the sun at day
+  "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*5.0930,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
+  "float h0=fract(sin(mod(i0,32.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,32.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,64.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,64.)*91.7)*23758.5453);"
+  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.93,.78)*pow(mu,9.)*.34*si*(1.-.85*wsn)*smoothstep(.38,.78,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
-static GLuint skProg = 0; static GLint skU[4];
+static GLuint skProg = 0; static GLint skU[5];
 static void cloudInit() {
-  skProg = cProg(CVS, SFS); { const char* un[4] = {"sky", "zen", "sd", "tw"}; for (int i = 0; i < 4; i++) skU[i] = glGetUniformLocation(skProg, un[i]); }
+  skProg = cProg(CVS, SFS); { const char* un[5] = {"sky", "zen", "sd", "tw", "wsn"}; for (int i = 0; i < 5; i++) skU[i] = glGetUniformLocation(skProg, un[i]); }
   cpProg = cProg(CVS, CFS); ccProg = cProg(CVS, CCS);
   const char* un[8] = {"ey", "sd", "fog", "zen", "lit", "tm", "ns", "wsn"}; for (int i = 0; i < 8; i++) cpU[i] = glGetUniformLocation(cpProg, un[i]);
   glUseProgram(cpProg); glUniform1i(glGetUniformLocation(cpProg, "cn"), 0); glUseProgram(ccProg); glUniform1i(glGetUniformLocation(ccProg, "ct"), 0); ccU[0] = glGetUniformLocation(ccProg, "sc"); ccU[1] = glGetUniformLocation(ccProg, "tx1"); curV = -1;
@@ -2744,7 +2747,7 @@ static void render(float dt) {
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
     glDisable(GL_DEPTH_TEST);
     glUseProgram(skProg); curV = -1;   // the sky: one full-screen quad, the colour is worked out per pixel from the view ray (gradient, glow around the sun at sunrise / sunset)
-    glUniform3fv(skU[0], 1, sky); glUniform3fv(skU[1], 1, top); glUniform3fv(skU[2], 1, sd); glUniform1f(skU[3], tw);
+    glUniform3fv(skU[0], 1, sky); glUniform3fv(skU[1], 1, top); glUniform3fv(skU[2], 1, sd); glUniform1f(skU[3], tw); glUniform1f(skU[4], snowI);
     cloudQuad(true);
     uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw); uF(U_SN, snowI);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
