@@ -184,11 +184,11 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
   "float g=0.;if(lfx||!(rk||pc))g=n(wp.xz*5.+wp.y*3.)*.55+n(wp.xz*19.+wp.y*11.)*.45;c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<10.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=ns(p*.07),mid=ns(p*.6);vec2 pq=mat2(.8,.6,-.6,.8)*p,dpx=dFdx(p),dpy=dFdy(p);float pw=sqrt(max(dot(dpx,dpx),dot(dpy,dpy)));float f13=mix(.5,ns(pq*9.+vec2(5.,2.)),1.-smoothstep(.2,.6,pw*9.)),f5=mix(.5,ns(pq*4.1+vec2(8.,3.)),1.-smoothstep(.2,.6,pw*4.1)),f3=mix(.5,ns(p*2.3),1.-smoothstep(.2,.6,pw*2.3)),fine=f3*.45+f5*.3+f13*.25;"
-  "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.86,.9,.97),vec3(.99,1.,1.),smoothstep(.25,.75,mid*.5+big*.5))*(.96+.08*fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
+  "vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+n(p*9.)*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.93,.95,.99),vec3(1.),smoothstep(.3,.7,mid*.5+big*.5))*(.97+.06*fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
   "vec3 al=mix(gr,sa,sf);al=mix(al,ds*(.9+.2*sin(p.x*.5+p.y*.3+n(p*.15)*6.)),dz);al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.3,.5,hh));vec3 mountainRock=mix(vec3(.34,.35,.32),vec3(.56,.52,.45),fine);float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl)),rfd=1.-smoothstep(70.,150.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.01){vec2 mp=p+hh*vec2(.7,.4);float m1=n(mp*.3),m2=n(mp*.9+7.),g1=n(mp*2.6);vec3 rb=mix(vec3(.27,.26,.25),vec3(.58,.54,.48),m1*.55+m2*.45);rb=mix(rb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.17+3.))*.45);rb*=.8+.34*g1;rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5);rb=mix(mountainRock*(.75+.5*m1),rb,rfd);al=mix(al,rb,rkm);vec3 Np=Nf;float lq=.8;if(d<60.){vec3 t1=normalize(cross(Nf,abs(Nf.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(Nf,t1);float h0=hf(wp),a1=hf(wp+t1*.25)-h0,a2=hf(wp+t2*.25)-h0;Np=normalize(Nf-(a1*t1+a2*t2)*1.2*(1.-smoothstep(20.,60.,d)));lq=.8+.4*h0;}float lf=.45+.65*max(0.,dot(Np,vec3(.4,.75,-.5)))*lq;li=mix(li,lf,rkm*(.5+.5*rfd));}"
   "float rdm=0.;vec4 rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,mix(vec3(.74,.79,.88),vec3(.9,.93,.98),g2),sz*.92);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));float scv=sz*smoothstep(.32,.66,ns(p*.42+vec2(2.,8.)));vec3 snd=mix(vec3(.72,.62,.42),vec3(.84,.74,.52),g2),snv=mix(vec3(.82,.86,.93),vec3(.96,.98,1.),g2),grn=mix(mix(vec3(.16,.29,.075),vec3(.5,.46,.27),dz),vec3(.9,.94,1.),sz);ac=mix(ac,snv,scv*.95);ac=mix(ac,snd,dz*smoothstep(.4,.7,ns(p*.5+vec2(13.,3.)))*.65*(1.-hole)*(1.-cr*.7));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*ns(p*9.));dt=mix(dt,snd*(.92+.12*ns(p*5.)),dz);dt=mix(dt,snv,sz);dt=mix(dt,grn,smoothstep(.4,.62,ns(p*2.6+9.))*.85*(1.-dz*.6)*(1.-sz*.5));dt=mix(dt,mix(vec3(.09,.07,.05),vec3(.5,.58,.72),sz),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,snd,dz);gv=mix(gv,snv,sz);gv=mix(gv,grn,smoothstep(.45,.7,ns(p*5.+2.))*.6*(1.-ra)*(1.-dz*.7)*(1.-sz*.7));vec3 rc=mix(gv,ac,ra);rdm=max(pa,rg*ra*(1.-scv));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
-  "float snc=sz*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.55+ns(pq*.9+vec2(1.,5.))*.3+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.15;float Hh=(hs-.5)*.3,dep=0.;@DMF@Hh-=dep*.14;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.6))*(1.-bm*(.5*dd+.05*hol))*mix(vec3(1.),vec3(.82,.9,1.06),bm*(dd*.8+.1*hol));}"
+  "float snc=sz*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.6+ns(pq*.9+vec2(1.,5.))*.34+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.06;float Hh=(hs-.5)*.2,dep=0.;@DMF@Hh-=dep*.1;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.6))*(1.-bm*(.28*dd+.04*hol))*mix(vec3(1.),vec3(.84,.91,1.05),bm*(dd*.9+.1*hol))*(1.+.06*bm);}"
   "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);}"
   "else if(tx<2.5){vec2 p=wp.xz;float dp=vc.r+wo,fd=1.-smoothstep(30.,110.,d),hw=0.,ph;vec2 g=vec2(0.),k;"   // sea: six directional waves (analytic slopes) + one rippled noise octave near the eye
   "k=vec2(.31,.12);ph=dot(k,p)-tm*.9;hw+=.35*sin(ph);g+=.35*k*cos(ph);k=vec2(-.17,.29);ph=dot(k,p)-tm*1.1;hw+=.22*sin(ph);g+=.22*k*cos(ph);"
@@ -1478,8 +1478,8 @@ static int oreCellC(int i, int j, float* ox, float* oz, int* ot) {
 }
 static void cragStep();
 // ---- snow imprints: steps, landings and felled trees press the snow in; the dent is then filled in again by drifting snow (faster in a snowfall) ----
-// A 512 x 512 torus of 5 cm cells around the player (25.6 m); the ground shader reads it from unit 9 (8 bit: 128 = flat, below = pushed up, above = pressed in).
-static const int DMN = 512; static const float DMC = .05f;
+// A 1024 x 1024 torus of 3 cm cells around the player (30.7 m); the ground shader reads it from unit 9 (8 bit: 128 = flat, below = pushed up, above = pressed in).
+static const int DMN = 1024, DMB = DMN/8; static const float DMC = .03f;
 static float dmH[DMN*DMN];   // > 0 pressed in, < 0 pushed up (the soft rim round a dent)
 static unsigned char dmB[DMN*DMN]; static GLuint dmTex = 0;
 static unsigned dmLive = 0, dmUp = 0;   // bit per band of 64 rows: has something in it / has to be uploaded
@@ -1488,17 +1488,17 @@ EM_JS(float, snwHook, (float d), { return window.SNW !== undefined ? +window.SNW
 EM_JS(float, dmsK, (), { return window.DMS ? +window.DMS : 1; });   // test hook: window.DMS = how many times faster the dents fill in
 EM_JS(void, snwOut, (float i, int live), { window.SNI = i; window.DML = live; });
 static float snowAt(float x, float z) { return sst(1.2f, 1.8f, 2.f*bioW(x, z)); }   // the same ramp as the ground shader's snow zone
-static void dmTouch(int row) { int b = (row & (DMN - 1)) >> 6; dmUp |= 1u << b; if (!(dmLive & (1u << b))) { dmLive |= 1u << b; dmBT[b] = dmClk; } }
-static void dmClearCol(int i) { int c = i & (DMN - 1); for (int r = 0; r < DMN; r++) if (dmH[r*DMN + c] != 0.f) { dmH[r*DMN + c] = 0.f; dmUp |= 1u << (r >> 6); } }
-static void dmClearRow(int j) { int r = j & (DMN - 1); float* p = dmH + r*DMN; for (int c = 0; c < DMN; c++) if (p[c] != 0.f) { memset(p, 0, DMN*sizeof(float)); dmUp |= 1u << (r >> 6); break; } }
+static void dmTouch(int row) { int b = (row & (DMN - 1))/DMB; dmUp |= 1u << b; if (!(dmLive & (1u << b))) { dmLive |= 1u << b; dmBT[b] = dmClk; } }
+static void dmClearCol(int i) { int c = i & (DMN - 1); for (int r = 0; r < DMN; r++) if (dmH[r*DMN + c] != 0.f) { dmH[r*DMN + c] = 0.f; dmUp |= 1u << (r/DMB); } }
+static void dmClearRow(int j) { int r = j & (DMN - 1); float* p = dmH + r*DMN; for (int c = 0; c < DMN; c++) if (p[c] != 0.f) { memset(p, 0, DMN*sizeof(float)); dmUp |= 1u << (r/DMB); break; } }
 static void dmReset() { memset(dmH, 0, sizeof dmH); memset(dmB, 128, sizeof dmB); dmLive = 0; dmUp = 0xffu; dmInit = false; }
 static void dmShift(float x, float z) {   // the window follows the player: the rows / columns that fall out of it (and come in at the other edge of the torus) are wiped
   int cx = (int)floorf(x/DMC), cz = (int)floorf(z/DMC);
   if (!dmInit) { dmCx = cx; dmCz = cz; dmInit = true; return; }
   int dx = cx - dmCx, dz = cz - dmCz;
   if (abs(dx) >= DMN/2 || abs(dz) >= DMN/2) { memset(dmH, 0, sizeof dmH); dmUp = 0xffu; }
-  else { for (int s = 1; s <= dx; s++) dmClearCol(dmCx + s + 255); for (int s = 1; s <= -dx; s++) dmClearCol(dmCx - s - 256);
-         for (int s = 1; s <= dz; s++) dmClearRow(dmCz + s + 255); for (int s = 1; s <= -dz; s++) dmClearRow(dmCz - s - 256); }
+  else { for (int s = 1; s <= dx; s++) dmClearCol(dmCx + s + DMN/2 - 1); for (int s = 1; s <= -dx; s++) dmClearCol(dmCx - s - DMN/2);
+         for (int s = 1; s <= dz; s++) dmClearRow(dmCz + s + DMN/2 - 1); for (int s = 1; s <= -dz; s++) dmClearRow(dmCz - s - DMN/2); }
   dmCx = cx; dmCz = cz;
 }
 static void dmStamp(float x, float z, float dx, float dz, float hl, float hw, float depth) {   // an oriented ellipse (dx, dz = its long axis), half length hl, half width hw, with a soft rim
@@ -2661,10 +2661,10 @@ static void drawSpark(const float* A, float tm) {
 // thickens the clouds, shortens the fog and drives the flakes (point sprites around the camera, wrapped in a box, all work in the vertex shader). ----
 static const char* SFVS = "attribute vec4 p;uniform mat4 m;uniform vec3 ey;uniform float tm;uniform vec2 wo;uniform float ps;uniform float dn;varying float al;"
   "void main(){vec3 S=vec3(34.,20.,34.);float k=fract(p.x*91.7+p.z*37.3+p.y*11.9),sp=.8+1.1*k;vec3 w=p.xyz*S;w.y-=tm*sp;w.xz+=wo+vec2(sin(tm*.9+p.z*40.),cos(tm*.8+p.x*40.))*.35;"
-  "vec3 r=mod(w-ey+S*.5,S)-S*.5;vec4 c=m*vec4(ey+r,1.);gl_Position=c;float s=(.45+.9*fract(k*7.31))*ps/max(c.w,.5);gl_PointSize=clamp(s,1.5,10.);"
-  "float e=max(abs(r.x),abs(r.z))/(S.x*.5);al=(1.-smoothstep(.7,1.,e))*(1.-smoothstep(.8,1.,abs(r.y)/(S.y*.5)))*smoothstep(.4,1.4,c.w)*smoothstep(p.w,p.w+.08,dn)*clamp(s/1.5,0.,1.);}";
-static const char* SFFS = "precision mediump float;varying float al;uniform vec3 col;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=(1.-smoothstep(.1,1.,r))*al*.85;gl_FragColor=vec4(col*a,a);}";
-static GLuint sfProg = 0, sfVbo = 0; static GLint sfU[7]; static const int SFN = 2400;
+  "vec3 r=mod(w-ey+S*.5,S)-S*.5;vec4 c=m*vec4(ey+r,1.);gl_Position=c;float s=(.45+.9*fract(k*7.31))*ps/max(c.w,.5);gl_PointSize=clamp(s,2.5,14.);"
+  "float e=max(abs(r.x),abs(r.z))/(S.x*.5);al=(1.-smoothstep(.7,1.,e))*(1.-smoothstep(.8,1.,abs(r.y)/(S.y*.5)))*smoothstep(.4,1.4,c.w)*smoothstep(p.w,p.w+.08,dn)*clamp(s/2.5,0.,1.);}";
+static const char* SFFS = "precision mediump float;varying float al;uniform vec3 col;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);float a=(1.-smoothstep(.3,1.,r))*al*.9;gl_FragColor=vec4(col*a,a);}";
+static GLuint sfProg = 0, sfVbo = 0; static GLint sfU[7]; static const int SFN = 3600;
 static int snowMax();
 static void snowInit() {
   sfProg = cProg(SFVS, SFFS); const char* un[7] = {"m", "ey", "tm", "wo", "ps", "dn", "col"}; for (int i = 0; i < 7; i++) sfU[i] = glGetUniformLocation(sfProg, un[i]);
@@ -2687,12 +2687,12 @@ static void snowTick(float dt) {   // every frame, before anything is drawn
     float rate = (1.f/110.f)*(1.f + 2.5f*snowI)*dmsK();
     for (int t = 0; t < 8 && dmLive; t++) {   // one live band per frame: drifting snow fills the dents in (a pressed cell goes linearly to 0, a pushed up rim goes faster)
       int b = dmBand; dmBand = (dmBand + 1) & 7; if (!(dmLive & (1u << b))) continue;
-      float db = dmClk - dmBT[b], rr = rate*db; dmBT[b] = dmClk; float* p = dmH + b*64*DMN; bool live = false;
-      for (int k = 0; k < 64*DMN; k++) { float v = p[k]; if (v > 0.f) { v -= rr*(1.f + .6f*v); if (v < 0.f) v = 0.f; p[k] = v; if (v > 0.f) live = true; } else if (v < 0.f) { v += rr*1.6f; if (v > 0.f) v = 0.f; p[k] = v; if (v < 0.f) live = true; } }
+      float db = dmClk - dmBT[b], rr = rate*db; dmBT[b] = dmClk; float* p = dmH + b*DMB*DMN; bool live = false;
+      for (int k = 0; k < DMB*DMN; k++) { float v = p[k]; if (v > 0.f) { v -= rr*(1.f + .6f*v); if (v < 0.f) v = 0.f; p[k] = v; if (v > 0.f) live = true; } else if (v < 0.f) { v += rr*1.6f; if (v > 0.f) v = 0.f; p[k] = v; if (v < 0.f) live = true; } }
       dmUp |= 1u << b; if (!live) dmLive &= ~(1u << b); break; }
     for (int b = 0; b < 8 && dmUp; b++) if (dmUp & (1u << b)) {   // upload the bands that changed
-      unsigned char* o = dmB + b*64*DMN; const float* q = dmH + b*64*DMN; for (int k = 0; k < 64*DMN; k++) o[k] = (unsigned char)(128.5f + fminf(1.f, fmaxf(-1.f, q[k]))*127.f);
-      glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_2D, dmTex); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, b*64, DMN, 64, GL_LUMINANCE, GL_UNSIGNED_BYTE, o); glActiveTexture(GL_TEXTURE0); dmUp &= ~(1u << b); }
+      unsigned char* o = dmB + b*DMB*DMN; const float* q = dmH + b*DMB*DMN; for (int k = 0; k < DMB*DMN; k++) o[k] = (unsigned char)(128.5f + fminf(1.f, fmaxf(-1.f, q[k]))*127.f);
+      glActiveTexture(GL_TEXTURE9); glBindTexture(GL_TEXTURE_2D, dmTex); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, b*DMB, DMN, DMB, GL_LUMINANCE, GL_UNSIGNED_BYTE, o); glActiveTexture(GL_TEXTURE0); dmUp &= ~(1u << b); }
   }
   snwOut(snowI, (int)dmLive);
 }
@@ -2700,7 +2700,7 @@ static void drawSnow(const float* A, float ex, float ey, float ez, float lt) {  
   if (!sfProg) return;
   float dn = fminf(1.f, snowI*1.1f); int n = (int)fminf((float)snowMax(), SFN*dn + 8.f); if (n < 1) return;
   float c = .2f + .8f*lt;
-  glUseProgram(sfProg); curV = -1; glUniformMatrix4fv(sfU[0], 1, 0, A); glUniform3f(sfU[1], ex, ey, ez); glUniform1f(sfU[2], wxT); glUniform2f(sfU[3], wox, woz); glUniform1f(sfU[4], H*.0144f); glUniform1f(sfU[5], dn); glUniform3f(sfU[6], .96f*c, .98f*c, c);
+  glUseProgram(sfProg); curV = -1; glUniformMatrix4fv(sfU[0], 1, 0, A); glUniform3f(sfU[1], ex, ey, ez); glUniform1f(sfU[2], wxT); glUniform2f(sfU[3], wox, woz); glUniform1f(sfU[4], H*.0256f); glUniform1f(sfU[5], dn); glUniform3f(sfU[6], .96f*c, .98f*c, c);
   glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, sfVbo); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 16, (void*)0);
   glDrawArrays(GL_POINTS, 0, n);
@@ -2812,7 +2812,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
 static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
-static int snowMax() { return SFN - (gqSh ? 500 : 0) - (gqCl ? 500 : 0); }   // fewer flakes on the lighter quality levels
+static int snowMax() { return SFN - (gqSh ? 800 : 0) - (gqCl ? 800 : 0); }   // fewer flakes on the lighter quality levels
 static void autoReset() { autoS = 1; aPrevS = 0; aWait = 4; aBack = 30; aN = 0; aGood = 0; aT0 = 0; aRaise = -1e9; aHold = emscripten_get_now() + 3000; }
 static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 55 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
   aN++; if (aT0 == 0) { aT0 = now; aN = 0; return; }
@@ -2873,7 +2873,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); } } }
   fs0 = strRep(fs0, "@DMU@", dmOn ? "uniform sampler2D dm;" : "");
-  fs0 = strRep(fs0, "@DMF@", dmOn ? "if(d<16.){vec2 u=wp.xz*20.,ui=floor(u),uf=u-ui;uf=uf*uf*(3.-2.*uf);float q=texture2D(dm,(ui+uf+.5)*.001953125).r;dep=(q*255.-128.)*.007874*(1.-smoothstep(9.,12.,length(wp.xz-ey.xz)));}" : "");
+  fs0 = strRep(fs0, "@DMF@", dmOn ? "if(d<16.){vec2 u=wp.xz*33.3333,ui=floor(u),uf=u-ui;uf=uf*uf*(3.-2.*uf);float q=texture2D(dm,(ui+uf+.5)*.0009765625).r;dep=(q*255.-128.)*.007874*(1.-smoothstep(9.,12.,length(wp.xz-ey.xz)));}" : "");
   // lighter shadows: 4 samples instead of 6..22; lighter clouds: 3 noise octaves instead of 5 (only on the levels below "Максимальное")
 #ifdef PROF   // profiling experiments (?dbgx=<bits> in the address): 1 = one shadow tap, 2 = no shadow sampling, 8 = no player shadow, 32 = flat ground, 64 = flat rocks / pieces / trees
   { int dx = dbgxGet(); const char* M = "void main(){if(tx>.5&&tx<1.5&&d>=110.)";
