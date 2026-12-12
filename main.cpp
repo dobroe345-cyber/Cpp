@@ -99,6 +99,7 @@ EM_JS(int, texUp, (int id, int k), { var im = window.TSLOT && window.TSLOT[k]; i
 EM_JS(float, glbB, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k < 6 ? m.bb[k] : k == 6 ? m.topw : k == 7 ? m.topd : m.piv[0]; });
 // ---- plant models: parsed / simplified by the loader in index.html (window.TR / TRT / TRNAMES / TRDY), uploaded and drawn further down ----
 EM_JS(int, trReady, (), { return window.TRDY ? 1 : 0; });
+EM_JS(int, fsxGet, (int i, int w, char* dst, int cap), { var r = window.FSR; if (!r || i >= r.length) return -1; var e = new TextEncoder().encode(r[i][w]); if (e.length + 1 > cap) return -2; HEAPU8.set(e, dst); HEAPU8[dst + e.length] = 0; return e.length; });   // test hook: window.FSR = [[from, to], ...] edits the screen shader text before it is compiled (quick A/B of shader changes)
 EM_JS(int, immOn, (), { return window.IMM ? 1 : 0; });   // the performance test (menu "Запустить" / settings): the player is immortal, health / hunger / thirst stay full
 EM_JS(int, uiCover, (), { var g = window.GMEL || (window.GMEL = document.getElementById('gm')); return g && g.classList.contains('on') ? 1 : 0; });   // the settings screen covers the whole window: the world behind it is not drawn (it only stole the graphics card from the menu)
 EM_JS(int, trNTex, (), { return window.TRT ? window.TRT.length : 0; });
@@ -2903,6 +2904,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
   if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;", "");
   if (gqSh) fs0 = strRep(fs0, "if((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0)s=c0;else s=(c0*2.+sc1(q.xy+o1,z)+sc1(q.xy-o1,z)+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;", "s=c0;");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
   { char b[32]; snprintf(b, sizeof b, "%.4f", rayK(0, .07f)); fs0 = strRep(fs0, "@D@", b); snprintf(b, sizeof b, "%.4f", rayK(1, 1.f)); for (int k = 0; k < 2; k++) fs0 = strRep(fs0, "@G@", b); }
+  { static char fb1[20000], fb2[20000]; for (int i = 0; fsxGet(i, 0, fb1, sizeof fb1) >= 0; i++) { fsxGet(i, 1, fb2, sizeof fb2); size_t q = fs0.find(fb1); if (q == string::npos) fprintf(stderr, "FSR %d not found\n", i); else fs0 = strRep(fs0, fb1, fb2); } }
   const string vs0 = VS, LEAFCUT = "if(lq&&tq.a<.5)discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
