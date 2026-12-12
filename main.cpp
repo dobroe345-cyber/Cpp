@@ -34,8 +34,14 @@
 using namespace std;
 
 
+static long pC[8];   // always on (one addition per call): draw calls, bytes uploaded, vertices drawn, hidden cells; read by the performance report of the settings menu
+#define glDrawArrays(a, b, c) (pC[0]++, pC[2] += (c), glDrawArrays(a, b, c))
+#define glDrawElements(a, b, c, d) (pC[0]++, pC[2] += (b), glDrawElements(a, b, c, d))
+#define glDrawElementsInstancedANGLE(a, b, c, d, e) (pC[0]++, pC[2] += (long)(b)*(e), glDrawElementsInstancedANGLE(a, b, c, d, e))
+#define glBufferData(a, b, c, d) (pC[1] += (b), glBufferData(a, b, c, d))
+static int profNodes(); static int profChunks();
 #ifdef PROF   // build with -DPROF to get a per-frame CPU / draw call report in the browser console (zero cost otherwise)
-static double pT[32], pM[32]; static long pC[8]; static int pFr = 0;
+static double pT[32], pM[32]; static int pFr = 0;
 struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~PS() { double d = emscripten_get_now() - t0; pT[i] += d; if (d > pM[i]) pM[i] = d; } };
 #define SLOW_BEGIN double _sb = emscripten_get_now();
 #define SLOW_BEGIN2 double _sb2 = emscripten_get_now();
@@ -44,11 +50,6 @@ struct PS { int i; double t0; PS(int i_) : i(i_), t0(emscripten_get_now()) {} ~P
 #define PS_CAT2(a, b) a##b
 #define PS_CAT(a, b) PS_CAT2(a, b)
 #define PROF_SCOPE(i) PS PS_CAT(_ps, __LINE__)(i)
-#define glDrawArrays(a, b, c) (pC[0]++, pC[2] += (c), glDrawArrays(a, b, c))
-#define glDrawElements(a, b, c, d) (pC[0]++, pC[2] += (b), glDrawElements(a, b, c, d))
-#define glDrawElementsInstancedANGLE(a, b, c, d, e) (pC[0]++, pC[2] += (long)(b)*(e), glDrawElementsInstancedANGLE(a, b, c, d, e))
-#define glBufferData(a, b, c, d) (pC[1] += (b), glBufferData(a, b, c, d))
-static int profNodes(); static int profChunks();
 static void profFrame() {
   if (++pFr % 15) return;
   char b[900]; snprintf(b, sizeof b, "PROF {\"mx\":[%.1f,%.1f,%.1f,%.1f,%.1f],\"x\":[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f],\"frames\":15,\"upd\":%.2f,\"stream\":%.2f,\"shadow\":%.2f,\"world\":%.2f,\"frame\":%.2f,\"draws\":%ld,\"uploadKB\":%ld,\"verts\":%ld,\"occ\":%ld,\"nodes\":%d,\"chunks\":%d}",
@@ -74,7 +75,9 @@ static GLuint shFbo, shTex, shFboD, shTexB; static bool shOk = false; static vec
 //   [render pixel ratio cap, lighter shadows 0/1, lighter clouds 0/1, automatic sharpness 0/1]; "Максимальное" = [1.5, 0, 0, 0] = the picture as it always was.
 EM_JS(int, gqVer, (), { return window.GQV | 0; });
 EM_JS(float, gqGet, (int i), { var q = window.GQ; return q && q.length > i ? +q[i] : (i == 0 ? 1.5 : 0); });
-EM_JS(int, meterOn, (), { return /[?&]fps=1/.test(location.search) ? 1 : 0; });
+EM_JS(int, meterOn, (), { if (window.PMET) return 1; if (window.PMT === undefined) window.PMT = /[?&]fps=1/.test(location.search) ? 1 : 0; return window.PMT; });
+EM_JS(void, perfCtl, (float* o), { o >>= 2; HEAPF32[o] = window.PFIX ? 1 : 0; HEAPF32[o + 1] = window.RSC > 0 ? +window.RSC : 1; HEAPF32[o + 2] = window.PSYNC ? 1 : 0; });   // performance report (the page): PFIX = no automatic sharpness during a test, RSC = render scale of the test, PSYNC = wait for the graphics card after each frame (measures it)
+EM_JS(void, perfOut, (double* a), { a >>= 3; var q = window.PQ; if (!q) q = window.PQ = new Float64Array(8); for (var i = 0; i < 8; i++) q[i] += HEAPF64[a + i]; var s = window.PST; if (!s) s = window.PST = new Float64Array(16); for (var i = 0; i < 16; i++) s[i] = HEAPF64[a + 8 + i]; });   // sums of the frame counters (count, update ms, render ms, wait ms, draws, KB uploaded, vertices, hidden cells) and the latest state of the world
 EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; w.CPUN = (w.CPUN || 0) + 1; });
 
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
@@ -1899,9 +1902,7 @@ static void drawCells(const Frus& f, int pass, bool shadow) {   // pass 0 opaque
       float x0 = i*64.f + (k & 1)*32.f, z0 = j*64.f + (k >> 1)*32.f; if (!shadow && cellD2(i, j, k) > 16900.f) continue;
       if (!inFrus(f, x0 - 5.f, e.y0 - .2f, z0 - 5.f, x0 + 37.f, e.y1 + .2f, z0 + 37.f)) continue;
       if (!shadow && cellD2(i, j, k) > 3600.f && cellOccluded(x0, z0, e.y1)) {
-#ifdef PROF
         pC[3]++;
-#endif
         continue; }
       bufDraw(e.vbo[pass], e.n[pass]); }
   }
@@ -2450,10 +2451,8 @@ static void streamWorld(bool force) {
   static int fc = 0; if (++fc % 120 == 0) unloadFar();
   strBusy = busy || over(); strQuiet = strBusy ? 0 : strQuiet + 1;
 }
-#ifdef PROF
 static int profNodes() { int n = 0; for (auto& kv : nchm) n += kv.second->n; return n; }
 static int profChunks() { return (int)nchm.size(); }
-#endif
 static void lightMat(float* LM, float lx, float ly, float lz) {   // orthographic sun view around the player, snapped to the shadow-map texel grid (no shimmering when the map is refreshed)
   ly = fmaxf(ly, .25f); float ll = sqrtf(lx*lx + ly*ly + lz*lz); lx /= ll; ly /= ll; lz /= ll;
   float ex = px + lx*100, ey = py + ly*100, ez = pz + lz*100, fx = -lx, fy = -ly, fz = -lz, ux = 0, uy = 1, uz = 0;
@@ -2850,14 +2849,22 @@ static void loop() {
   double now = emscripten_get_now(); float dt = fminf((float)((now-last)/1000), .05f); last = now;
   double cw, ch; emscripten_get_element_css_size("#canvas", &cw, &ch);
   gqPoll();
+  meter = meterOn(); float pc[3] = {0, 1, 0}; if (meter) perfCtl(pc);
   K = fminf((float)emscripten_get_device_pixel_ratio(), kCap);
-  if (gqAuto) { autoRes(now, K); K *= autoS; }
+  if (gqAuto && pc[0] < .5f) { autoRes(now, K); K *= autoS; }
+  K *= pc[1];
   int nw = (int)(cw*K), nh = (int)(ch*K);
   if (nw != W || nh != H) { W = nw; H = nh; emscripten_set_canvas_element_size("#canvas", W, H); }
   if (W < 2 || H < 2) return;
   if (!wInit || gk(12)) { newWorld(); wInit = true; aHold = fmax(aHold, emscripten_get_now() + 4000); }
-  streamWorld(false); update(dt); render(dt);
-  if (meter) cpuOut(emscripten_get_now() - now);
+  streamWorld(false); update(dt); double t1 = emscripten_get_now(); render(dt); double t2 = emscripten_get_now();
+  if (meter) {
+    cpuOut(t2 - now);
+    double sy = 0; if (pc[2] > .5f) { unsigned char px4[4]; glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px4); sy = emscripten_get_now() - t2; }   // the read waits until the graphics card has finished the frame
+    static double a[24]; a[0] = 1; a[1] = t1 - now; a[2] = t2 - t1; a[3] = sy; a[4] = (double)pC[0]; a[5] = pC[1]/1024.0; a[6] = (double)pC[2]; a[7] = (double)pC[3];
+    a[8] = px; a[9] = pz; a[10] = py; a[11] = biomeAt(px, pz); a[12] = yaw; a[13] = pitch; a[14] = tod; a[15] = snowI; a[16] = K; a[17] = autoS; a[18] = W; a[19] = H; a[20] = profNodes(); a[21] = profChunks(); a[22] = hp; a[23] = autoS*K;
+    perfOut(a); }
+  memset(pC, 0, sizeof pC);
 #ifdef PROF
   profFrame();
 #endif
