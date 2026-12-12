@@ -409,7 +409,7 @@ var GQL=[
  {n:'Высокое',d:'Полная чёткость, простые тени',q:[1.5,1,0,0],b:1},
  {n:'Максимальное',d:'Полная чёткость, мягкие тени, подробные облака',q:[1.5,0,0,0],b:1},
  {n:'Ультра',d:'Полное разрешение экрана и самые подробные облака (тяжелее всего)',q:[2,0,0,0],b:1},
- {n:'Авто',d:'Максимальная картинка; чёткость сама снижается, когда кадров меньше 55',q:[1.5,0,0,1],b:1}],
+ {n:'Авто',d:'Максимальная картинка; чёткость сама снижается, когда кадров меньше 40',q:[1.5,0,0,1],b:1}],
  GDEF=4,GKEY='minirust.gfx.v1';
 function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=(window.GQV|0)+1;window.GQI=i;document.documentElement.classList.toggle('nb',!L.b);
  if(keep){try{localStorage.setItem(GKEY,String(i));}catch(e){}}}
@@ -772,7 +772,7 @@ function parse(buf,name){
         for(q=0;q<p.n;q++)d.v.push(p.V[q*5],p.V[q*5+1],p.V[q*5+2],p.V[q*5+3],p.V[q*5+4],code);
         for(q=0;q<p.I.length;q++)d.i.push(base+p.I[q]);
       }else if(p.mask){   // keep every s-th leaf card (a card = 2 triangles) and make it bigger, so the crown keeps its volume
-        var gs=(p.I.length%6===0&&p.I[0]===p.I[3])?6:3,nC=p.I.length/gs,s=Math.max(lod===1?3:8,Math.ceil(nC/(lod===1?1500:450))),sc=Math.sqrt(s)*.92;
+        var gs=(p.I.length%6===0&&p.I[0]===p.I[3])?6:3,nC=p.I.length/gs,s=Math.max(lod===1?3:8,Math.ceil(nC/(lod===1?1500:450))),sc=Math.sqrt(s)*(lod===1?.84:.72);   /* the card area, not the card count, is what the graphics card pays for (alpha test, overdraw): from 9 m on the crown is a little thinner */
         for(c=0;c<nC;c+=s){
           var map={},ids=[],cx=0,cy=0,cz=0,b2=d.v.length/6;
           for(q=0;q<gs;q++){var vi=p.I[c*gs+q];if(map[vi]===undefined){map[vi]=ids.length;ids.push(vi);}}
