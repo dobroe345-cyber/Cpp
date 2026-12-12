@@ -126,7 +126,7 @@ body.inv #cmp{display:none!important}
 #wgen.on{display:flex}
 #gm{position:fixed;inset:0;z-index:100001;display:none;color:#d6d1cb;font:700 15px/1.2 "Roboto Condensed","Arial Narrow",-apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:radial-gradient(ellipse 70% 60% at 8% 75%,rgba(110,28,14,.5),rgba(0,0,0,0) 70%),radial-gradient(ellipse 60% 50% at 95% 10%,rgba(60,60,60,.35),rgba(0,0,0,0) 70%),rgba(22,21,20,.97);-webkit-user-select:none;user-select:none}
 #gm.on{display:block}
-#pfo{position:fixed;inset:0;z-index:99990;touch-action:none;background:rgba(0,0,0,.001)}#pfc{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:min(460px,92vw);padding:12px 16px 14px;background:rgba(18,18,18,.88);color:#e6e1da;font:600 14px/1.3 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;border-radius:0}#pfc b{font-size:15px;text-transform:uppercase;letter-spacing:.03em}#pfc small{font-weight:500;font-size:12px;opacity:.75}#pfc i{display:block;height:6px;background:rgba(255,255,255,.15)}#pfc u{display:block;height:100%;width:0;background:#7fae3c;text-decoration:none}#pfc button{align-self:flex-start;padding:9px 18px;border:0;background:#8a3a2c;color:#fff;font:700 14px system-ui;border-radius:0}#pfr_b{position:fixed;z-index:9;left:10px;top:calc(8px + env(safe-area-inset-top));padding:3px 8px;background:rgba(150,20,20,.75);color:#fff;font:700 12px system-ui;pointer-events:none}
+body.tst>*:not(canvas):not(#pfo):not(#pfr_b){display:none!important}#pfo{position:fixed;inset:0;z-index:99990;touch-action:none;background:rgba(0,0,0,.001)}#pfc{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);width:min(520px,92vw);box-sizing:border-box;padding:14px 18px 16px;background:rgba(18,18,18,.88);color:#e6e1da;font:600 14px/1.3 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;border-radius:0}#pfc b{font-size:15px;text-transform:uppercase;letter-spacing:.03em}#pfc small{font-weight:500;font-size:12px;opacity:.75}#pfc i{display:block;height:6px;background:rgba(255,255,255,.15)}#pfc u{display:block;height:100%;width:0;background:#7fae3c;text-decoration:none}#pfc button{align-self:stretch;position:static;display:block;height:auto;padding:12px 18px;border:0;background:#8a3a2c;color:#fff;font:700 14px system-ui;text-transform:uppercase;letter-spacing:.06em;text-align:center;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}#pfr_b{position:fixed;z-index:9;left:10px;top:calc(8px + env(safe-area-inset-top));padding:3px 8px;background:rgba(150,20,20,.75);color:#fff;font:700 12px system-ui;pointer-events:none}
 #gs{display:flex;height:100%;box-sizing:border-box;gap:clamp(14px,4.5vw,64px);padding:calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-top)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-right)) calc(clamp(12px,3.5vh,34px) + env(safe-area-inset-bottom)) calc(clamp(12px,3vw,40px) + env(safe-area-inset-left))}
 #gsl{flex:0 0 clamp(190px,27vw,300px);display:flex;flex-direction:column;gap:clamp(14px,4.5vh,50px);min-height:0}
 #gsq{position:relative;flex:0 0 auto;background:rgba(255,255,255,.08)}
@@ -312,13 +312,13 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .mhome{position:absolute;left:max(4vw,calc(env(safe-area-inset-left) + 2vw));right:max(4vw,calc(env(safe-area-inset-right) + 2vw));top:calc(var(--u)*8.6);bottom:calc(var(--u)*7);display:none;gap:calc(var(--u)*2);align-items:stretch;min-height:0}
 #mn.home .mhome{display:flex}
 #mn.home .mbr{display:none}
-#mn .mhl{flex:1 1 56%;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--u)*2.8);background:rgba(8,10,12,.8);border-top:calc(var(--u)*.3) solid #d4382c}
+#mn .mhc{flex:1 1 56%;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*2)}#mn .mhl{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:calc(var(--u)*2.2) calc(var(--u)*2.8);background:rgba(8,10,12,.8);border-top:calc(var(--u)*.3) solid #d4382c;overflow:hidden}
 #mn .mhr{flex:1 1 36%;min-width:0;overflow:auto;padding:calc(var(--u)*2.4);background:rgba(8,10,12,.8);-webkit-overflow-scrolling:touch}
 #mn .mhk{font-size:max(10px,calc(var(--u)*1));letter-spacing:.22em;text-transform:uppercase;color:#a0a0a0}
-#mn .mht{font-size:calc(var(--u)*4.6);font-weight:800;letter-spacing:.04em;line-height:1.05;margin:calc(var(--u)*.7) 0 calc(var(--u)*1.3)}
+#mn .mht{font-size:calc(var(--u)*3.8);font-weight:800;letter-spacing:.04em;line-height:1.05;margin:calc(var(--u)*.6) 0 calc(var(--u)*1)}#mn .mht.mhs{font-size:calc(var(--u)*2.6)}
 #mn .mht b{color:#d4382c}
-#mn .mhl p{font-size:calc(var(--u)*1.4);line-height:1.5;color:#cfcfcf;margin:0 0 calc(var(--u)*2.4);max-width:calc(var(--u)*46);letter-spacing:.02em}
-#mn .mhgo{width:calc(var(--u)*22);background:#7ea02a;color:#10150a;border:1px solid #a6c84a}
+#mn .mhl p{font-size:calc(var(--u)*1.35);line-height:1.45;color:#cfcfcf;margin:0 0 calc(var(--u)*1.8);max-width:calc(var(--u)*52);letter-spacing:.02em}
+#mn .mhgo{flex:none;width:calc(var(--u)*22);background:#7ea02a;color:#10150a;border:1px solid #a6c84a}
 #mn .mhgo:hover{filter:brightness(1.1)}
 #mn .mhr ul{list-style:none;margin:calc(var(--u)*1.2) 0 0;padding:0}
 #mn .mhr li{position:relative;padding:calc(var(--u)*1) 0 calc(var(--u)*1) calc(var(--u)*1.8);border-bottom:1px solid rgba(255,255,255,.07);font-size:calc(var(--u)*1.25);line-height:1.4;color:#d8d8d8;letter-spacing:.02em}
@@ -339,15 +339,15 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .c3s span{display:block;margin-top:calc(var(--u)*.35);font-size:max(10px,calc(var(--u)*.95));letter-spacing:.1em;text-transform:uppercase;color:#8f8f8f}
 #mn .c3s.err span{color:#ff9c90;letter-spacing:.02em;text-transform:none;max-width:calc(var(--u)*30);white-space:pre-wrap}
 #mn .c3p{position:absolute;left:0;bottom:0;height:calc(var(--u)*.35);min-height:3px;width:0;background:#d4382c;box-shadow:0 0 12px rgba(212,56,44,.8);transition:width .25s linear}
-@media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn .mhome{flex-direction:column;overflow:auto;bottom:calc(var(--u)*5)}#mn .mhl,#mn .mhr{flex:none}#mn .mht{font-size:calc(var(--u)*3.6)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
+@media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn .mhome{flex-direction:column;overflow:auto;bottom:calc(var(--u)*5)}#mn .mhc{flex:none}#mn .mhl,#mn .mhr{flex:none}#mn .mht{font-size:calc(var(--u)*3.6)}#mn .mht.mhs{font-size:calc(var(--u)*2.8)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
 @media (prefers-reduced-motion:reduce){#mn .mb.on{animation:none}}
 </style>
 </head>
 <body>
-<div id="mn" class="c1">
+<div id="mn" class="c1 home">
 <div class="mb"></div><div class="mb"></div><div class="mdim"></div><div class="mvig"></div>
 <section id="ms1" class="msc on">
- <div class="mtop"><div class="mlogo">FUST</div><div class="mnav"><button class="mnb" id="mnh" type="button">Главная</button><button class="mnb on" id="mnp" type="button">Играть</button></div><button class="mset" id="mset" type="button" aria-label="Настройки звука"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.3 3.3 0 0 0 0-4.6zM17.6 6a8.6 8.6 0 0 1 0 12l-1.2-1.2a6.9 6.9 0 0 0 0-9.6z"/></svg></button></div>
+ <div class="mtop"><div class="mlogo">FUST</div><div class="mnav"><button class="mnb on" id="mnh" type="button">Главная</button><button class="mnb" id="mnp" type="button">Играть</button></div><button class="mset" id="mset" type="button" aria-label="Настройки звука"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.3 3.3 0 0 0 0-4.6zM17.6 6a8.6 8.6 0 0 1 0 12l-1.2-1.2a6.9 6.9 0 0 0 0-9.6z"/></svg></button></div>
  <div class="mbr">
   <div class="mtabs"><button class="mtab on" id="mto" type="button">Официальные<i>1</i></button><button class="mtab" id="mtm" type="button">Модифицированные<i>0</i></button></div>
   <div class="mtb">
@@ -361,9 +361,14 @@ body.inv #invb{background:rgba(150,160,165,.42)}
   </div>
  </div>
  <div class="mhome" id="mhome">
+  <div class="mhc">
   <div class="mhl"><div class="mhk">Добро пожаловать</div><div class="mht">FUST</div>
    <p>Одиночное выживание на процедурном острове: руби деревья, бей камни и руду, строй базу, исследуй дороги и монументы.</p>
    <button class="mbtn mhgo" id="mhgo" type="button">Играть</button></div>
+  <div class="mhl"><div class="mhk">Проверка производительности</div><div class="mht mhs">Проверь свой FPS</div>
+   <p>Запусти проверку и отправь отчёт нам, чтобы мы исправили то, что тормозит. Игра сама пройдёт по биомам и замерит кадры (около 6 минут). Пока она идёт, здоровье, голод и жажда отключены, кнопок нет, ты бессмертен; в любой момент можно нажать «Остановить».</p>
+   <button class="mbtn mhgo" id="mhfp" type="button">Запустить</button></div>
+  </div>
   <div class="mhr"><div class="mhk">Что нового</div><ul>
    <li>Fust: сетка и метки на карте, компас сверху экрана</li>
    <li>Снег: следы и вмятины, снегопад, пышные сугробы</li>
@@ -1102,7 +1107,7 @@ function setAbl(a,on){if(a[1]==='nb'){html.classList.toggle('nb',on?true:S.nb0);
 async function spot(name,a,full,hint){
  prog(S.pct,'Место: '+name);await tp(a);await sleep(400);
  await meas(name+' · загрузка местности',3.5,{kind:'settle',spot:name});
- var p0=pst();var x=p0?p0[0]:0,z=p0?p0[1]:0,yw=p0?p0[4]:0,pt0=p0?p0[5]:0;S.step++;prog(S.step*100/S.total,name+' · вперёд');
+ var p0=pst();var x=p0?p0[0]:0,z=p0?p0[1]:0,yw=p0?p0[4]:0,pt0=p0?p0[5]:0;S.spots[name]=[x,z,yw,pt0];S.step++;prog(S.step*100/S.total,name+' · вперёд');
  await meas(name+' · вперёд',3,{kind:'view',spot:name,view:'вперёд'});
  var vs=[[-1.25,'вниз'],[.8,'вверх']];
  for(var i=0;i<vs.length;i++){S.step++;prog(S.step*100/S.total,name+' · '+vs[i][1]);await tp([x,z,yw,vs[i][0]]);await sleep(800);await meas(name+' · '+vs[i][1],2.5,{kind:'view',spot:name,view:vs[i][1]});}
@@ -1119,7 +1124,7 @@ async function spot(name,a,full,hint){
 }
 async function auto(){
  if(S.busy)return;if(!window.TRDY||!window.WRD||!window.G){S.err='Сначала зайди в игру (нажми «Играть» и дождись загрузки мира).';return;}
- S.busy='auto';S.stop=false;S.err='';S.t0=now();S.rep={meta:meta(),phases:[],kind:'auto',bat0:await battery()};S.dbg0=window.DBG|0;S.nb0=html.classList.contains('nb');S.gq0=window.GQI;S.step=0;S.total=78;
+ S.busy='auto';S.stop=false;S.err='';window.IMM=1;document.body.classList.add('tst');S.t0=now();S.rep={meta:meta(),phases:[],kind:'auto',bat0:await battery()};S.dbg0=window.DBG|0;S.nb0=html.classList.contains('nb');S.gq0=window.GQI;S.step=0;S.total=78;S.spots={};S.tod0=window.TOD;window.TOD=.2;   /* the same time of day for every step: the sun angle changes the cost of shadows */
  window.PMET=1;window.PFIX=1;window.RSC=1;window.PSYNC=0;if(window.gfxOpen){var g=$('gm');if(g)g.classList.remove('on');}
  showOv(true);prog(0,'Подготовка…');
  var home=null;
@@ -1134,19 +1139,19 @@ async function auto(){
   await spot('Дорога',[0,0,0,0,2,.05],false);
   await spot('Берег и скалы',[0,0,0,0,5,.02],false);
   /* quality levels at the forest */
-  await tp([0,.3,0,0,1,.05]);await sleep(3000);
+  await tp(S.spots['Умеренный лес']||[0,.3,0,0,1,.05]);await sleep(3000);
   for(var q=0;q<GQL.length;q++){S.step++;prog(S.step*100/S.total,'Лес · уровень графики «'+GQL[q].n+'»');gqSet(q,false);await sleep(2400);await meas('Лес · уровень «'+GQL[q].n+'»',2.5,{kind:'gq',spot:'Умеренный лес',what:GQL[q].n,gq:q});}
-  gqSet(S.gq0,false);await sleep(2600);
+  gqSet(S.gq0,false);await sleep(2600);await tp(S.spots['Умеренный лес']||[0,.3,0,0,1,.05]);await sleep(1500);
   S.step++;prog(S.step*100/S.total,'Лес · повтор в конце (разогрев)');
   await meas('Умеренный лес · вперёд (повтор в конце)',3,{kind:'repeat',spot:'Умеренный лес'});
   S.rep.ok=true;
  }catch(e){S.rep.ok=false;S.rep.err=(e&&e.message==='stop')?'остановлено вручную':String(e&&e.message||e);}
  /* put everything back */
- window.G[4]=0;window.DBG=S.dbg0;window.RSC=1;window.PSYNC=0;window.PFIX=0;window.SNW=undefined;html.classList.toggle('nb',S.nb0);if(typeof gqSet==='function'&&window.GQI!==S.gq0)gqSet(S.gq0,false);window.PMET=0;
+ window.G[4]=0;window.DBG=S.dbg0;window.RSC=1;window.PSYNC=0;window.PFIX=0;window.SNW=undefined;html.classList.toggle('nb',S.nb0);if(typeof gqSet==='function'&&window.GQI!==S.gq0)gqSet(S.gq0,false);window.PMET=0;window.TOD=S.tod0;
  S.stop=false;if(home)await tp([home[0],home[1],home[2],home[3]]).catch(function(){});
  S.rep.bat1=await battery();S.rep.secs=Math.round((now()-S.t0)/1000);
  S.txt=build(S.rep);try{localStorage.setItem('fust.report',S.txt);}catch(e){}
- S.busy='';S.scroll=1;showOv(false);if(window.gfxOpen)window.gfxOpen('game');
+ S.busy='';S.scroll=1;showOv(false);window.IMM=0;document.body.classList.remove('tst');if(window.gfxOpen)window.gfxOpen('game');
 }
 /* ---- recording the real play ---- */
 var RT=0;
@@ -1201,7 +1206,7 @@ function recText(R,L){var rows=R.rows;if(!rows.length){L.push('Запись пу
  L.push('');L.push('--- 12 худших секунд (время · fps · макс кадр мс · биом · взгляд · время суток · снег · разрешение K · место) ---');
  rows.slice().sort(function(a,b){return a[1]-b[1];}).slice(0,12).forEach(function(r){L.push('   '+lpad(r[0],4)+'с  '+lpad(r[1],5)+' fps  '+lpad(r[3],6)+' мс  '+pad(bioName(r[11]),18)+pad(viewName(r[13]),7)+' день '+r[14]+'  снег '+r[15]+'  K '+r[16]+'  ('+r[9]+', '+r[10]+')');});}
 /* ---- the screen while the test runs ---- */
-function showOv(on){var o=$('pfo');if(!on){if(o)o.remove();return;}if(o)return;o=document.createElement('div');o.id='pfo';o.innerHTML='<div id="pfc"><b>Автотест производительности</b><span id="pft">…</span><i><u id="pfb"></u></i><button id="pfs">Остановить</button><small>Не трогай экран. Игра сама ходит и переключает графику. Потом вернёт тебя на место.</small></div>';document.body.appendChild(o);
+function showOv(on){var o=$('pfo');if(!on){if(o)o.remove();return;}if(o)return;o=document.createElement('div');o.id='pfo';o.innerHTML='<div id="pfc"><b>Проверка FPS</b><span id="pft">…</span><i><u id="pfb"></u></i><small>Игра сама ходит по биомам и меняет графику, а мы замеряем кадры. Не трогай экран. Здоровье, голод и жажда отключены, ты бессмертен. В конце появится отчёт: скачай его и отправь нам, чтобы мы исправили то, что тормозит. Потом игра вернёт тебя на место.</small><button id="pfs">Остановить</button></div>';document.body.appendChild(o);
  ['pointerdown','pointermove','touchstart','touchmove','wheel','click'].forEach(function(t){o.addEventListener(t,function(e){e.stopPropagation();if(e.cancelable&&!(e.target&&e.target.id==='pfs'))e.preventDefault();},{passive:false});});
  $('pfs').addEventListener('click',function(){S.stop=true;$('pft').textContent='Останавливаю…';});}
 /* ---- the settings page: buttons ---- */
@@ -1209,7 +1214,7 @@ function fileName(){var d=new Date(),p=function(n){return ('0'+n).slice(-2);};re
 window.perfHTML=function(){var h='<div class="gb"><div class="gr"><span>Автотест производительности (≈6 мин)</span><button class="gv" id="pfa">Запустить</button></div>'+
   '<div class="gr"><span>Запись игры секунда за секундой</span><button class="gv'+(S.busy==='rec'?'':' of')+'" id="pfr">'+(S.busy==='rec'?'Остановить запись':'Начать запись')+'</button></div>';
  if(S.txt){h+='<div class="gr"><span>Отчёт готов ('+Math.round(S.txt.length/1024)+' КБ)</span><button class="gv" id="pfd">Скачать</button></div><div class="gr"><span>Отправить через меню «Поделиться»</span><button class="gv" id="pfh">Поделиться</button></div><div class="gr"><span>Скопировать текст отчёта</span><button class="gv" id="pfk">Копировать</button></div>';}
- h+='</div><div class="gn">'+(S.err?'<b>'+S.err+'</b><br>':'')+'Автотест: игра сама перенесёт тебя по биомам (лес, пустыня, снег, гора, дорога, берег), посмотрит вперёд / вниз / вверх, по очереди выключит облака, траву, землю, деревья, камни, воду, тени, размытие, понизит разрешение и попробует все уровни графики; в конце вернёт тебя на место. Запись игры — играй как обычно, нажми «Остановить запись» и скачай отчёт. Готовый файл пришли мне.</div>';return h;};
+ h+='</div><div class="gn">'+(S.err?'<b>'+S.err+'</b><br>':'')+'Автотест: на это время пропадают здоровье, голод, жажда и все кнопки, а ты бессмертен. Игра сама перенесёт тебя по биомам (лес, пустыня, снег, гора, дорога, берег), посмотрит вперёд / вниз / вверх, по очереди выключит облака, траву, землю, деревья, камни, воду, тени, размытие, понизит разрешение и попробует все уровни графики; в конце вернёт тебя на место. Запись игры — играй как обычно, нажми «Остановить запись» и скачай отчёт. Готовый файл пришли мне.</div>';return h;};
 function save(){var blob=new Blob([S.txt],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href);},4000);}
 function copy(){var t=S.txt;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){old();});}else old();function old(){var x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e){}x.remove();}}
 function share(){try{var f=new File([S.txt],fileName(),{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'Fust — отчёт'});}catch(e){}if(navigator.share)return navigator.share({title:'Fust — отчёт',text:S.txt});save();}
@@ -1218,7 +1223,7 @@ window.perfBind=function(R,redraw){if(S.scroll){S.scroll=0;setTimeout(function()
  on('pfr',function(){if(S.busy==='rec')recStop();else{recStart();redraw();}});
  on('pfd',save);on('pfk',function(){copy();var b=R.querySelector('#pfk');if(b)b.textContent='Скопировано';});on('pfh',function(){Promise.resolve(share()).catch(function(){});});};
 try{S.txt=localStorage.getItem('fust.report')||'';}catch(e){}
-window.perfState=S;
+window.perfState=S;window.perfAuto=function(){auto();};
 })();
 </script>
 <script>/* FPS counter: only the number of frames per second, top left (clear of the health bars, the joystick and the buttons); switched on in Settings -> Игра (remembered on the device) or with ?fps=1 in the address */
@@ -1240,7 +1245,7 @@ function $(i){return document.getElementById(i);}
 $('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$('mver').textContent='Версия '+(typeof HV!=='undefined'?HV:'')+(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?(navigator.standalone?'':' · Полный экран: Поделиться → На экран «Домой»'):'');
 /* background: two layers cross-fade, every photo is fetched only when its turn comes */
 var bl=mn.querySelectorAll('.mb'),bi=Math.floor(Math.random()*BG.length),bt=0,cur=0,tm=0;
-function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();im.onload=function(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;};im.onerror=function(){};im.src=s;}
+function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();function sw(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;}im.onload=function(){if(im.decode)im.decode().then(sw,sw);else sw();};im.onerror=function(){};im.src=s;}
 nextBg();tm=setInterval(nextBg,9000);
 function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2);}
 $('mrow').addEventListener('click',function(){show(2);});
@@ -1274,9 +1279,11 @@ function tick(){if(fin||errd)return;var el=Date.now()-t0,c=comps(),T=0,first=-1,
   if(T>P)P+=(T-P)*.2+.05;P=Math.min(P,all&&Date.now()-allT>=1500?100:99);
   $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=(first<0?'Подготовка окружения':CMP[first][0])+' · '+Math.floor(P)+'%';
   if(all&&Date.now()-allT>=1500){phase=1;window.MAPOPEN=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,1400);return;}
- }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);},900);return;}
+ }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';if(window.FPSRUN){window.IMM=1;document.body.classList.add('tst');}mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);if(window.FPSRUN){window.FPSRUN=0;if(window.perfAuto)window.perfAuto();}},900);return;}
  ct=setTimeout(tick,90);}
-$('mgo').addEventListener('click',function(){show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();});
+function go(){show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();}
+$('mgo').addEventListener('click',go);
+$('mhfp').addEventListener('click',function(){window.FPSRUN=1;home(0);go();});   /* the test: the same loading, then the game opens straight into the performance test (no HUD, immortal) */
 window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
 })();
 </script>
