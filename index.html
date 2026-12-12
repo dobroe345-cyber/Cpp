@@ -971,8 +971,8 @@ function draw(){var h='';
   h+='</div></div>';rows(sel).forEach(function(r){h+='<div class="gr"><span>'+r[0]+'</span><div class="gv'+(r[1]==='Выкл'?' of':'')+'">'+r[1]+'</div></div>';});
   h+='</div><div class="gn">'+esc(L.d)+'. Чем ниже качество, тем больше кадров в секунду на слабых устройствах. Выбор запоминается на этом устройстве.</div>';
   h+='<button class="gap'+(sel!==window.GQI?' p':'')+'" id="gap">'+(sel!==window.GQI?'Применить изменения':'Изменения применены')+'</button>';
- }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>';
-  var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div>'+(window.perfHTML?window.perfHTML():'')+'<div class="gn">Версия страницы: '+esc(HV)+' · склад: '+esc(window.MONST||'—')+'</div>';
+ }else if(cur==='game'){var fo=window.fpsOn&&window.fpsOn();h+=hd('Игра','<svg class="f" viewBox="0 0 24 24">'+C[0][2].slice(C[0][2].indexOf('>')+1),1)+'<div class="gb"><div class="gr"><span>Счётчик FPS</span><button class="gv'+(fo?'':' of')+'" id="gfps">'+(fo?'Вкл':'Выкл')+'</button></div></div><div class="gn">Показывает число кадров в секунду вверху по центру экрана. Выбор запоминается на этом устройстве.</div>'+(window.perfHTML?window.perfHTML():'');
+  var DB=(window.DBG|0);h+='<div class="gb">'+[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64]].map(function(r){var o=DB&r[1];return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?' of':'')+'" data-d="'+r[1]+'">'+(o?'Выкл':'Вкл')+'</button></div>';}).join('')+'</div><div class="gn">Диагностика: выключи одну часть мира, закрой меню и посмотри, как изменился FPS, — так видно, что тормозит. После перезагрузки страницы всё включается снова.</div><div class="gn">Версия страницы: '+esc(HV)+' · склад: '+esc(window.MONST||'—')+'</div>';
  }else if(cur==='audio'){var A=window.audioVol,ca=C[1];h+=hd(ca[1],ca[2].replace('<svg ','<svg class="f" '),1);
   if(!A)h+='<div class="ge">Звук в этом браузере недоступен.</div>';
   else h+='<div class="gb">'+[['Общая громкость',0],['Музыка',2],['Звуки',1]].map(function(r){var v=Math.round(A(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="0" max="100" step="5" value="'+v+'" data-v="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')+'</div><div class="gn">Музыка играет в главном меню и выключается, когда открывается игра. «Звуки» — шаги, добыча, стройка. Громкость запоминается на этом устройстве.</div>';
@@ -1105,12 +1105,12 @@ async function spot(name,a,full,hint){
  var p0=pst();var x=p0?p0[0]:0,z=p0?p0[1]:0,yw=p0?p0[4]:0,pt0=p0?p0[5]:0;S.step++;prog(S.step*100/S.total,name+' · вперёд');
  await meas(name+' · вперёд',3,{kind:'view',spot:name,view:'вперёд'});
  var vs=[[-1.25,'вниз'],[.8,'вверх']];
- for(var i=0;i<vs.length;i++){S.step++;prog(S.step*100/S.total,name+' · '+vs[i][1]);await tp([x,z,yw,vs[i][0]]);await sleep(800);await meas(name+' · '+vs[i][1],3,{kind:'view',spot:name,view:vs[i][1]});}
+ for(var i=0;i<vs.length;i++){S.step++;prog(S.step*100/S.total,name+' · '+vs[i][1]);await tp([x,z,yw,vs[i][0]]);await sleep(800);await meas(name+' · '+vs[i][1],2.5,{kind:'view',spot:name,view:vs[i][1]});}
  await tp([x,z,yw,pt0]);await sleep(800);
  if(!full)return;
  S.step++;prog(S.step*100/S.total,name+' · основа для сравнения');
  await meas(name+' · вперёд (основа)',3,{kind:'base',spot:name});
- for(var j=0;j<ABL.length;j++){S.step++;prog(S.step*100/S.total,name+' · без: '+ABL[j][0]);setAbl(ABL[j],true);await sleep(600);await meas(name+' · без «'+ABL[j][0]+'»',2.5,{kind:'abl',spot:name,what:ABL[j][0]});setAbl(ABL[j],false);}
+ for(var j=0;j<ABL.length;j++){S.step++;prog(S.step*100/S.total,name+' · без: '+ABL[j][0]);setAbl(ABL[j],true);await sleep(600);await meas(name+' · без «'+ABL[j][0]+'»',2.2,{kind:'abl',spot:name,what:ABL[j][0]});setAbl(ABL[j],false);}
  if(hint==='snow'){S.step++;prog(S.step*100/S.total,name+' · снегопад');window.SNW=0;await sleep(600);await meas(name+' · без снегопада',2.5,{kind:'abl',spot:name,what:'Снегопад'});window.SNW=1;await sleep(900);await meas(name+' · сильная метель',2.5,{kind:'abl',spot:name,what:'Метель (вместо обычной погоды)',more:1});window.SNW=undefined;}
  var rs=[[.75,'Разрешение ×0.75'],[.5,'Разрешение ×0.5']];
  for(var k=0;k<rs.length;k++){S.step++;prog(S.step*100/S.total,name+' · '+rs[k][1]);window.RSC=rs[k][0];await sleep(1200);await meas(name+' · '+rs[k][1],2.5,{kind:'abl',spot:name,what:rs[k][1],more:1});window.RSC=1;await sleep(900);}
@@ -1135,7 +1135,7 @@ async function auto(){
   await spot('Берег и скалы',[0,0,0,0,5,.02],false);
   /* quality levels at the forest */
   await tp([0,.3,0,0,1,.05]);await sleep(3000);
-  for(var q=0;q<GQL.length;q++){S.step++;prog(S.step*100/S.total,'Лес · уровень графики «'+GQL[q].n+'»');gqSet(q,false);await sleep(2600);await meas('Лес · уровень «'+GQL[q].n+'»',3,{kind:'gq',spot:'Умеренный лес',what:GQL[q].n,gq:q});}
+  for(var q=0;q<GQL.length;q++){S.step++;prog(S.step*100/S.total,'Лес · уровень графики «'+GQL[q].n+'»');gqSet(q,false);await sleep(2400);await meas('Лес · уровень «'+GQL[q].n+'»',2.5,{kind:'gq',spot:'Умеренный лес',what:GQL[q].n,gq:q});}
   gqSet(S.gq0,false);await sleep(2600);
   S.step++;prog(S.step*100/S.total,'Лес · повтор в конце (разогрев)');
   await meas('Умеренный лес · вперёд (повтор в конце)',3,{kind:'repeat',spot:'Умеренный лес'});
@@ -1146,7 +1146,7 @@ async function auto(){
  S.stop=false;if(home)await tp([home[0],home[1],home[2],home[3]]).catch(function(){});
  S.rep.bat1=await battery();S.rep.secs=Math.round((now()-S.t0)/1000);
  S.txt=build(S.rep);try{localStorage.setItem('fust.report',S.txt);}catch(e){}
- S.busy='';showOv(false);if(window.gfxOpen)window.gfxOpen('game');
+ S.busy='';S.scroll=1;showOv(false);if(window.gfxOpen)window.gfxOpen('game');
 }
 /* ---- recording the real play ---- */
 var RT=0;
@@ -1155,7 +1155,7 @@ function recStart(){if(S.busy)return;S.busy='rec';window.PMET=1;S.t0=now();S.rec
   var b=$('pfr_b');if(b)b.textContent='● ЗАПИСЬ '+Math.floor(r.t/60)+':'+('0'+(r.t%60)).slice(-2);if(S.rec.rows.length>=1800)recStop();},1000);
  var b=document.createElement('div');b.id='pfr_b';b.textContent='● ЗАПИСЬ 0:00';document.body.appendChild(b);}
 async function recStop(){if(S.busy!=='rec')return;clearInterval(RT);fcStop();window.PMET=0;var b=$('pfr_b');if(b)b.remove();S.busy='';S.rec.bat1=await battery();S.rec.secs=Math.round((now()-S.t0)/1000);
- S.rep={meta:S.rec.meta,kind:'rec',phases:[],rec:S.rec};S.txt=build(S.rep);try{localStorage.setItem('fust.report',S.txt);}catch(e){}if(window.gfxOpen)window.gfxOpen('game');}
+ S.rep={meta:S.rec.meta,kind:'rec',phases:[],rec:S.rec};S.txt=build(S.rep);try{localStorage.setItem('fust.report',S.txt);}catch(e){}S.scroll=1;if(window.gfxOpen)window.gfxOpen('game');}
 /* ---- the text of the report ---- */
 function statLine(r){return lpad(r.fps,5)+' fps  кадр '+lpad(r.ms50,5)+'/'+lpad(r.ms95,5)+'/'+lpad(r.max,6)+' мс  рывков>50мс '+lpad(r.h50,3)+'  CPU '+lpad(r.upd,5)+'+'+lpad(r.rnd,5)+(r.syn?'  GPU-ожид '+lpad(r.syn,5):'')+'  вызовов '+lpad(r.dr,4)+'  вершин '+lpad(r.vk,6)+'k  разреш. '+(r.W||'?')+'×'+(r.H||'?');}
 function build(rep){var m=rep.meta,L=[];
@@ -1181,13 +1181,13 @@ function autoText(rep,L){var P=rep.phases,bySpot={};
   var rows=P.filter(function(r){return r.kind==='abl'&&r.spot===b.spot;}).map(function(r){return {w:r.what,fps:r.fps,d:r1(r.fps-b.fps),p:b.fps?Math.round((r.fps/b.fps-1)*100):0,dr:r.dr};});
   rows.sort(function(a,c){return c.d-a.d;});
   L.push(b.spot+': основа '+b.fps+' fps (кадр '+b.ms50+' мс, вызовов '+b.dr+')');
-  rows.forEach(function(r){L.push('   '+pad(r.w,36)+lpad(r.fps,6)+' fps   '+(r.d>=0?'+':'')+r.d+' ('+(r.p>=0?'+':'')+r.p+'%)'+(r.d>=b.fps*.08?'   <== заметно':''));});});
+  rows.forEach(function(r){L.push('   '+pad(r.w,36)+lpad(r.fps,6)+' fps   '+(r.d>=0?'+':'')+r.d+' ('+(r.p>=0?'+':'')+r.p+'%)'+(r.d>=Math.max(1.5,b.fps*.08)?'   <== заметно':''));});});
  L.push('');L.push('--- Уровни графики в умеренном лесу ---');
  P.filter(function(r){return r.kind==='gq';}).forEach(function(r){L.push('   '+pad(r.what,14)+statLine(r));});
  var f0=P.filter(function(r){return r.kind==='view'&&r.spot==='Умеренный лес'&&r.view==='вперёд';})[0],f1=P.filter(function(r){return r.kind==='repeat';})[0];
  if(f0&&f1)L.push('');if(f0&&f1)L.push('Нагрев/троттлинг: лес вперёд в начале '+f0.fps+' fps, в конце '+f1.fps+' fps ('+(f1.fps>=f0.fps*.9?'без заметного падения':'упал — устройство нагрелось или включилось энергосбережение')+')');
  var best=Math.min.apply(null,P.filter(function(r){return r.ms50>0;}).map(function(r){return r.ms50;}));
- L.push('Лучший кадр теста: '+best+' мс → экран отдаёт не более '+(best>25?'30':best>12?'60':'120')+' кадров/с');
+ L.push('Лучший (самый короткий средний) кадр теста: '+best+' мс; частота экрана iPad 60 или 120 Гц, а в режиме энергосбережения игра упирается в 30 кадров/с (кадр не короче 33 мс).');
  L.push('Таймингов GPU напрямую у Safari нет: если «GPU-ожид» (замер с ожиданием видеокарты) большое, а CPU мал — упираемся в видеокарту; если CPU близок к кадру — в процессор.');}
 function recText(R,L){var rows=R.rows;if(!rows.length){L.push('Запись пустая.');return;}
  L.push('--- Запись игры: '+rows.length+' с ---');
@@ -1206,14 +1206,14 @@ function showOv(on){var o=$('pfo');if(!on){if(o)o.remove();return;}if(o)return;o
  $('pfs').addEventListener('click',function(){S.stop=true;$('pft').textContent='Останавливаю…';});}
 /* ---- the settings page: buttons ---- */
 function fileName(){var d=new Date(),p=function(n){return ('0'+n).slice(-2);};return 'fust-report-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.txt';}
-window.perfHTML=function(){var h='<div class="gb"><div class="gr"><span>Автотест производительности (≈5 мин)</span><button class="gv" id="pfa">Запустить</button></div>'+
+window.perfHTML=function(){var h='<div class="gb"><div class="gr"><span>Автотест производительности (≈6 мин)</span><button class="gv" id="pfa">Запустить</button></div>'+
   '<div class="gr"><span>Запись игры секунда за секундой</span><button class="gv'+(S.busy==='rec'?'':' of')+'" id="pfr">'+(S.busy==='rec'?'Остановить запись':'Начать запись')+'</button></div>';
  if(S.txt){h+='<div class="gr"><span>Отчёт готов ('+Math.round(S.txt.length/1024)+' КБ)</span><button class="gv" id="pfd">Скачать</button></div><div class="gr"><span>Отправить через меню «Поделиться»</span><button class="gv" id="pfh">Поделиться</button></div><div class="gr"><span>Скопировать текст отчёта</span><button class="gv" id="pfk">Копировать</button></div>';}
  h+='</div><div class="gn">'+(S.err?'<b>'+S.err+'</b><br>':'')+'Автотест: игра сама перенесёт тебя по биомам (лес, пустыня, снег, гора, дорога, берег), посмотрит вперёд / вниз / вверх, по очереди выключит облака, траву, землю, деревья, камни, воду, тени, размытие, понизит разрешение и попробует все уровни графики; в конце вернёт тебя на место. Запись игры — играй как обычно, нажми «Остановить запись» и скачай отчёт. Готовый файл пришли мне.</div>';return h;};
 function save(){var blob=new Blob([S.txt],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href);},4000);}
 function copy(){var t=S.txt;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){old();});}else old();function old(){var x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.appendChild(x);x.select();try{document.execCommand('copy');}catch(e){}x.remove();}}
 function share(){try{var f=new File([S.txt],fileName(),{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'Fust — отчёт'});}catch(e){}if(navigator.share)return navigator.share({title:'Fust — отчёт',text:S.txt});save();}
-window.perfBind=function(R,redraw){function on(id,fn){var e=R.querySelector('#'+id);if(e)e.addEventListener('click',function(ev){ev.stopPropagation();fn();});}
+window.perfBind=function(R,redraw){if(S.scroll){S.scroll=0;setTimeout(function(){var e=R.querySelector('#pfd');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'});},60);}function on(id,fn){var e=R.querySelector('#'+id);if(e)e.addEventListener('click',function(ev){ev.stopPropagation();fn();});}
  on('pfa',function(){if(S.busy==='rec')return;auto();});
  on('pfr',function(){if(S.busy==='rec')recStop();else{recStart();redraw();}});
  on('pfd',save);on('pfk',function(){copy();var b=R.querySelector('#pfk');if(b)b.textContent='Скопировано';});on('pfh',function(){Promise.resolve(share()).catch(function(){});});};
