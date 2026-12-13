@@ -1150,7 +1150,7 @@ async function spot(name,a,full,hint){
 }
 async function auto(){
  if(S.busy)return;if(!window.TRDY||!window.WRD||!window.G){S.err='Сначала зайди в игру (нажми «Играть» и дождись загрузки мира).';return;}
- S.busy='auto';S.stop=false;S.err='';window.IMM=1;document.body.classList.add('tst');S.t0=now();S.rep={meta:meta(),phases:[],kind:'auto',bat0:await battery()};S.dbg0=window.DBG|0;S.nb0=html.classList.contains('nb');S.gq0=window.GQI;S.step=0;S.total=78;S.spots={};S.tod0=window.TOD;window.TOD=.2;   /* the same time of day for every step: the sun angle changes the cost of shadows */
+ S.busy='auto';S.stop=false;S.err='';window.IMM=1;document.body.classList.add('tst');S.t0=now();S.rep={meta:meta(),phases:[],kind:'auto',bat0:await battery()};S.dbg0=window.DBG|0;S.nb0=html.classList.contains('nb');S.gq0=window.GQI;S.step=0;S.total=82;S.spots={};S.tod0=window.TOD;window.TOD=.2;   /* the same time of day for every step: the sun angle changes the cost of shadows */
  window.PMET=1;window.PFIX=1;window.RSC=1;window.PSYNC=0;if(window.gfxOpen){var g=$('gm');if(g)g.classList.remove('on');}
  showOv(true);prog(0,'Подготовка…');
  var home=null;
@@ -1159,6 +1159,7 @@ async function auto(){
   var s0=pst();if(s0)home=[s0[0],s0[1],s0[4],s0[5]];
   await meas('старт · где стоишь',3,{kind:'start'});
   await spot('Умеренный лес',[0,.3,0,0,1,.05],true,'walk');
+  await spot('В кусте',[0,0,0,.5,7,0],false);setAbl(ABL[3],true);await sleep(600);await meas('В кусте · без «Деревья»',2.2,{kind:'abl',spot:'В кусте',what:'Деревья'});setAbl(ABL[3],false);   /* standing in the middle of the nearest bush: the leaf cards fill the screen */
   await spot('Пустыня',[.9,1.01,0,0,1,.05],true);
   await spot('Снег',[1.9,2.1,0,0,1,.05],true,'snow');
   await spot('Гора',[0,0,0,0,4,.25],true);
