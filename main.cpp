@@ -87,7 +87,7 @@ static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
 
-EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14) window.G[i] = 0; return v; });
+EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14 || i == 15 || i == 16) window.G[i] = 0; return v; });
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
 EM_JS(void, sparkDbg, (float* a, int n), { window.SPD = Array.from(HEAPF32.subarray(a >> 2, (a >> 2) + n)); });   // test hook: how the mark of a cactus was built
@@ -1321,9 +1321,16 @@ struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vecto
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
   vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
-  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
+  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
+static float slRnd() { static unsigned r = 2463534242u ^ (unsigned)emscripten_get_now(); r = r*1664525u + 1013904223u; return (r >> 8)/16777216.f; }   // its own random stream: the world generator's one is not disturbed
+EM_JS(void, sleepInfo, (int v), { if (window.sleepState) window.sleepState(v); });   // the page: 1 = show "tap to wake up", 0 = hide
+EM_JS(void, deathInfo, (int v, int secs, int cause), { if (window.deathState) window.deathState(v, secs, cause); });   // the page: the death screen (v = 1 show / 0 hide), seconds lived, 1 hunger / 2 thirst
+EM_JS(int, sleepOk, (), { return window.MENU ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
+EM_JS(int, killHook, (), { var v = window.KILL | 0; window.KILL = 0; return v; });   // test hook: window.KILL = 1 kills the player
+static int slp = -1;     // -1 not started | 0 awake | 1 asleep (lying, the camera beside the sleeper) | 2 waking up (the camera rises into the eyes) | 3 dead (death screen)
+static float slK = 0.f, slDk = 0.f, slT = 0.f, slNext = 15.f, slYaw = 0.f, slWake = 0.f, aliveT = 0.f; static int slAnim = 0, deathCause = 0;   // slK: 0..1 camera in the lying view | slDk: 0..1 the dead view (higher, further) | slT / slNext: the next switch of the sleeping clip
 static int emote = 0; static float emK = 0.f;   // emote: 0 none, 1..4 = the clip being played (the page's menu); emK: 0..1 blend of the camera into the third person view
 static void qmul(const float* a, const float* b, float* o) {
   o[0] = a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1]; o[1] = a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0];
@@ -1353,7 +1360,7 @@ static void plyLoad() {
     k.rot.resize((size_t)k.nF*ply.nB*4); memcpy(k.rot.data(), p + o, k.rot.size()*2); o += k.rot.size()*2;
     k.tr.resize((size_t)k.nT*k.nF*3); if (k.nT) memcpy(k.tr.data(), p + o, k.tr.size()*4); o += k.tr.size()*4;
     if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c;
-    else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c;
+    else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c; else if (!strcmp(k.name, "sleep1")) ply.sl[0] = c; else if (!strcmp(k.name, "sleep2")) ply.sl[1] = c;
     ply.c.push_back(k);
   }
   const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec4 hq;uniform vec2 hy;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
@@ -1579,13 +1586,30 @@ static void update(float dt) {
     if (b != last) { last = b; ldSet(b); } }
   { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
   inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt/240; if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
-  if (immOn()) { hp = food = thirst = 100.f; } else {
+  if (immOn()) { hp = food = thirst = 100.f; } else if (slp == 0) {
   food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2); }
-  if (hp <= 0) { hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; if (emote) { emote = 0; emoteInfo(0); } nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; say("Ты умер. Ресурсы потеряны"); }
-  invOpen = gk(13);
+  if (slp < 0) {   // the very first frame: the game starts asleep, like joining a server in Rust
+    slp = 0; if (sleepOk() && !immOn()) { slp = 1; slK = 1.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; sleepInfo(1); } }
+  if (slp == 0 && killHook()) hp = 0.f;
+  if (slp == 0 || slp == 2) aliveT += dt;
+  if (slp == 0 && hp <= 0) {   // dead: the camera rises above the body, the death screen fades in
+    deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause); }
+  if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
+  if (slp == 3 && gk(16)) {   // the respawn button of the death screen
+    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
+    slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0); sleepInfo(1); }
+  if (slp == 1) { slT += dt; if (slT > slNext) { slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = slRnd() < .5f ? 0 : 1; } }   // the sleeper switches between the two lying clips every 10..30 s
+  if (slp == 1 || slp == 3) { slK = fminf(1.f, slK + dt/(slp == 3 ? 1.6f : .6f)); slDk = fmaxf(0.f, fminf(1.f, slDk + (slp == 3 ? dt/2.5f : -dt/.6f))); }
+  if (slp == 1 || slp == 3) { static float sy_ = 0.f; sy_ += dt; yaw = slYaw + .32f*sinf(sy_*.13f) + (slp == 3 ? .12f*sy_ : 0.f); pitch = -.5f - .35f*slDk; }   // slow sway of the camera around the sleeper
+  if (slp == 2) {   // waking: the camera glides up into the eyes and turns to the way he is facing
+    slWake += dt; slK = fmaxf(0.f, 1.f - slWake/1.9f); float w = 1.f - slK; w = w*w*(3.f - 2.f*w);
+    float dy = spYaw - yaw; while (dy > 3.14159265f) dy -= 6.2831853f; while (dy < -3.14159265f) dy += 6.2831853f; yaw += dy*fminf(1.f, dt*3.f*(.3f + w)); pitch += (0.f - pitch)*fminf(1.f, dt*3.f*(.3f + w));
+    if (slK <= 0.f) { slp = 0; slK = 0.f; } }
+  invOpen = slp != 0 ? false : gk(13);
   float sx = invOpen ? 0.f : gf(3), sy = invOpen ? 0.f : gf(4), lkx = gf(5), lky = gf(6);
-  if (!invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
+  if (slp > 0) { sx = sy = lkx = lky = 0.f; }   // asleep / waking / dead: no control
+  if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(hypotf(sx, sy) > .95f ? 1.4f : 1.f);
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
   { PROF_SCOPE(20); nodeStep(dt); } { PROF_SCOPE(21); cragStep(); }
@@ -1593,7 +1617,7 @@ static void update(float dt) {
   collidePcs(); monCollide(); }
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   float gy = surfaceY(px, pz, py, meshH(px, pz));
-  bool jmp = false; if (gk(1) && !invOpen && py <= gy + .01f) { vy = 7.8f; jmp = true; }
+  bool jmp = false; if (gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
@@ -1601,7 +1625,7 @@ static void update(float dt) {
     int rq = gk(14);   // the page's animation menu: 1..4 = play that emote, -1 = the X button
     if (emote && (rq < 0 || invOpen || mg > .12f || jmp || air || gk(0))) { emote = 0; emoteInfo(0); }   // the emote holds until the player moves, jumps, strikes or presses X
     else if (rq > 0 && rq <= 4 && ply.em[rq - 1] >= 0 && !invOpen && !air && mg <= .12f) { emote = rq; emoteInfo(rq); ply.tc = 0.f; }
-    int want = invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
+    int want = (slp > 0 && ply.sl[slAnim] >= 0 && !(slp == 2 && slWake > .3f)) ? ply.sl[slAnim] : invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
     plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/.2f);
   } else plyLoad();
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
@@ -1611,7 +1635,7 @@ static void update(float dt) {
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); }
-  if (gk(0) && cd <= 0 && !invOpen) act();
+  if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
 }
 static float rockD(float dx, float dy, float dz, int sd, float rough) {
   float s = (float)(sd & 1023);
@@ -2724,10 +2748,10 @@ static void render(float dt) {
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
   dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
   bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
-  float emE = emK*emK*(3.f - 2.f*emK); bool tpv = tpf || emE > .3f;
+  float emE = emK*emK*(3.f - 2.f*emK), slE = slK*slK*(3.f - 2.f*slK); bool tpv = tpf || emE > .3f || slE > .3f; float tE = fmaxf(emE, slE);   // slE: the lying view (asleep / waking / dead): the camera beside the sleeper, he is in the middle of the screen
   bool shOn = shOk && L0[1] > .02f && !(dbgF & 64);
-  plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - emE);
-  float fbk = tpf ? 0.f : fbkHook(-.15f)*(1.f - emE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands .15 m ahead of the camera; the torso, neck and head are cut away in its shader, so only the arms (from the elbow down), the shins and the feet are in view
+  plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - tE);
+  float fbk = tpf ? 0.f : fbkHook(-.15f)*(1.f - tE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands .15 m ahead of the camera; the torso, neck and head are cut away in its shader, so only the arms (from the elbow down), the shins and the feet are in view
   plyJoints(bx0, py, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
@@ -2740,8 +2764,8 @@ static void render(float dt) {
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
-  float cxp = px, cyp = py + 1.7f - (tpf ? 0.f : .75f*emE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
-  if (tpf || emE > 0.f) { float dd = tpf ? 3.2f : 3.6f*emE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
+  float cxp = px, cyp = py + (tpf ? 1.7f : (1.7f - .75f*emE)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.7f + 1.1f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
