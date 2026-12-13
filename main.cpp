@@ -1327,7 +1327,7 @@ EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); }
 static float slRnd() { static unsigned r = 2463534242u ^ (unsigned)emscripten_get_now(); r = r*1664525u + 1013904223u; return (r >> 8)/16777216.f; }   // its own random stream: the world generator's one is not disturbed
 EM_JS(void, sleepInfo, (int v), { if (window.sleepState) window.sleepState(v); });   // the page: 1 = show "tap to wake up", 0 = hide
 EM_JS(void, deathInfo, (int v, int secs, int cause), { if (window.deathState) window.deathState(v, secs, cause); });   // the page: the death screen (v = 1 show / 0 hide), seconds lived, 1 hunger / 2 thirst
-EM_JS(int, sleepOk, (), { return window.MENU ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
+EM_JS(int, sleepOk, (), { return (window.MENU && !window.FPSRUN) ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
 EM_JS(int, killHook, (), { var v = window.KILL | 0; window.KILL = 0; return v; });   // test hook: window.KILL = 1 kills the player
 static int slp = -1;     // -1 not started | 0 awake | 1 asleep (lying, the camera beside the sleeper) | 2 waking up (the camera rises into the eyes) | 3 dead (death screen)
 static float slK = 0.f, slDk = 0.f, slT = 0.f, slNext = 15.f, slYaw = 0.f, slWake = 0.f, aliveT = 0.f; static int slAnim = 0, deathCause = 0;   // slK: 0..1 camera in the lying view | slDk: 0..1 the dead view (higher, further) | slT / slNext: the next switch of the sleeping clip
@@ -1596,6 +1596,7 @@ static void update(float dt) {
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2); }
   if (slp < 0) {   // the very first frame: the game starts asleep, like joining a server in Rust
     slp = 0; if (sleepOk() && !immOn()) { slp = 1; slK = 1.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; sleepInfo(1); } }
+  if (slp > 0 && slp != 3 && immOn()) { slp = 0; slK = 0.f; sleepInfo(0); }   // the FPS test mode: awake at once
   if (slp == 0 && killHook()) hp = 0.f;
   if (slp == 0 || slp == 2) aliveT += dt;
   if (slp == 0 && hp <= 0) {   // dead: the camera rises above the body, the death screen fades in
