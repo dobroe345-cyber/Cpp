@@ -1,0 +1,4480 @@
+{
+ "models": [
+  {
+   "file": "01_thatch/thatch_ceiling.glb",
+   "viewer_key": "ceiling",
+   "tier": "thatch",
+   "piece": "ceiling",
+   "bbox_min": [
+    -3.239,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.239,
+    0.2737,
+    3.24
+   ],
+   "triangles": 1932,
+   "textures": [
+    "straw_c",
+    "straw_n",
+    "bamboo_c",
+    "bamboo_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "ceiling"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_ceiling_tri.glb",
+   "viewer_key": "ceiling_tri",
+   "tier": "thatch",
+   "piece": "ceiling_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    1.8706
+   ],
+   "triangles": 26,
+   "textures": [
+    "straw_c",
+    "straw_n",
+    "bamboo_c",
+    "bamboo_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "ceiling_tri"
+   ]
+  },
+  {
+   "file": "06_doors/door.glb",
+   "viewer_key": "door",
+   "tier": null,
+   "piece": "door",
+   "bbox_min": [
+    -1.1062,
+    0.1708,
+    -0.1555
+   ],
+   "bbox_max": [
+    1.1062,
+    4.7218,
+    0.1555
+   ],
+   "triangles": 1814,
+   "textures": [
+    "door_wood_c",
+    "door_wood_n",
+    "door_back_c",
+    "door_back_n",
+    "door_front_c",
+    "door_front_n"
+   ],
+   "animations": [
+    "Open",
+    "Close"
+   ],
+   "nodes": [
+    "DoorHinge",
+    "Door"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_doorway.glb",
+   "viewer_key": "doorway",
+   "tier": "thatch",
+   "piece": "doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1641
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1641
+   ],
+   "triangles": 6036,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "doorway"
+   ]
+  },
+  {
+   "file": "06_doors/double_door.glb",
+   "viewer_key": "double_door",
+   "tier": null,
+   "piece": "double_door",
+   "bbox_min": [
+    -3.24,
+    -0.1362,
+    -0.175
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.175
+   ],
+   "triangles": 5736,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n",
+    "door_wood_c",
+    "door_wood_n",
+    "door_back_c",
+    "door_back_n",
+    "steel_c",
+    "steel_n"
+   ],
+   "animations": [
+    "Open",
+    "Close"
+   ],
+   "nodes": [
+    "double_door",
+    "LeafR_hinge",
+    "LeafR",
+    "LeafL_hinge",
+    "LeafL",
+    "KeyLock_in",
+    "unused"
+   ]
+  },
+  {
+   "file": "06_doors/double_door_leaves.glb",
+   "viewer_key": "double_door_leaves",
+   "tier": null,
+   "piece": "double_door_leaves",
+   "bbox_min": [
+    -3.1534,
+    -0.1362,
+    -0.175
+   ],
+   "bbox_max": [
+    3.1534,
+    5.2776,
+    0.175
+   ],
+   "triangles": 5180,
+   "textures": [
+    "door_wood_c",
+    "door_wood_n",
+    "door_back_c",
+    "door_back_n",
+    "steel_c",
+    "steel_n"
+   ],
+   "animations": [
+    "Open",
+    "Close"
+   ],
+   "nodes": [
+    "LeafR_hinge",
+    "LeafR",
+    "LeafL_hinge",
+    "LeafL",
+    "KeyLock_in",
+    "unused"
+   ]
+  },
+  {
+   "file": "06_doors/double_door_leaves_n.glb",
+   "viewer_key": "double_door_leaves_n",
+   "tier": null,
+   "piece": "double_door_leaves_n",
+   "bbox_min": [
+    -2.2054,
+    -0.1362,
+    -0.175
+   ],
+   "bbox_max": [
+    2.2054,
+    4.7215,
+    0.175
+   ],
+   "triangles": 5140,
+   "textures": [
+    "door_wood_c",
+    "door_wood_n",
+    "door_back_c",
+    "door_back_n",
+    "steel_c",
+    "steel_n"
+   ],
+   "animations": [
+    "Open",
+    "Close"
+   ],
+   "nodes": [
+    "LeafR_hinge",
+    "LeafR",
+    "LeafL_hinge",
+    "LeafL",
+    "KeyLock_in",
+    "unused"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_double_doorway.glb",
+   "viewer_key": "double_doorway",
+   "tier": "thatch",
+   "piece": "double_doorway",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -0.1673
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.1673
+   ],
+   "triangles": 556,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "double_doorway"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_foundation.glb",
+   "viewer_key": "foundation",
+   "tier": "thatch",
+   "piece": "foundation",
+   "bbox_min": [
+    -3.6127,
+    0.0,
+    -3.6024
+   ],
+   "bbox_max": [
+    3.6127,
+    8.4815,
+    3.6024
+   ],
+   "triangles": 9612,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "straw_c",
+    "straw_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "foundation"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_foundation_tri.glb",
+   "viewer_key": "foundation_tri",
+   "tier": "thatch",
+   "piece": "foundation_tri",
+   "bbox_min": [
+    -3.612,
+    0.0,
+    -4.1132
+   ],
+   "bbox_max": [
+    3.612,
+    8.482,
+    2.2426
+   ],
+   "triangles": 2744,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "straw_c",
+    "straw_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "foundation_tri"
+   ]
+  },
+  {
+   "file": "07_items/furnace.glb",
+   "viewer_key": "furnace",
+   "tier": null,
+   "piece": "furnace",
+   "bbox_min": [
+    -0.7036,
+    0.0,
+    -0.7036
+   ],
+   "bbox_max": [
+    0.7036,
+    2.345,
+    0.7036
+   ],
+   "triangles": 6043,
+   "textures": [
+    "slate_c",
+    "slate_n",
+    "clay_c",
+    "clay_n",
+    "fire_c",
+    "fire_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "furnace"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_half_wall.glb",
+   "viewer_key": "half_wall",
+   "tier": "thatch",
+   "piece": "half_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ],
+   "triangles": 2892,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "half_wall"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_ceiling.glb",
+   "viewer_key": "hqm_ceiling",
+   "tier": "hqm",
+   "piece": "ceiling",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    3.24
+   ],
+   "triangles": 52,
+   "textures": [
+    "hqm_rust_c",
+    "hqm_rust_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_ceiling"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_ceiling_tri.glb",
+   "viewer_key": "hqm_ceiling_tri",
+   "tier": "hqm",
+   "piece": "ceiling_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    1.8706
+   ],
+   "triangles": 26,
+   "textures": [
+    "hqm_rust_c",
+    "hqm_rust_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_ceiling_tri"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_doorway.glb",
+   "viewer_key": "hqm_doorway",
+   "tier": "hqm",
+   "piece": "doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ],
+   "triangles": 240,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_doorway"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_double_doorway.glb",
+   "viewer_key": "hqm_double_doorway",
+   "tier": "hqm",
+   "piece": "double_doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ],
+   "triangles": 240,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_double_doorway"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_foundation.glb",
+   "viewer_key": "hqm_foundation",
+   "tier": "hqm",
+   "piece": "foundation",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    3.24
+   ],
+   "triangles": 68,
+   "textures": [
+    "hqm_rust_c",
+    "hqm_rust_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_foundation"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_foundation_tri.glb",
+   "viewer_key": "hqm_foundation_tri",
+   "tier": "hqm",
+   "piece": "foundation_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    1.8706
+   ],
+   "triangles": 31,
+   "textures": [
+    "hqm_rust_c",
+    "hqm_rust_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_foundation_tri"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_half_wall.glb",
+   "viewer_key": "hqm_half_wall",
+   "tier": "hqm",
+   "piece": "half_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1886
+   ],
+   "triangles": 62,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_half_wall"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_low_wall.glb",
+   "viewer_key": "hqm_low_wall",
+   "tier": "hqm",
+   "piece": "low_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1886
+   ],
+   "triangles": 62,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_low_wall"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_wall.glb",
+   "viewer_key": "hqm_wall",
+   "tier": "hqm",
+   "piece": "wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ],
+   "triangles": 158,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_wall"
+   ]
+  },
+  {
+   "file": "05_hqm/hqm_window_wall.glb",
+   "viewer_key": "hqm_window_wall",
+   "tier": "hqm",
+   "piece": "window_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ],
+   "triangles": 226,
+   "textures": [
+    "hqm_plate_c",
+    "hqm_plate_n",
+    "hqm_mesh_c",
+    "hqm_mesh_n",
+    "hqm_rust_c",
+    "hqm_rust_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "hqm_window_wall"
+   ]
+  },
+  {
+   "file": "06_doors/lock_key.glb",
+   "viewer_key": "lock_key",
+   "tier": null,
+   "piece": "lock_key",
+   "bbox_min": [
+    -0.1362,
+    -0.1362,
+    0.0
+   ],
+   "bbox_max": [
+    0.1362,
+    0.1362,
+    0.0778
+   ],
+   "triangles": 2400,
+   "textures": [
+    "steel_c",
+    "steel_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "lock_key"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_low_wall.glb",
+   "viewer_key": "low_wall",
+   "tier": "thatch",
+   "piece": "low_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ],
+   "triangles": 2892,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "low_wall"
+   ]
+  },
+  {
+   "file": "04_metal/metal_ceiling.glb",
+   "viewer_key": "metal_ceiling",
+   "tier": "metal",
+   "piece": "ceiling",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    3.24
+   ],
+   "triangles": 52,
+   "textures": [
+    "metal_rim_c",
+    "metal_rim_n",
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_ceiling"
+   ]
+  },
+  {
+   "file": "04_metal/metal_ceiling_tri.glb",
+   "viewer_key": "metal_ceiling_tri",
+   "tier": "metal",
+   "piece": "ceiling_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    1.8706
+   ],
+   "triangles": 26,
+   "textures": [
+    "metal_rim_c",
+    "metal_rim_n",
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_ceiling_tri"
+   ]
+  },
+  {
+   "file": "04_metal/metal_doorway.glb",
+   "viewer_key": "metal_doorway",
+   "tier": "metal",
+   "piece": "doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ],
+   "triangles": 116,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_doorway"
+   ]
+  },
+  {
+   "file": "04_metal/metal_double_doorway.glb",
+   "viewer_key": "metal_double_doorway",
+   "tier": "metal",
+   "piece": "double_doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ],
+   "triangles": 116,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_double_doorway"
+   ]
+  },
+  {
+   "file": "04_metal/metal_foundation.glb",
+   "viewer_key": "metal_foundation",
+   "tier": "metal",
+   "piece": "foundation",
+   "bbox_min": [
+    -3.244,
+    0.0,
+    -3.244
+   ],
+   "bbox_max": [
+    3.244,
+    8.397,
+    3.244
+   ],
+   "triangles": 116,
+   "textures": [
+    "metal_rim_c",
+    "metal_rim_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_sheet_c",
+    "metal_sheet_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_foundation"
+   ]
+  },
+  {
+   "file": "04_metal/metal_foundation_tri.glb",
+   "viewer_key": "metal_foundation_tri",
+   "tier": "metal",
+   "piece": "foundation_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    1.8706
+   ],
+   "triangles": 31,
+   "textures": [
+    "metal_rim_c",
+    "metal_rim_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_sheet_c",
+    "metal_sheet_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_foundation_tri"
+   ]
+  },
+  {
+   "file": "04_metal/metal_half_wall.glb",
+   "viewer_key": "metal_half_wall",
+   "tier": "metal",
+   "piece": "half_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ],
+   "triangles": 54,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_half_wall"
+   ]
+  },
+  {
+   "file": "04_metal/metal_low_wall.glb",
+   "viewer_key": "metal_low_wall",
+   "tier": "metal",
+   "piece": "low_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ],
+   "triangles": 54,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_low_wall"
+   ]
+  },
+  {
+   "file": "04_metal/metal_wall.glb",
+   "viewer_key": "metal_wall",
+   "tier": "metal",
+   "piece": "wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 42,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_wall"
+   ]
+  },
+  {
+   "file": "04_metal/metal_window_wall.glb",
+   "viewer_key": "metal_window_wall",
+   "tier": "metal",
+   "piece": "window_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2484
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2484
+   ],
+   "triangles": 110,
+   "textures": [
+    "metal_sheet_c",
+    "metal_sheet_n",
+    "metal_grate_c",
+    "metal_grate_n",
+    "metal_rim_c",
+    "metal_rim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "metal_window_wall"
+   ]
+  },
+  {
+   "file": "07_items/sleeping_bag.glb",
+   "viewer_key": "sleeping_bag",
+   "tier": null,
+   "piece": "sleeping_bag",
+   "bbox_min": [
+    -0.8806,
+    0.0,
+    -2.167
+   ],
+   "bbox_max": [
+    0.8806,
+    0.5779,
+    2.167
+   ],
+   "triangles": 12126,
+   "textures": [
+    "bag_c",
+    "bag_n",
+    "pillow_c",
+    "pillow_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "sleeping_bag"
+   ]
+  },
+  {
+   "file": "03_stone/stone_ceiling.glb",
+   "viewer_key": "stone_ceiling",
+   "tier": "stone",
+   "piece": "ceiling",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    3.24
+   ],
+   "triangles": 12,
+   "textures": [
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_paving_c",
+    "stone_paving_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_ceiling"
+   ]
+  },
+  {
+   "file": "03_stone/stone_ceiling_tri.glb",
+   "viewer_key": "stone_ceiling_tri",
+   "tier": "stone",
+   "piece": "ceiling_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    1.8706
+   ],
+   "triangles": 8,
+   "textures": [
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_paving_c",
+    "stone_paving_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_ceiling_tri"
+   ]
+  },
+  {
+   "file": "03_stone/stone_doorway.glb",
+   "viewer_key": "stone_doorway",
+   "tier": "stone",
+   "piece": "doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2358
+   ],
+   "triangles": 400,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_doorway"
+   ]
+  },
+  {
+   "file": "03_stone/stone_doorway_both.glb",
+   "viewer_key": "stone_doorway_both",
+   "tier": "stone",
+   "piece": "doorway_both",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ],
+   "triangles": 784,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_doorway_both"
+   ]
+  },
+  {
+   "file": "03_stone/stone_doorway_left.glb",
+   "viewer_key": "stone_doorway_left",
+   "tier": "stone",
+   "piece": "doorway_left",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ],
+   "triangles": 592,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_doorway_left"
+   ]
+  },
+  {
+   "file": "03_stone/stone_doorway_right.glb",
+   "viewer_key": "stone_doorway_right",
+   "tier": "stone",
+   "piece": "doorway_right",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2358
+   ],
+   "triangles": 592,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_doorway_right"
+   ]
+  },
+  {
+   "file": "03_stone/stone_double_doorway.glb",
+   "viewer_key": "stone_double_doorway",
+   "tier": "stone",
+   "piece": "double_doorway",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ],
+   "triangles": 784,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_double_doorway"
+   ]
+  },
+  {
+   "file": "03_stone/stone_foundation.glb",
+   "viewer_key": "stone_foundation",
+   "tier": "stone",
+   "piece": "foundation",
+   "bbox_min": [
+    -3.244,
+    0.0,
+    -3.244
+   ],
+   "bbox_max": [
+    3.244,
+    8.397,
+    3.244
+   ],
+   "triangles": 78,
+   "textures": [
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_paving_c",
+    "stone_paving_n",
+    "stone_found_c",
+    "stone_found_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_foundation"
+   ]
+  },
+  {
+   "file": "03_stone/stone_foundation_tri.glb",
+   "viewer_key": "stone_foundation_tri",
+   "tier": "stone",
+   "piece": "foundation_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    1.8706
+   ],
+   "triangles": 19,
+   "textures": [
+    "stone_paving_c",
+    "stone_paving_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_found_c",
+    "stone_found_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_foundation_tri"
+   ]
+  },
+  {
+   "file": "03_stone/stone_half_wall.glb",
+   "viewer_key": "stone_half_wall",
+   "tier": "stone",
+   "piece": "half_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ],
+   "triangles": 24,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_half_wall"
+   ]
+  },
+  {
+   "file": "03_stone/stone_low_wall.glb",
+   "viewer_key": "stone_low_wall",
+   "tier": "stone",
+   "piece": "low_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ],
+   "triangles": 24,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_low_wall"
+   ]
+  },
+  {
+   "file": "03_stone/stone_wall.glb",
+   "viewer_key": "stone_wall",
+   "tier": "stone",
+   "piece": "wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 12,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_wall"
+   ]
+  },
+  {
+   "file": "03_stone/stone_wall_both.glb",
+   "viewer_key": "stone_wall_both",
+   "tier": "stone",
+   "piece": "wall_both",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 396,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_wall_both"
+   ]
+  },
+  {
+   "file": "03_stone/stone_wall_left.glb",
+   "viewer_key": "stone_wall_left",
+   "tier": "stone",
+   "piece": "wall_left",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 204,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_wall_left"
+   ]
+  },
+  {
+   "file": "03_stone/stone_wall_right.glb",
+   "viewer_key": "stone_wall_right",
+   "tier": "stone",
+   "piece": "wall_right",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 204,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_wall_right"
+   ]
+  },
+  {
+   "file": "03_stone/stone_window_wall.glb",
+   "viewer_key": "stone_window_wall",
+   "tier": "stone",
+   "piece": "window_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2842
+   ],
+   "triangles": 270,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_window_wall"
+   ]
+  },
+  {
+   "file": "03_stone/stone_window_wall_both.glb",
+   "viewer_key": "stone_window_wall_both",
+   "tier": "stone",
+   "piece": "window_wall_both",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ],
+   "triangles": 594,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_window_wall_both"
+   ]
+  },
+  {
+   "file": "03_stone/stone_window_wall_left.glb",
+   "viewer_key": "stone_window_wall_left",
+   "tier": "stone",
+   "piece": "window_wall_left",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ],
+   "triangles": 432,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_window_wall_left"
+   ]
+  },
+  {
+   "file": "03_stone/stone_window_wall_right.glb",
+   "viewer_key": "stone_window_wall_right",
+   "tier": "stone",
+   "piece": "window_wall_right",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2842
+   ],
+   "triangles": 432,
+   "textures": [
+    "stone_front_c",
+    "stone_front_n",
+    "stone_back_c",
+    "stone_back_n",
+    "stone_cut_c",
+    "stone_cut_n",
+    "stone_mortar_c",
+    "stone_mortar_n",
+    "stone_dark_c",
+    "stone_dark_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "stone_window_wall_right"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_wall.glb",
+   "viewer_key": "wall",
+   "tier": "thatch",
+   "piece": "wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 3852,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wall"
+   ]
+  },
+  {
+   "file": "07_items/wardrobe.glb",
+   "viewer_key": "wardrobe",
+   "tier": null,
+   "piece": "wardrobe",
+   "bbox_min": [
+    -0.774,
+    0.0,
+    -0.605
+   ],
+   "bbox_max": [
+    0.774,
+    3.226,
+    0.659
+   ],
+   "triangles": 630,
+   "textures": [
+    "cab_c",
+    "cab_n",
+    "steel_c",
+    "steel_n",
+    "paper_c",
+    "paper_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wardrobe"
+   ]
+  },
+  {
+   "file": "01_thatch/thatch_window_wall.glb",
+   "viewer_key": "window_wall",
+   "tier": "thatch",
+   "piece": "window_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 3892,
+   "textures": [
+    "bamboo_c",
+    "bamboo_n",
+    "twigs_c",
+    "twigs_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "window_wall"
+   ]
+  },
+  {
+   "file": "02_wood/wood_ceiling.glb",
+   "viewer_key": "wood_ceiling",
+   "tier": "wood",
+   "piece": "ceiling",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    3.24
+   ],
+   "triangles": 156,
+   "textures": [
+    "planks_top_c",
+    "planks_top_n",
+    "wood_beam_c",
+    "wood_beam_n",
+    "plate_c",
+    "plate_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_ceiling"
+   ]
+  },
+  {
+   "file": "02_wood/wood_ceiling_tri.glb",
+   "viewer_key": "wood_ceiling_tri",
+   "tier": "wood",
+   "piece": "ceiling_tri",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    0.274,
+    1.8706
+   ],
+   "triangles": 26,
+   "textures": [
+    "planks_top_c",
+    "planks_top_n",
+    "wood_beam_c",
+    "wood_beam_n",
+    "plate_c",
+    "plate_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_ceiling_tri"
+   ]
+  },
+  {
+   "file": "02_wood/wood_doorway.glb",
+   "viewer_key": "wood_doorway",
+   "tier": "wood",
+   "piece": "doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ],
+   "triangles": 6708,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n",
+    "trim_c",
+    "trim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_doorway"
+   ]
+  },
+  {
+   "file": "02_wood/wood_double_doorway.glb",
+   "viewer_key": "wood_double_doorway",
+   "tier": "wood",
+   "piece": "double_doorway",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ],
+   "triangles": 5028,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n",
+    "trim_c",
+    "trim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_double_doorway"
+   ]
+  },
+  {
+   "file": "02_wood/wood_foundation.glb",
+   "viewer_key": "wood_foundation",
+   "tier": "wood",
+   "piece": "foundation",
+   "bbox_min": [
+    -3.24,
+    0.026,
+    -3.24
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    3.24
+   ],
+   "triangles": 460,
+   "textures": [
+    "planks_top_c",
+    "planks_top_n",
+    "wood_beam_c",
+    "wood_beam_n",
+    "plate_c",
+    "plate_n",
+    "trim_c",
+    "trim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_foundation"
+   ]
+  },
+  {
+   "file": "02_wood/wood_foundation_tri.glb",
+   "viewer_key": "wood_foundation_tri",
+   "tier": "wood",
+   "piece": "foundation_tri",
+   "bbox_min": [
+    -3.24,
+    0.026,
+    -3.7412
+   ],
+   "bbox_max": [
+    3.24,
+    8.397,
+    1.8706
+   ],
+   "triangles": 134,
+   "textures": [
+    "planks_top_c",
+    "planks_top_n",
+    "wood_beam_c",
+    "wood_beam_n",
+    "trim_c",
+    "trim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_foundation_tri"
+   ]
+  },
+  {
+   "file": "02_wood/wood_half_wall.glb",
+   "viewer_key": "wood_half_wall",
+   "tier": "wood",
+   "piece": "half_wall",
+   "bbox_min": [
+    -3.2399,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ],
+   "triangles": 4044,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_half_wall"
+   ]
+  },
+  {
+   "file": "02_wood/wood_low_wall.glb",
+   "viewer_key": "wood_low_wall",
+   "tier": "wood",
+   "piece": "low_wall",
+   "bbox_min": [
+    -3.2399,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ],
+   "triangles": 3036,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_low_wall"
+   ]
+  },
+  {
+   "file": "02_wood/wood_wall.glb",
+   "viewer_key": "wood_wall",
+   "tier": "wood",
+   "piece": "wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ],
+   "triangles": 8076,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_wall"
+   ]
+  },
+  {
+   "file": "02_wood/wood_window_wall.glb",
+   "viewer_key": "wood_window_wall",
+   "tier": "wood",
+   "piece": "window_wall",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2245
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ],
+   "triangles": 6708,
+   "textures": [
+    "planks_c",
+    "planks_n",
+    "log_c",
+    "log_n",
+    "trim_c",
+    "trim_n"
+   ],
+   "animations": [],
+   "nodes": [
+    "wood_window_wall"
+   ]
+  }
+ ],
+ "trimmed_wall_variants": [
+  {
+   "file": "01_thatch/tri_trimmed/thatch_wall__tri_LL.glb",
+   "source_viewer_key": "wall",
+   "tier": "thatch",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_wall__tri_LM.glb",
+   "source_viewer_key": "wall",
+   "tier": "thatch",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_wall__tri_ML.glb",
+   "source_viewer_key": "wall",
+   "tier": "thatch",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_wall__tri_MM.glb",
+   "source_viewer_key": "wall",
+   "tier": "thatch",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_doorway__tri_LL.glb",
+   "source_viewer_key": "doorway",
+   "tier": "thatch",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2398,
+    0.0,
+    -0.1641
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1641
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_doorway__tri_LM.glb",
+   "source_viewer_key": "doorway",
+   "tier": "thatch",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2398,
+    0.0,
+    -0.1641
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1641
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_doorway__tri_ML.glb",
+   "source_viewer_key": "doorway",
+   "tier": "thatch",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2398,
+    0.0,
+    -0.1641
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1641
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_doorway__tri_MM.glb",
+   "source_viewer_key": "doorway",
+   "tier": "thatch",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2398,
+    0.0,
+    -0.1641
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1641
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_double_doorway__tri_LL.glb",
+   "source_viewer_key": "double_doorway",
+   "tier": "thatch",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -0.1673
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.1673
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_double_doorway__tri_LM.glb",
+   "source_viewer_key": "double_doorway",
+   "tier": "thatch",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -0.1673
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.1673
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_double_doorway__tri_ML.glb",
+   "source_viewer_key": "double_doorway",
+   "tier": "thatch",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -0.1673
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.1673
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_double_doorway__tri_MM.glb",
+   "source_viewer_key": "double_doorway",
+   "tier": "thatch",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.24,
+    0.0,
+    -0.1673
+   ],
+   "bbox_max": [
+    3.24,
+    6.5004,
+    0.1673
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_window_wall__tri_LL.glb",
+   "source_viewer_key": "window_wall",
+   "tier": "thatch",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_window_wall__tri_LM.glb",
+   "source_viewer_key": "window_wall",
+   "tier": "thatch",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_window_wall__tri_ML.glb",
+   "source_viewer_key": "window_wall",
+   "tier": "thatch",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_window_wall__tri_MM.glb",
+   "source_viewer_key": "window_wall",
+   "tier": "thatch",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_half_wall__tri_LL.glb",
+   "source_viewer_key": "half_wall",
+   "tier": "thatch",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_half_wall__tri_LM.glb",
+   "source_viewer_key": "half_wall",
+   "tier": "thatch",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_half_wall__tri_ML.glb",
+   "source_viewer_key": "half_wall",
+   "tier": "thatch",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_half_wall__tri_MM.glb",
+   "source_viewer_key": "half_wall",
+   "tier": "thatch",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_low_wall__tri_LL.glb",
+   "source_viewer_key": "low_wall",
+   "tier": "thatch",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_low_wall__tri_LM.glb",
+   "source_viewer_key": "low_wall",
+   "tier": "thatch",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2297,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_low_wall__tri_ML.glb",
+   "source_viewer_key": "low_wall",
+   "tier": "thatch",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2297,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "01_thatch/tri_trimmed/thatch_low_wall__tri_MM.glb",
+   "source_viewer_key": "low_wall",
+   "tier": "thatch",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2092,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2092,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_wall__tri_LL.glb",
+   "source_viewer_key": "wood_wall",
+   "tier": "wood",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1957,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.1953,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_wall__tri_LM.glb",
+   "source_viewer_key": "wood_wall",
+   "tier": "wood",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1957,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_wall__tri_ML.glb",
+   "source_viewer_key": "wood_wall",
+   "tier": "wood",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1742,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.1953,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_wall__tri_MM.glb",
+   "source_viewer_key": "wood_wall",
+   "tier": "wood",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1742,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_doorway__tri_LL.glb",
+   "source_viewer_key": "wood_doorway",
+   "tier": "wood",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1939,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1963,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_doorway__tri_LM.glb",
+   "source_viewer_key": "wood_doorway",
+   "tier": "wood",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1939,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_doorway__tri_ML.glb",
+   "source_viewer_key": "wood_doorway",
+   "tier": "wood",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1741,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1963,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_doorway__tri_MM.glb",
+   "source_viewer_key": "wood_doorway",
+   "tier": "wood",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1741,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_double_doorway__tri_LL.glb",
+   "source_viewer_key": "wood_double_doorway",
+   "tier": "wood",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1939,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1963,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_double_doorway__tri_LM.glb",
+   "source_viewer_key": "wood_double_doorway",
+   "tier": "wood",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1939,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_double_doorway__tri_ML.glb",
+   "source_viewer_key": "wood_double_doorway",
+   "tier": "wood",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1741,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1963,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_double_doorway__tri_MM.glb",
+   "source_viewer_key": "wood_double_doorway",
+   "tier": "wood",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1741,
+    0.0,
+    -0.2238
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_window_wall__tri_LL.glb",
+   "source_viewer_key": "wood_window_wall",
+   "tier": "wood",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1958,
+    0.0,
+    -0.2245
+   ],
+   "bbox_max": [
+    3.196,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_window_wall__tri_LM.glb",
+   "source_viewer_key": "wood_window_wall",
+   "tier": "wood",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1958,
+    0.0,
+    -0.2245
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_window_wall__tri_ML.glb",
+   "source_viewer_key": "wood_window_wall",
+   "tier": "wood",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1742,
+    0.0,
+    -0.2245
+   ],
+   "bbox_max": [
+    3.196,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_window_wall__tri_MM.glb",
+   "source_viewer_key": "wood_window_wall",
+   "tier": "wood",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1742,
+    0.0,
+    -0.2245
+   ],
+   "bbox_max": [
+    3.1742,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_half_wall__tri_LL.glb",
+   "source_viewer_key": "wood_half_wall",
+   "tier": "wood",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1958,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1939,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_half_wall__tri_LM.glb",
+   "source_viewer_key": "wood_half_wall",
+   "tier": "wood",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1958,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1738,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_half_wall__tri_ML.glb",
+   "source_viewer_key": "wood_half_wall",
+   "tier": "wood",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1742,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1939,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_half_wall__tri_MM.glb",
+   "source_viewer_key": "wood_half_wall",
+   "tier": "wood",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1742,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1738,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_low_wall__tri_LL.glb",
+   "source_viewer_key": "wood_low_wall",
+   "tier": "wood",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1955,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1951,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_low_wall__tri_LM.glb",
+   "source_viewer_key": "wood_low_wall",
+   "tier": "wood",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1955,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1742,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_low_wall__tri_ML.glb",
+   "source_viewer_key": "wood_low_wall",
+   "tier": "wood",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.1742,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1951,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "02_wood/tri_trimmed/wood_low_wall__tri_MM.glb",
+   "source_viewer_key": "wood_low_wall",
+   "tier": "wood",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.1742,
+    -0.0,
+    -0.1645
+   ],
+   "bbox_max": [
+    3.1742,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_wall_both__tri_LL.glb",
+   "source_viewer_key": "stone_wall_both",
+   "tier": "stone",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_wall_both__tri_LM.glb",
+   "source_viewer_key": "stone_wall_both",
+   "tier": "stone",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_wall_both__tri_ML.glb",
+   "source_viewer_key": "stone_wall_both",
+   "tier": "stone",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_wall_both__tri_MM.glb",
+   "source_viewer_key": "stone_wall_both",
+   "tier": "stone",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2364
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_doorway_both__tri_LL.glb",
+   "source_viewer_key": "stone_doorway_both",
+   "tier": "stone",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_doorway_both__tri_LM.glb",
+   "source_viewer_key": "stone_doorway_both",
+   "tier": "stone",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_doorway_both__tri_ML.glb",
+   "source_viewer_key": "stone_doorway_both",
+   "tier": "stone",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_doorway_both__tri_MM.glb",
+   "source_viewer_key": "stone_doorway_both",
+   "tier": "stone",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_double_doorway__tri_LL.glb",
+   "source_viewer_key": "stone_double_doorway",
+   "tier": "stone",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_double_doorway__tri_LM.glb",
+   "source_viewer_key": "stone_double_doorway",
+   "tier": "stone",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_double_doorway__tri_ML.glb",
+   "source_viewer_key": "stone_double_doorway",
+   "tier": "stone",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_double_doorway__tri_MM.glb",
+   "source_viewer_key": "stone_double_doorway",
+   "tier": "stone",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2358
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2358
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_window_wall_both__tri_LL.glb",
+   "source_viewer_key": "stone_window_wall_both",
+   "tier": "stone",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_window_wall_both__tri_LM.glb",
+   "source_viewer_key": "stone_window_wall_both",
+   "tier": "stone",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_window_wall_both__tri_ML.glb",
+   "source_viewer_key": "stone_window_wall_both",
+   "tier": "stone",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_window_wall_both__tri_MM.glb",
+   "source_viewer_key": "stone_window_wall_both",
+   "tier": "stone",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2447,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2447,
+    6.5005,
+    0.2842
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_half_wall__tri_LL.glb",
+   "source_viewer_key": "stone_half_wall",
+   "tier": "stone",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_half_wall__tri_LM.glb",
+   "source_viewer_key": "stone_half_wall",
+   "tier": "stone",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_half_wall__tri_ML.glb",
+   "source_viewer_key": "stone_half_wall",
+   "tier": "stone",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_half_wall__tri_MM.glb",
+   "source_viewer_key": "stone_half_wall",
+   "tier": "stone",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_low_wall__tri_LL.glb",
+   "source_viewer_key": "stone_low_wall",
+   "tier": "stone",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_low_wall__tri_LM.glb",
+   "source_viewer_key": "stone_low_wall",
+   "tier": "stone",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_low_wall__tri_ML.glb",
+   "source_viewer_key": "stone_low_wall",
+   "tier": "stone",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "03_stone/tri_trimmed/stone_low_wall__tri_MM.glb",
+   "source_viewer_key": "stone_low_wall",
+   "tier": "stone",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_wall__tri_LL.glb",
+   "source_viewer_key": "metal_wall",
+   "tier": "metal",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_wall__tri_LM.glb",
+   "source_viewer_key": "metal_wall",
+   "tier": "metal",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_wall__tri_ML.glb",
+   "source_viewer_key": "metal_wall",
+   "tier": "metal",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_wall__tri_MM.glb",
+   "source_viewer_key": "metal_wall",
+   "tier": "metal",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    6.5005,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_doorway__tri_LL.glb",
+   "source_viewer_key": "metal_doorway",
+   "tier": "metal",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_doorway__tri_LM.glb",
+   "source_viewer_key": "metal_doorway",
+   "tier": "metal",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_doorway__tri_ML.glb",
+   "source_viewer_key": "metal_doorway",
+   "tier": "metal",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_doorway__tri_MM.glb",
+   "source_viewer_key": "metal_doorway",
+   "tier": "metal",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_double_doorway__tri_LL.glb",
+   "source_viewer_key": "metal_double_doorway",
+   "tier": "metal",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_double_doorway__tri_LM.glb",
+   "source_viewer_key": "metal_double_doorway",
+   "tier": "metal",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_double_doorway__tri_ML.glb",
+   "source_viewer_key": "metal_double_doorway",
+   "tier": "metal",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_double_doorway__tri_MM.glb",
+   "source_viewer_key": "metal_double_doorway",
+   "tier": "metal",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.188
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.188
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_window_wall__tri_LL.glb",
+   "source_viewer_key": "metal_window_wall",
+   "tier": "metal",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2484
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2484
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_window_wall__tri_LM.glb",
+   "source_viewer_key": "metal_window_wall",
+   "tier": "metal",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2484
+   ],
+   "bbox_max": [
+    3.2397,
+    6.5005,
+    0.2484
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_window_wall__tri_ML.glb",
+   "source_viewer_key": "metal_window_wall",
+   "tier": "metal",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.2484
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2484
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_window_wall__tri_MM.glb",
+   "source_viewer_key": "metal_window_wall",
+   "tier": "metal",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.2484
+   ],
+   "bbox_max": [
+    3.2397,
+    6.5005,
+    0.2484
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_half_wall__tri_LL.glb",
+   "source_viewer_key": "metal_half_wall",
+   "tier": "metal",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_half_wall__tri_LM.glb",
+   "source_viewer_key": "metal_half_wall",
+   "tier": "metal",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_half_wall__tri_ML.glb",
+   "source_viewer_key": "metal_half_wall",
+   "tier": "metal",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_half_wall__tri_MM.glb",
+   "source_viewer_key": "metal_half_wall",
+   "tier": "metal",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    3.146,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_low_wall__tri_LL.glb",
+   "source_viewer_key": "metal_low_wall",
+   "tier": "metal",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_low_wall__tri_LM.glb",
+   "source_viewer_key": "metal_low_wall",
+   "tier": "metal",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_low_wall__tri_ML.glb",
+   "source_viewer_key": "metal_low_wall",
+   "tier": "metal",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "04_metal/tri_trimmed/metal_low_wall__tri_MM.glb",
+   "source_viewer_key": "metal_low_wall",
+   "tier": "metal",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2397,
+    0.0,
+    -0.1647
+   ],
+   "bbox_max": [
+    3.2397,
+    2.271,
+    0.1647
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_wall__tri_LL.glb",
+   "source_viewer_key": "hqm_wall",
+   "tier": "hqm",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_wall__tri_LM.glb",
+   "source_viewer_key": "hqm_wall",
+   "tier": "hqm",
+   "piece": "wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_wall__tri_ML.glb",
+   "source_viewer_key": "hqm_wall",
+   "tier": "hqm",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_wall__tri_MM.glb",
+   "source_viewer_key": "hqm_wall",
+   "tier": "hqm",
+   "piece": "wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_doorway__tri_LL.glb",
+   "source_viewer_key": "hqm_doorway",
+   "tier": "hqm",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_doorway__tri_LM.glb",
+   "source_viewer_key": "hqm_doorway",
+   "tier": "hqm",
+   "piece": "doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_doorway__tri_ML.glb",
+   "source_viewer_key": "hqm_doorway",
+   "tier": "hqm",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_doorway__tri_MM.glb",
+   "source_viewer_key": "hqm_doorway",
+   "tier": "hqm",
+   "piece": "doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_double_doorway__tri_LL.glb",
+   "source_viewer_key": "hqm_double_doorway",
+   "tier": "hqm",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_double_doorway__tri_LM.glb",
+   "source_viewer_key": "hqm_double_doorway",
+   "tier": "hqm",
+   "piece": "double_doorway",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_double_doorway__tri_ML.glb",
+   "source_viewer_key": "hqm_double_doorway",
+   "tier": "hqm",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_double_doorway__tri_MM.glb",
+   "source_viewer_key": "hqm_double_doorway",
+   "tier": "hqm",
+   "piece": "double_doorway",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2537
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2238
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_window_wall__tri_LL.glb",
+   "source_viewer_key": "hqm_window_wall",
+   "tier": "hqm",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_window_wall__tri_LM.glb",
+   "source_viewer_key": "hqm_window_wall",
+   "tier": "hqm",
+   "piece": "window_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_window_wall__tri_ML.glb",
+   "source_viewer_key": "hqm_window_wall",
+   "tier": "hqm",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_window_wall__tri_MM.glb",
+   "source_viewer_key": "hqm_window_wall",
+   "tier": "hqm",
+   "piece": "window_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2842
+   ],
+   "bbox_max": [
+    3.2399,
+    6.5005,
+    0.2245
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_half_wall__tri_LL.glb",
+   "source_viewer_key": "hqm_half_wall",
+   "tier": "hqm",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_half_wall__tri_LM.glb",
+   "source_viewer_key": "hqm_half_wall",
+   "tier": "hqm",
+   "piece": "half_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_half_wall__tri_ML.glb",
+   "source_viewer_key": "hqm_half_wall",
+   "tier": "hqm",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_half_wall__tri_MM.glb",
+   "source_viewer_key": "hqm_half_wall",
+   "tier": "hqm",
+   "piece": "half_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    3.146,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_low_wall__tri_LL.glb",
+   "source_viewer_key": "hqm_low_wall",
+   "tier": "hqm",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_low_wall__tri_LM.glb",
+   "source_viewer_key": "hqm_low_wall",
+   "tier": "hqm",
+   "piece": "low_wall",
+   "end_minus_x": "L",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_low_wall__tri_ML.glb",
+   "source_viewer_key": "hqm_low_wall",
+   "tier": "hqm",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "L",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1886
+   ]
+  },
+  {
+   "file": "05_hqm/tri_trimmed/hqm_low_wall__tri_MM.glb",
+   "source_viewer_key": "hqm_low_wall",
+   "tier": "hqm",
+   "piece": "low_wall",
+   "end_minus_x": "M",
+   "end_plus_x": "M",
+   "bbox_min": [
+    -3.2399,
+    0.0,
+    -0.2543
+   ],
+   "bbox_max": [
+    3.2399,
+    2.271,
+    0.1886
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "file": "textures/bag_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 18424
+  },
+  {
+   "file": "textures/bag_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 20282
+  },
+  {
+   "file": "textures/bamboo_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 151989
+  },
+  {
+   "file": "textures/bamboo_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 295511
+  },
+  {
+   "file": "textures/cab_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 69235
+  },
+  {
+   "file": "textures/cab_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 81944
+  },
+  {
+   "file": "textures/clay_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 48992
+  },
+  {
+   "file": "textures/clay_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 111777
+  },
+  {
+   "file": "textures/door_back_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 149603
+  },
+  {
+   "file": "textures/door_back_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 173682
+  },
+  {
+   "file": "textures/door_front_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 197413
+  },
+  {
+   "file": "textures/door_front_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 184681
+  },
+  {
+   "file": "textures/door_wood_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 98719
+  },
+  {
+   "file": "textures/door_wood_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 94809
+  },
+  {
+   "file": "textures/fire_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 1829
+  },
+  {
+   "file": "textures/fire_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 287
+  },
+  {
+   "file": "textures/hqm_mesh_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 96293
+  },
+  {
+   "file": "textures/hqm_mesh_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 134780
+  },
+  {
+   "file": "textures/hqm_plate_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 89628
+  },
+  {
+   "file": "textures/hqm_plate_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 272900
+  },
+  {
+   "file": "textures/hqm_rust_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 7999
+  },
+  {
+   "file": "textures/hqm_rust_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 8489
+  },
+  {
+   "file": "textures/log_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 267155
+  },
+  {
+   "file": "textures/log_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 303208
+  },
+  {
+   "file": "textures/metal_grate_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 83747
+  },
+  {
+   "file": "textures/metal_grate_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 145204
+  },
+  {
+   "file": "textures/metal_rim_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 12633
+  },
+  {
+   "file": "textures/metal_rim_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 39250
+  },
+  {
+   "file": "textures/metal_sheet_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 254578
+  },
+  {
+   "file": "textures/metal_sheet_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 272981
+  },
+  {
+   "file": "textures/paper_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 4972
+  },
+  {
+   "file": "textures/paper_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 3194
+  },
+  {
+   "file": "textures/pillow_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 10225
+  },
+  {
+   "file": "textures/pillow_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 3713
+  },
+  {
+   "file": "textures/planks_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 91348
+  },
+  {
+   "file": "textures/planks_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 92404
+  },
+  {
+   "file": "textures/planks_top_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 90051
+  },
+  {
+   "file": "textures/planks_top_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 89496
+  },
+  {
+   "file": "textures/plate_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 17335
+  },
+  {
+   "file": "textures/plate_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 14459
+  },
+  {
+   "file": "textures/slate_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 12637
+  },
+  {
+   "file": "textures/slate_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 31233
+  },
+  {
+   "file": "textures/steel_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 12726
+  },
+  {
+   "file": "textures/steel_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 16941
+  },
+  {
+   "file": "textures/stone_back_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 119503
+  },
+  {
+   "file": "textures/stone_back_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 120906
+  },
+  {
+   "file": "textures/stone_cut_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 53772
+  },
+  {
+   "file": "textures/stone_cut_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 81159
+  },
+  {
+   "file": "textures/stone_dark_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 44877
+  },
+  {
+   "file": "textures/stone_dark_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 84906
+  },
+  {
+   "file": "textures/stone_found_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 96877
+  },
+  {
+   "file": "textures/stone_found_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 85249
+  },
+  {
+   "file": "textures/stone_front_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 501134
+  },
+  {
+   "file": "textures/stone_front_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 502839
+  },
+  {
+   "file": "textures/stone_mortar_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 15433
+  },
+  {
+   "file": "textures/stone_mortar_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 19980
+  },
+  {
+   "file": "textures/stone_paving_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 155832
+  },
+  {
+   "file": "textures/stone_paving_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 123505
+  },
+  {
+   "file": "textures/straw_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 76538
+  },
+  {
+   "file": "textures/straw_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 106544
+  },
+  {
+   "file": "textures/trim_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 203079
+  },
+  {
+   "file": "textures/trim_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 228798
+  },
+  {
+   "file": "textures/twigs_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 318887
+  },
+  {
+   "file": "textures/twigs_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 357602
+  },
+  {
+   "file": "textures/wood_beam_c.jpg",
+   "kind": "base colour (sRGB)",
+   "bytes": 139737
+  },
+  {
+   "file": "textures/wood_beam_n.jpg",
+   "kind": "normal map (OpenGL, +Y up)",
+   "bytes": 278926
+  }
+ ]
+}
