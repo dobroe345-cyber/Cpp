@@ -153,7 +153,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   NALU
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
   "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
-  "float sv(float y){return smoothstep(-.02,.3,y);}vec3 sc3(float y){return mix(vec3(1.,.52,.26),vec3(.95,.88,.72),smoothstep(.04,.4,y));}"
+  "float sv(float y){return smoothstep(-.02,.3,y);}vec3 sc3(float y){return mix(vec3(1.,.52,.26),vec3(1.,.87,.63),smoothstep(.04,.4,y));}"
   "vec3 fgc(){vec3 f=fog;if(tw>.001){vec3 r=normalize(wp-ey);float q=max(dot(r,normalize(sd)),0.);q*=q;q*=q;f=mix(f,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(r.y)*2.2),0.,.9));}return f;}"   // the sky colour at the horizon in this direction (the sky shader uses the same function, so far ground melts into it): towards the sun it glows at sunrise / sunset
   "float hf(vec3 w){return n(w.xz*1.1+w.y*.7)*.65+n(w.xz*2.9-w.y*1.7)*.35;}"   // rock relief field: its gradient tilts the normal, so the faces are chipped and pitted, not smooth planes
   "float hlf(vec2 p,float r){float a=n(p*.23+vec2(41.,7.))*.55+n(p*.71+vec2(3.,19.))*.3+n(p*2.3+vec2(8.,2.))*.15+(n(p*5.7+vec2(13.,3.))-.5)*.1;return a-(.64-.1*(1.-smoothstep(.5,.93,r)));}"   // > 0 where the asphalt is broken away (more towards the road edge)
@@ -215,7 +215,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(max(clamp(.45+dk*.6+fr*.35,.45,.98),fm),clamp(sp*slv*.8,0.,1.))*smoothstep(-.01,.01,dp);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
-  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.93,.75),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.93,.75),vec3(.72,.82,1.),vc.z);c=(tn*(exp(-r*6.)*.55+exp(-r*18.)*.8)+mix(vec3(1.,1.,.96),vec3(1.,.7,.4),max(-vc.z,0.))*(1.-smoothstep(.055,.075,r))*1.6)*mix(1.,.6,max(vc.z,0.));}"
+  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.78,.46),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.9,.7),vec3(.72,.82,1.),vc.z),dk=vc.z<0.?mix(vec3(1.2,.95,.46),vec3(1.2,.55,.18),-vc.z):vec3(.93,.95,1.)*1.5;c=(tn*(exp(-r*6.)*.62+exp(-r*18.)*.8)+dk*(1.-smoothstep(.048,.082,r))+vec3(.5,.42,.2)*(1.-smoothstep(0.,.04,r))*step(vc.z,0.))*mix(1.,.6,max(vc.z,0.));}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/(110.-50.*wsn),0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
@@ -1568,6 +1568,11 @@ static void update(float dt) {
           for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 3) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
         if (bd < 1e8f) { float dx = bx - px, dz = bz - pz, l = hypotf(dx, dz) + 1e-6f; t[0] = bx - dx/l*3.2f; t[1] = bz - dz/l*3.2f; t[2] = atan2f(-dx, -dz); t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
         t[4] = 0.f; }
+      else if (t[4] > 6.5f && t[4] < 7.5f) { float bd = 1e9f, bx = 0.f, bz = 0.f; int cx7 = (int)floorf(px/NCS), cz7 = (int)floorf(pz/NCS);   // 7 = in the middle of the nearest bush of the loaded chunks (t[5]: pitch, t[3]: yaw)
+        for (int j = cz7 - 2; j <= cz7 + 2; j++) for (int i = cx7 - 2; i <= cx7 + 2; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
+          for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 1) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
+        if (bd < 1e8f) { t[0] = bx; t[1] = bz; t[2] = t[3]; t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
       else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
         for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
           float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
@@ -2545,7 +2550,7 @@ static const char* CFS = "precision highp float;varying vec3 vr;uniform vec3 ey;
   "void main(){vec3 rd=normalize(vr);if(rd.y<.012){gl_FragColor=vec4(0.);return;}"
   "float t0=max((B0-ey.y)/rd.y,0.),t1=min((B1-ey.y)/rd.y,t0+520.),dt=(t1-t0)/ns,t=t0+dt*.5;"
   "vec3 L=normalize(sd);float si=clamp(L.y*2.5+.2,0.,1.),nt=1.-clamp(L.y*4.+.6,0.,1.),mu=dot(rd,L),ph=.85+.75*pow(max(mu,0.),8.);"
-  "vec3 sc=mix(vec3(1.,.62,.38),vec3(1.,.97,.92),smoothstep(.05,.4,L.y))*si*(1.-.6*wsn),ab=fog*.78+vec3(.05),at=mix(fog,zen,.35)*.95+vec3(.1);"
+  "vec3 sc=mix(vec3(1.,.62,.38),vec3(1.05,.93,.77),smoothstep(.05,.4,L.y))*si*(1.-.6*wsn),ab=fog*.78+vec3(.05),at=mix(fog,zen,.35)*.95+vec3(.1);"
   "float T=1.;vec3 C=vec3(0.);for(int i=0;i<16;i++){if(float(i)>=ns||T<.04)break;vec3 p=ey+rd*t;float d=D(p);"
   "if(d>.001){float h=(p.y-B0)/(B1-B0),dl=D(p+L*28.)+D(p+L*70.)*.6,li=exp(-dl*1.8);vec3 col=sc*li*ph+mix(ab,at,h)*(.75+.25*li);float a=1.-exp(-d*dt*.018*(1.+.8*wsn));C+=T*a*col;T*=1.-a;}t+=dt;}"
   "if(T<1.){vec3 cu=C/(1.-T);cu=1.-exp(-2.1*cu);C=cu*(1.-T);}"   // soft highlight roll-off: the sunlit tops keep their shading instead of clipping to flat white
@@ -2560,10 +2565,10 @@ static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky
   "float q=mu*mu;q*=q;c=mix(c,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(y)*2.2),0.,.9));"   // the same orange haze as the fog of the ground (fgc), so the far hills join the sky
   "float g=tw*pow(mu,2.5)*exp(-max(y,0.)*1.5);c=mix(c,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(mu,12.)),clamp(g*.8,0.,.85));"   // the glow of the sunrise / sunset: a wide arch around the sun, orange outside, yellow near the sun
   "c=mix(c,vec3(.55,.5,.7),tw*.18*max(-dot(r,L),0.)*exp(-abs(y)*2.5)*(1.-t));"   // the cool pink-violet band on the opposite side of the sky
-  "c+=vec3(1.,.9,.7)*pow(mu,60.)*.3*si;"   // a bright halo around the sun at day
+  "c+=vec3(1.,.8,.5)*pow(mu,60.)*.36*si+vec3(1.,.78,.5)*pow(mu,5.)*.1*si;"   // a warm halo and a golden haze around the sun at day
   "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*3.8197,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
   "float h0=fract(sin(mod(i0,24.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,24.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,48.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,48.)*91.7)*23758.5453);"
-  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.93,.78)*pow(mu,9.)*.2*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
+  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.86,.62)*pow(mu,9.)*.2*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
 static GLuint skProg = 0; static GLint skU[5];
 static void cloudInit() {
@@ -2765,7 +2770,7 @@ static void render(float dt) {
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
   float cxp = px, cyp = py + (tpf ? 1.7f : (1.7f - .75f*emE)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
-  if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.7f + 1.1f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
+  if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
@@ -2809,7 +2814,7 @@ static void render(float dt) {
   if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
-    PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f - .05f*u2, .52f + .36f*u2, .26f + .46f*u2}, shOn, !tpv};
+    PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
     glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, py, bz0, plyCastAng, ld, E); }
   if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   glDisable(GL_DEPTH_TEST);
