@@ -215,7 +215,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(max(clamp(.45+dk*.6+fr*.35,.45,.98),fm),clamp(sp*slv*.8,0.,1.))*smoothstep(-.01,.01,dp);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
-  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);vec3 tn=vc.z<0.?mix(vec3(1.,.78,.44),vec3(1.,.38,.1),-vc.z):mix(vec3(1.,.9,.7),vec3(.72,.82,1.),vc.z),dk=vc.z<0.?mix(vec3(1.,.9,.5),vec3(1.,.52,.17),-vc.z)+vec3(0.,.1,.22)*(1.-smoothstep(0.,.032,r))*(1.+vc.z):vec3(.93,.95,1.);float dsk=1.-smoothstep(.048,.082,r),gw=clamp((exp(-r*6.)*.62+exp(-r*18.)*.8)*.85,0.,1.);c=mix(tn*gw,dk,dsk)*mix(1.,.6,max(vc.z,0.));a=gw+dsk*(1.-gw);}"
+  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);vec3 tn=sn?mix(vec3(1.,.78,.44),vec3(1.,.38,.1),sw):vec3(.72,.82,1.),dk=sn?mix(vec3(1.,.9,.5),vec3(1.,.52,.17),sw)+vec3(0.,.1,.22)*(1.-smoothstep(0.,.032,r)):vec3(.93,.95,1.);float dsk=1.-smoothstep(.048,.082,r),gw=clamp((exp(-r*6.)*.62+exp(-r*18.)*.8)*.85,0.,1.);c=mix(tn*gw,dk,dsk)*mix(1.,.6,max(vc.z,0.));a=gw+dsk*(1.-gw);}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/(110.-50.*wsn),0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
