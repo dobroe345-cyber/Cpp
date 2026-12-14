@@ -367,8 +367,75 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .c3s span{display:block;margin-top:calc(var(--u)*.35);font-size:max(10px,calc(var(--u)*.95));letter-spacing:.1em;text-transform:uppercase;color:#8f8f8f}
 #mn .c3s.err span{color:#ff9c90;letter-spacing:.02em;text-transform:none;max-width:calc(var(--u)*30);white-space:pre-wrap}
 #mn .c3p{position:absolute;left:0;bottom:0;height:calc(var(--u)*.35);min-height:3px;width:0;background:#d4382c;box-shadow:0 0 12px rgba(212,56,44,.8);transition:width .25s linear}
+#mn .wnv{margin-top:calc(var(--u)*1.6);padding-top:calc(var(--u)*1.2);border-top:1px solid rgba(255,255,255,.12)}
+#mn .wnv:first-of-type{margin-top:calc(var(--u)*1);border-top:0;padding-top:0}
+#mn .wnh{display:flex;align-items:baseline;justify-content:space-between;gap:calc(var(--u)*1)}
+#mn .wnh b{font-size:calc(var(--u)*1.7);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+#mn .wnh b i{font-style:normal;margin-left:calc(var(--u)*.8);padding:calc(var(--u)*.2) calc(var(--u)*.7);background:#d4382c;color:#fff;font-size:calc(var(--u)*1);letter-spacing:.1em;vertical-align:middle}
+#mn .wnh span{font-size:calc(var(--u)*1.05);color:#8d8d8d;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#mn .wnt{margin-top:calc(var(--u)*1);font-size:calc(var(--u)*1.05);font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#9fc23d}
+#mn .wnt.f{color:#e0a040}
+#mn .wnv ul{margin-top:calc(var(--u)*.2)}
+#mn .wnv .wnt.f+ul li::before{background:#e0a040}
 @media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn .mhome{flex-direction:column;overflow:auto;bottom:calc(var(--u)*5)}#mn .mhc{flex:none}#mn .mhl,#mn .mhr{flex:none}#mn .mht{font-size:calc(var(--u)*3.6)}#mn .mht.mhs{font-size:calc(var(--u)*2.8)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
 @media (prefers-reduced-motion:reduce){#mn .mb.on{animation:none}}
+
+/* ===== game buttons v2: plates with a bevel, an accent colour and an icon; sizes / opacity / places come from the settings («Управление») ===== */
+:root{--bs:1;--bo:1;--js:1;--xs:1}
+.mv{translate:calc(var(--fx,0)*100vw) calc(var(--fy,0)*100vh);scale:calc(var(--bs)*var(--es,1));opacity:var(--bo)}
+#jb.mv{scale:calc(var(--bs)*var(--es,1)*var(--js));opacity:calc(.8*var(--bo))}#jb.act.mv{opacity:var(--bo)}
+#x{font-size:calc(26px*var(--xs))}
+.ab,.tb{color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s,filter .12s,background .15s,box-shadow .15s}
+.ab{border-radius:50%;border:3px solid var(--ac,#fff);background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 56%),linear-gradient(165deg,rgba(62,74,66,.84),rgba(12,18,16,.9));box-shadow:0 7px 16px rgba(0,0,0,.5),0 0 0 2px rgba(0,0,0,.4),inset 0 2px 1px rgba(255,255,255,.38),inset 0 -9px 14px rgba(0,0,0,.5);gap:2px}
+.ab svg,.tb svg{width:44%;height:44%;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(0,0,0,.65));pointer-events:none}
+.ab svg.f,.tb svg.f{fill:#fff;stroke:none}
+.ab b{font-size:calc(var(--k,112px)*.4);line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));pointer-events:none}
+.cap{font:800 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);opacity:.92;pointer-events:none}
+body.nolbl .cap{display:none}
+.ab:active,.ab.on{transform:scale(.93);border-color:var(--ac,#fff);background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.42),rgba(255,255,255,0) 56%),linear-gradient(165deg,var(--ac2,#d9992b),var(--ac3,#7a4a0c));box-shadow:0 3px 8px rgba(0,0,0,.5),0 0 22px var(--ac,#fff),inset 0 2px 1px rgba(255,255,255,.5),inset 0 -7px 12px rgba(0,0,0,.4);color:#fff}
+#hit{--ac:#ff8a3c;--ac2:#d9692a;--ac3:#7d2d0a;--k:112px}
+#jump{--ac:#9fd0ff;--ac2:#4b8fd0;--ac3:#1a4672;--k:76px}
+#use{--ac:#8ee36b;--ac2:#4aa43a;--ac3:#1c5a14;--k:64px}
+#crh{--ac:#7fb2ff;--ac2:#3f74d0;--ac3:#16356e;--k:62px}
+#spr{--ac:#ffd34a;--ac2:#d49b1c;--ac3:#6e4a06;--k:62px}
+#use{position:fixed;right:calc(40px + env(safe-area-inset-right));bottom:calc(252px + env(safe-area-inset-bottom));width:68px;height:68px}
+#spr{position:fixed;right:calc(150px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));width:62px;height:62px}
+#crh{position:fixed;right:calc(160px + env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));width:62px;height:62px}
+#hit svg,#hit b{margin-bottom:-2px}
+#hit{border-width:4px}
+body.inv #use,body.inv #spr,body.inv #crh,body.inv #vw{display:none!important}
+.tb{border:2px solid rgba(255,255,255,.3)!important;border-radius:9px!important;background:linear-gradient(165deg,rgba(66,78,72,.74),rgba(14,20,18,.84))!important;box-shadow:0 3px 8px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important}
+.tb:active,.tb.on{filter:brightness(1.35);transform:scale(.93)}
+.tb.on{border-color:#ffd34a!important;box-shadow:0 0 14px rgba(255,211,74,.6),inset 0 1px 0 rgba(255,255,255,.4)!important}
+.tb b{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+#anb img{width:70%;height:70%}
+#vw{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);right:calc(12px + (var(--q) + 6px)*4 + env(safe-area-inset-right));width:var(--q);height:var(--q);gap:0;padding:0}
+body.emo #vw{display:none}
+.st{border-radius:7px!important;background:linear-gradient(rgba(34,42,46,.72),rgba(8,12,14,.78))!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18)}
+.st i{border-radius:4px!important}.st i::after{content:"";position:absolute;inset:0;border-radius:4px;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,0) 58%)}
+.st u{filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#bar button{background:rgba(10,14,16,.5)!important;border:2px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+#bar button.on{background:rgba(70,78,80,.62)!important;border-color:#fff!important;box-shadow:0 0 14px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.3)!important}
+#invb{background:rgba(10,14,16,.5)!important;border:2px solid rgba(255,255,255,.2)!important;box-sizing:border-box}
+#jb{background:radial-gradient(circle,rgba(255,255,255,.03) 0,rgba(255,255,255,.14) 100%)!important;border:3px solid rgba(255,255,255,.4)!important;box-shadow:inset 0 0 18px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.35)}
+#jb::before{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed rgba(255,255,255,.18)}
+#jk{background:radial-gradient(circle at 35% 28%,#fff,#c9d1cc 72%)!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 9px rgba(0,0,0,.5)!important}
+#ctl button{border-radius:16px!important;border:2px solid rgba(255,255,255,.35)!important;background:linear-gradient(165deg,rgba(66,78,72,.78),rgba(14,20,18,.86))!important;box-shadow:0 3px 8px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important}
+/* the layout editor */
+#led{position:fixed;inset:0;z-index:2;display:none;background:rgba(0,0,0,.4);touch-action:none}
+body.ledit #led{display:block}
+body.ledit .mv{outline:2px dashed rgba(255,255,255,.8);outline-offset:3px;pointer-events:auto!important;touch-action:none;cursor:grab}
+body.ledit .mv.sel{outline:3px solid #ffd34a}
+body.ledit #jb{z-index:4}body.ledit #ctl,body.ledit #ctl button{display:flex!important}body.ledit #anx{display:none!important}body.ledit #anb{display:flex!important}
+body.ledit #x,body.ledit #hud,body.ledit #cmp{opacity:.4}
+#led .lbar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:94vw;padding:10px 14px;background:rgba(14,18,20,.94);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.6);pointer-events:auto}
+#led .lbar b{font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+#led .lbar .lh{flex:1 1 100%;text-align:center;opacity:.75;font-weight:500}
+#led .lbar .lsz{display:flex;align-items:center;gap:8px;opacity:.4;pointer-events:none}#led .lbar .lsz.on{opacity:1;pointer-events:auto}
+#led .lbar input[type=range]{width:min(200px,36vw)}
+#led .lb{padding:9px 16px;border-radius:7px;background:rgba(255,255,255,.14);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
+#led .lb.p{background:#5c7a2f}
+#led .lb:active{filter:brightness(1.3)}
 </style>
 </head>
 <body>
@@ -397,12 +464,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
    <p>Запусти проверку и отправь отчёт нам, чтобы мы исправили то, что тормозит. Игра сама пройдёт по биомам и замерит кадры (около 6 минут). Пока она идёт, здоровье, голод и жажда отключены, кнопок нет, ты бессмертен; в любой момент можно нажать «Остановить».</p>
    <button class="mbtn mhgo" id="mhfp" type="button">Запустить</button></div>
   </div>
-  <div class="mhr"><div class="mhk">Что нового</div><ul>
-   <li>Fust: сетка и метки на карте, компас сверху экрана</li>
-   <li>Снег: следы и вмятины, снегопад, пышные сугробы</li>
-   <li>Звуки шагов по траве, песку, снегу и бетону — отдельно ходьба и бег</li>
-   <li>Звуки добычи: удар, попадание в крест и звезду, разрушение камня</li>
-   <li>Музыка в меню и настройки громкости</li></ul></div>
+  <div class="mhr" id="mwn"><div class="mhk">Что нового</div></div>
  </div>
  <div class="mver" id="mver"></div>
 </section>
@@ -446,24 +508,28 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="hud">Загрузка…</div>
 <div id="x">+</div>
 <canvas id="cmp"></canvas>
-<div id="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
+<div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
-<button id="anb"><img src="icons/items/anim.png"></button><button id="anx">✕</button>
+<button id="anb" class="tb mv" data-k="anb"><img src="icons/items/anim.png"></button><button id="anx" class="tb mv" data-k="anb">✕</button>
 <div id="am"><div id="aring"><svg id="asv" viewBox="0 0 200 200"></svg><div id="ahole"><b id="an"></b><span id="ad"></span></div></div></div>
-<button id="mapb"><b>🗺️</b></button><button id="wmb"><b>🌍</b></button><button id="gfxb"><b>⚙️</b></button>
+<button id="mapb" class="tb mv" data-k="mapb"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></b></button><button id="wmb" class="tb mv" data-k="wmb"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.4 3.2 3.4 14.8 0 18M12 3c-3.4 3.2-3.4 14.8 0 18"/></svg></b></button><button id="gfxb" class="tb mv" data-k="gfxb"><b><svg class="f" viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></b></button><button id="vw" class="tb mv" data-k="vw"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; <span style="color:#fff">●</span> монументы</div></div>
-<button id="invb"><b>🎒</b>Инв</button>
+<button id="invb" class="mv" data-k="invb"><b>🎒</b>Инв</button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
 <div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
-<button id="jump"><b>⤒</b>Прыжок</button>
-<button id="hit"><b>🪓</b><span id="hl">Удар</span></button>
-<div id="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
-<div id="touch"></div><div id="jb"><i id="jk"></i></div><div id="dg"></div>
-<div id="stats"><div class="st" id="hp"><u>✚</u><i></i><b>100</b></div><div class="st" id="th"><u>💧</u><i></i><b>100</b></div><div class="st" id="hu"><u>🍖</u><i></i><b>100</b></div></div>
+<button id="jump" class="ab mv" data-k="jump"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M7 22h10"/></svg><span class="cap">Прыжок</span></button>
+<button id="hit" class="ab mv" data-k="hit"><b>🪓</b><span id="hl" class="cap">Удар</span></button>
+<button id="use" class="ab mv" data-k="use"><svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-2.5 0-4.3-1.2-5.6-3.3L3.3 13a1.5 1.5 0 0 1 2.5-1.6L9 15z"/></svg><span class="cap">Взять</span></button>
+<button id="spr" class="ab mv" data-k="spr"><svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-12h-6z"/></svg><span class="cap">Бег</span></button>
+<button id="crh" class="ab mv" data-k="crh"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 12l6 6 6-6"/><path d="M6 22h12"/></svg><span class="cap">Присесть</span></button>
+<div id="bar" class="mv" data-k="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
+<div id="touch"></div><div id="jb" class="mv" data-k="jb"><i id="jk"></i></div><div id="dg"></div>
+<div id="led"><div class="lbar"><b>Расстановка кнопок</b><div class="lh">Перетаскивай кнопки пальцем. Нажми на кнопку, чтобы изменить её размер.</div><div class="lsz" id="lsz"><span id="lsn">Размер</span><input type="range" id="lsr" min="50" max="180" step="5" value="100"><output id="lso">100%</output></div><div class="lb" id="lrs" role="button">Сбросить</div><div class="lb p" id="lok" role="button">Готово</div></div></div>
+<div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u>✚</u><i></i><b>100</b></div><div class="st" id="th"><u>💧</u><i></i><b>100</b></div><div class="st" id="hu"><u>🍖</u><i></i><b>100</b></div></div>
 <div id="wm"><div id="wp">
 <h2>🌍 Генерация мира</h2>
 <p class="sub">Каждый сид — новый остров. Дороги, тропы и платформы подстраиваются под рельеф, а земля под ними выравнивается.</p>
@@ -484,7 +550,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="wgen"><i></i><span>Генерация мира…</span></div>
 <div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
-window.G=new Float64Array(20);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
+window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
 function glbParse(buf,reg){
   var dv=new DataView(buf),off=12,js=null,bin=null;
@@ -930,6 +996,53 @@ window.ASND={state:function(){return AC.state;},loaded:function(){return Object.
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
 window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();var m=a[10]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
+(function(){try{
+/* controls: the sizes / opacity / places of the on-screen buttons (settings → «Управление»), the layout editor, and the buttons crouch / run / use / view */
+var KEY='fust.ctl.v1',D={bs:1,bo:1,js:1,sens:1,xs:1,lbl:1,fl:1},C={pos:{}},k,de=document.documentElement,bd=document.body,$=function(i){return document.getElementById(i);};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}')||{};for(k in D)C[k]=typeof sv[k]==='number'?sv[k]:D[k];C.pos=sv.pos&&typeof sv.pos==='object'?sv.pos:{};}catch(e){for(k in D)C[k]=D[k];}
+window.CTLC=C;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(C));}catch(e){}}
+var EL={};Array.prototype.forEach.call(document.querySelectorAll('.mv[data-k]'),function(el){(EL[el.dataset.k]=EL[el.dataset.k]||[]).push(el);});
+var NM={hit:'Удар',jump:'Прыжок',use:'Использовать',spr:'Бег',crh:'Присесть',vw:'Вид',jb:'Джойстик',bar:'Панель предметов',invb:'Рюкзак',stats:'Показатели',mapb:'Карта',wmb:'Мир',gfxb:'Настройки',anb:'Анимации',ctl:'Строительство'};
+function ap(key){var p=C.pos[key]||{};(EL[key]||[]).forEach(function(el){el.style.setProperty('--fx',p.fx||0);el.style.setProperty('--fy',p.fy||0);el.style.setProperty('--es',p.es||1);});}
+function applyAll(){de.style.setProperty('--bs',C.bs);de.style.setProperty('--bo',C.bo);de.style.setProperty('--js',C.js);de.style.setProperty('--xs',C.xs);bd.classList.toggle('nolbl',!C.lbl);for(var q in EL)ap(q);}
+function clamp(key){var els=EL[key];if(!els)return;var el=els[0],r=el.getBoundingClientRect();if(!r.width||getComputedStyle(el).display==='none')return;var W=innerWidth,H=innerHeight,dx=0,dy=0;
+ if(r.left<4)dx=4-r.left;else if(r.right>W-4)dx=W-4-r.right;if(r.top<4)dy=4-r.top;else if(r.bottom>H-4)dy=H-4-r.bottom;
+ if(dx||dy){var p=C.pos[key]=C.pos[key]||{};p.fx=(p.fx||0)+dx/W;p.fy=(p.fy||0)+dy/H;ap(key);}}
+function clampAll(){for(var q in EL)if(C.pos[q])clamp(q);}
+applyAll();setTimeout(clampAll,600);addEventListener('resize',function(){setTimeout(clampAll,200);});addEventListener('orientationchange',function(){setTimeout(clampAll,400);});
+/* layout editor: drag a button to move it, tap it and use the slider to resize it */
+var ed=false,sel=null,drag=null;
+function selSet(key){sel=key;for(var q in EL)EL[q].forEach(function(el){el.classList.toggle('sel',q===key);});var z=$('lsz');z.classList.toggle('on',!!key);
+ if(key){var p=C.pos[key]||{},v=Math.round((p.es||1)*100);$('lsr').value=v;$('lso').textContent=v+'%';$('lsn').textContent=NM[key]+':';}else $('lsn').textContent='Размер';}
+function edit(on){ed=!!on;bd.classList.toggle('ledit',ed);selSet(null);if(ed){var g=$('gm');if(g)g.classList.remove('on');}else save();}
+window.addEventListener('pointerdown',function(e){if(!ed)return;var t=e.target,el=t.closest&&t.closest('.mv[data-k]');if(!el||t.closest('#led'))return;e.preventDefault();e.stopPropagation();
+ var key=el.dataset.k;selSet(key);var p=C.pos[key]=C.pos[key]||{};drag={key:key,id:e.pointerId,x:e.clientX,y:e.clientY,fx:p.fx||0,fy:p.fy||0};try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
+window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;e.preventDefault();var p=C.pos[drag.key];p.fx=drag.fx+(e.clientX-drag.x)/innerWidth;p.fy=drag.fy+(e.clientY-drag.y)/innerHeight;ap(drag.key);clamp(drag.key);},true);
+function dend(e){if(drag&&e.pointerId===drag.id){drag=null;save();}}
+window.addEventListener('pointerup',dend,true);window.addEventListener('pointercancel',dend,true);
+$('lsr').addEventListener('input',function(){if(!sel)return;var p=C.pos[sel]=C.pos[sel]||{};p.es=this.value/100;$('lso').textContent=this.value+'%';ap(sel);clamp(sel);});
+$('lsr').addEventListener('change',save);
+function done(){edit(false);if(window.gfxOpen)window.gfxOpen('ctl');}
+$('lok').addEventListener('pointerdown',function(e){e.preventDefault();done();});
+$('lrs').addEventListener('pointerdown',function(e){e.preventDefault();C.pos={};applyAll();selSet(null);save();});
+/* the buttons */
+var st={cr:0,sp:0};
+function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();if(ed)return;f(e);},{passive:false});}
+function setCr(v){st.cr=v?1:0;window.G[17]=st.cr;$('crh').classList.toggle('on',!!st.cr);if(v&&st.sp)setSp(0);}
+function setSp(v){st.sp=v?1:0;window.G[18]=st.sp;$('spr').classList.toggle('on',!!st.sp);if(v&&st.cr)setCr(0);}
+on($('crh'),'pointerdown',function(){setCr(!st.cr);});
+on($('spr'),'pointerdown',function(){setSp(!st.sp);});
+on($('use'),'pointerdown',function(){window.G[19]=1;});
+on($('vw'),'pointerdown',function(){window.TPV=window.TPV?0:1;$('vw').classList.toggle('on',!!window.TPV);});
+$('vw').classList.toggle('on',!!window.TPV);
+window.ctlReset=function(){setCr(0);setSp(0);};
+window.ctlJump=function(){if(st.cr)setCr(0);};
+window.ctlStick=function(){if(st.sp)setSp(0);};
+window.CTL={get:function(q){return C[q];},set:function(q,v){C[q]=v;applyAll();},save:save,edit:edit,
+ reset:function(){C.pos={};for(var q in D)C[q]=D[q];applyAll();save();},
+ inGame:function(){var mn=$('mn');return !!window.GSTART&&!(mn&&!mn.classList.contains('out'));}};
+}catch(err){console.warn('controls',err);}})();
 (function(){
 var t=document.getElementById('touch'),jb=document.getElementById('jb'),jk=document.getElementById('jk'),sid=-1,lid=-1,bx=0,by=0,lx=0,ly=0,R=60;
 /* the joystick always sits at the bottom-left; a thumb that lands elsewhere on the left half of the screen drags its base along (floating stick) */
@@ -937,11 +1050,11 @@ function sv(e){var dx=e.clientX-bx,dy=e.clientY-by,l=Math.hypot(dx,dy);if(l>R){d
 function home(){jb.classList.remove('act');jb.style.left=jb.style.top=jb.style.bottom='';jk.style.transform='';}
 t.addEventListener('pointerdown',function(e){e.preventDefault();try{t.setPointerCapture(e.pointerId);}catch(x){}
 if(e.clientX<innerWidth/2&&sid<0){sid=e.pointerId;var r=jb.getBoundingClientRect(),cx;R=r.width/2;cx=r.left+R;var cy=r.top+R;
-if(Math.hypot(e.clientX-cx,e.clientY-cy)<R*1.5){bx=cx;by=cy;}else{bx=e.clientX;by=e.clientY;jb.style.left=(bx-R)+'px';jb.style.top=(by-R)+'px';jb.style.bottom='auto';}
+var CC=window.CTLC||{fl:1,pos:{}},q=(CC.pos&&CC.pos.jb)||{};if(Math.hypot(e.clientX-cx,e.clientY-cy)<R*1.5||!CC.fl){bx=cx;by=cy;}else{bx=e.clientX;by=e.clientY;jb.style.left=(bx-jb.offsetWidth/2-(q.fx||0)*innerWidth)+'px';jb.style.top=(by-jb.offsetHeight/2-(q.fy||0)*innerHeight)+'px';jb.style.bottom='auto';}
 jb.classList.add('act');sv(e);}
 else if(lid<0){lid=e.pointerId;lx=e.clientX;ly=e.clientY;}});
-t.addEventListener('pointermove',function(e){if(e.pointerId===sid)sv(e);else if(e.pointerId===lid){G[5]+=e.clientX-lx;G[6]+=e.clientY-ly;lx=e.clientX;ly=e.clientY;}});
-function up(e){if(e.pointerId===sid){sid=-1;G[3]=0;G[4]=0;home();}else if(e.pointerId===lid)lid=-1;}
+t.addEventListener('pointermove',function(e){if(e.pointerId===sid)sv(e);else if(e.pointerId===lid){var sn=(window.CTLC&&window.CTLC.sens)||1;G[5]+=(e.clientX-lx)*sn;G[6]+=(e.clientY-ly)*sn;lx=e.clientX;ly=e.clientY;}});
+function up(e){if(e.pointerId===sid){sid=-1;G[3]=0;G[4]=0;home();if(window.ctlStick)window.ctlStick();}else if(e.pointerId===lid)lid=-1;}
 t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
 })();
 (function(){
@@ -949,7 +1062,7 @@ function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();f();},{
 var hit=document.getElementById('hit');
 on(hit,'pointerdown',function(){G[0]=1;hit.classList.add('on');});
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){on(hit,t,function(){G[0]=0;hit.classList.remove('on');});});
-on(document.getElementById('jump'),'pointerdown',function(){G[1]=1;});
+on(document.getElementById('jump'),'pointerdown',function(){G[1]=1;if(window.ctlJump)window.ctlJump();});
 })();
 (function(){
 var KEY='minirust.world.v3',$=function(i){return document.getElementById(i);},SZ=[3.2,4.4,5.7],SP=[5,8,12],KM=[2.0,2.8,3.6];
@@ -1011,10 +1124,18 @@ function draw(){var h='';
  }else if(cur==='audio'){var A=window.audioVol,ca=C[1];h+=hd(ca[1],ca[2].replace('<svg ','<svg class="f" '),1);
   if(!A)h+='<div class="ge">Звук в этом браузере недоступен.</div>';
   else h+='<div class="gb">'+[['Общая громкость',0],['Музыка',2],['Звуки',1]].map(function(r){var v=Math.round(A(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="0" max="100" step="5" value="'+v+'" data-v="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')+'</div><div class="gn">Музыка играет в главном меню и выключается, когда открывается игра. «Звуки» — шаги, добыча, стройка. Громкость запоминается на этом устройстве.</div>';
+ }else if(cur==='ctl'&&window.CTL){var T=window.CTL,cc=C[6],ig=T.inGame();h+=hd(cc[1],cc[2].replace('<svg ','<svg class="f" '),1);
+  h+='<div class="gb">'+[['Размер кнопок','bs',50,150,5],['Прозрачность кнопок','bo',20,100,5],['Размер джойстика','js',60,160,5],['Чувствительность камеры','sens',30,250,10],['Размер прицела','xs',50,200,10]].map(function(r){var v=Math.round(T.get(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+v+'" data-k="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')
+   +[['Подписи на кнопках','lbl'],['Плавающий джойстик','fl']].map(function(r){var o=T.get(r[1]);return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?'':' of')+'" data-t="'+r[1]+'">'+(o?'Вкл':'Выкл')+'</button></div>';}).join('')+'</div>'
+   +'<div class="gn">Размер и прозрачность действуют на все кнопки сразу. «Расставить кнопки»: перетаскивай любую кнопку пальцем, нажми на неё — появится ползунок её размера. Плавающий джойстик появляется там, где ты коснулся левой половины экрана. Всё запоминается на этом устройстве.</div>'
+   +'<button class="gap'+(ig?' p':'')+'" id="cedit">'+(ig?'Расставить кнопки':'Расставить кнопки — доступно в игре')+'</button><button class="gap" id="crst">Сбросить управление</button>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);
  Array.prototype.forEach.call(R.querySelectorAll('input[data-v]'),function(b){var o=b.nextElementSibling;b.addEventListener('input',function(){window.audioVol(+b.dataset.v,b.value/100);o.textContent=b.value+'%';});b.addEventListener('change',function(){if(+b.dataset.v!==2&&window.audioEvent)window.audioEvent(3);});});   /* after a change of the master / sounds slider a test hit is played */
+ Array.prototype.forEach.call(R.querySelectorAll('input[data-k]'),function(b){var o=b.nextElementSibling;b.addEventListener('input',function(){window.CTL.set(b.dataset.k,b.value/100);o.textContent=b.value+'%';});b.addEventListener('change',function(){window.CTL.save();});});
+ Array.prototype.forEach.call(R.querySelectorAll('button[data-t]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.CTL.set(b.dataset.t,window.CTL.get(b.dataset.t)?0:1);window.CTL.save();draw();});});
+ var ced=document.getElementById('cedit'),crs=document.getElementById('crst');if(ced)ced.addEventListener('click',function(e){e.stopPropagation();if(window.CTL.inGame()){close();window.CTL.edit(true);}});if(crs)crs.addEventListener('click',function(e){e.stopPropagation();window.CTL.reset();draw();});
  var gf=document.getElementById('gfps');if(gf)gf.addEventListener('click',function(e){e.stopPropagation();window.fpsSet(!window.fpsOn());draw();});
  if(window.perfBind)window.perfBind(R,draw);
  Array.prototype.forEach.call(R.querySelectorAll('[data-d]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.DBG=(window.DBG|0)^(+b.dataset.d);draw();});});
@@ -1320,7 +1441,7 @@ window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;cle
 </script>
 <script>/* sleep / death screens: the game calls sleepState(1|0) and deathState(1|0, seconds lived, cause, x, z of the death); a tap sends G[15] (wake up), the button G[16] (respawn) */
 (function(){var sl=document.getElementById('slp'),dt=document.getElementById('dth'),b=document.body,t0=0,tm=0,tr=0,td=0;
-function rz(){if(window.G){window.G[3]=0;window.G[4]=0;}}
+function rz(){if(window.G){window.G[3]=0;window.G[4]=0;}if(window.ctlReset)window.ctlReset();}
 function fmt(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h?h+'ч '+(m<10?'0':'')+m+'м':m+'м '+(c<10?'0':'')+c+'с';}
 window.sleepState=function(v){clearTimeout(tm);rz();if(v){b.classList.add('slp');sl.classList.remove('go');sl.classList.add('sh');t0=Date.now();void sl.offsetWidth;sl.classList.add('on');}else{sl.classList.add('go');sl.classList.remove('on');b.classList.remove('slp');tm=setTimeout(function(){sl.classList.remove('sh','go');},1000);}};
 sl.addEventListener('pointerdown',function(e){e.preventDefault();if(Date.now()-t0>700&&sl.classList.contains('on'))window.G[15]=1;});
@@ -1348,6 +1469,23 @@ dm.addEventListener('wheel',function(e){e.preventDefault();vs*=Math.exp(-e.delta
 window.deathState=function(v,sec,why,x,z){clearTimeout(tr);clearTimeout(td);rz();if(v){DX=+x||0;DZ=+z||0;dview(false);document.getElementById('dta').textContent=fmt(sec|0);document.getElementById('dtb').textContent=why==2?'Жажда':'Голод';b.classList.add('dth');dt.classList.remove('rd');dt.classList.add('sh');void dt.offsetWidth;dt.classList.add('on');tr=setTimeout(function(){dt.classList.add('rd');},2300);}else{dt.classList.remove('on','rd');dview(false);b.classList.remove('dth');td=setTimeout(function(){dt.classList.remove('sh');},600);}};
 document.getElementById('dtr').addEventListener('pointerdown',function(e){e.preventDefault();if(dt.classList.contains('rd'))window.G[16]=1;});
 })();</script>
+<script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
+(function(){var W=[
+{v:'35',d:'14 декабря',a:['Новые кнопки: «Использовать» (двери и вода), «Присесть», «Бег», «Вид» — от первого и от третьего лица','Игровой вид кнопок: объёмные плашки с иконками и цветной подсветкой при нажатии','Настройки → «Управление»: размер и прозрачность кнопок, размер джойстика, чувствительность камеры, размер прицела, подписи на кнопках, плавающий джойстик','«Расставить кнопки»: перетаскивай любую кнопку пальцем и меняй её размер','Окно «Что нового» теперь хранит историю обновлений'],f:['Нельзя было проснуться: теперь тебя будит джойстик, прыжок или удар; на старой странице игра больше не засыпает']},
+{v:'34',d:'14 декабря',a:['Меню смерти: «Посмотреть карту» — карта с красным кругом и черепом точно на месте смерти, её можно двигать и масштабировать','Кнопка возрождения справа; слева оставлено место под спальники'],f:['Солнце как в Rust: мягкое свечение без жёсткого диска','Лежащий персонаж больше не проваливается в бугры','Камера больше не крутится вокруг умершего']},
+{v:'33',d:'13–14 декабря',a:['Сон при входе в игру и после возрождения: две анимации сна, экран «Нажми, чтобы проснуться»','Экран смерти как в Rust с плавным появлением'],f:['Солнце стало тёплым, а не белым','Кусты: меньше просадок кадров']},
+{v:'32',d:'12–13 декабря',a:['Главная: «Проверь свой FPS» — режим «Запустить» (ты бессмертен, интерфейс скрыт) и отчёт нам','Меню открывается на «Главная», настройки — на «Игра»'],f:['Лаги в меню','Лес, пустыня, снег и горы работают быстрее (примерно на треть)']},
+{v:'31',d:'11 декабря',a:['Автотест производительности и запись игры секунда за секундой с отчётом в файл']},
+{v:'30',d:'11 декабря',a:['Метки на карте ставятся тапом, повторный тап убирает'],f:['Следы только на настоящем снегу','Лучи солнца видны и снаружи леса','Снег не идёт сразу после появления в обычном биоме']},
+{v:'29',d:'10–11 декабря',a:['Пышный снег со следами, которые заметает, и снегопад','Сетка на карте крупнее'],f:['Земля стала мягкой, без пикселей','Дороги подстраиваются под биом','Возвращены кнопки и «Закрыть»']},
+{v:'28',d:'10 декабря',a:['Игра называется Fust','Метки и сетка с буквами на карте, компас сверху экрана']},
+{v:'27',d:'8–10 декабря',a:['Шаги по бетону (ходьба и бег), звуки добычи, музыка в меню и громкость в настройках'],f:['Скачки кадров («шипы») на земле и в горах']},
+{v:'26',d:'7–8 декабря',a:['Красный крест на деревьях и кактусах вместо звезды','Кнопка «на главный экран»'],f:['Земля работает быстрее']},
+{v:'25',d:'6–7 декабря',a:['Главное меню как в RustCraft, искры при добыче камня и дерева'],f:['Звуки заработали']},
+{v:'22–24',d:'5–6 декабря',a:['Склад на карте и в мире, меню подключения и загрузка мира до входа']},
+{v:'1–21',d:'ноябрь — начало декабря',a:['Персонаж с анимациями и инвентарь, карта на весь экран, трава, дороги, скалы, мир в 10 раз больше, смена дня и ночи']}];
+var e=document.getElementById('mwn');if(!e)return;function li(a){return a.map(function(t){return '<li>'+t+'</li>';}).join('');}
+e.insertAdjacentHTML('beforeend',W.map(function(u,i){return '<div class="wnv"><div class="wnh"><b>Обновление '+u.v+(i?'':'<i>Новое</i>')+'</b><span>'+u.d+'</span></div>'+(u.a?'<div class="wnt">Добавлено</div><ul>'+li(u.a)+'</ul>':'')+(u.f?'<div class="wnt f">Исправлено</div><ul>'+li(u.f)+'</ul>':'')+'</div>';}).join(''));})();</script>
 <script>window.startGame=function(){if(window.GSTART)return;window.GSTART=Date.now();var e=document.createElement('script');e.src='game.js?v='+BV;e.onload=function(){window.GLOADED=1;};e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);
  setTimeout(function(){if(hudEl().textContent.indexOf('Загрузка')===0)fail('Игра не запустилась за 45 секунд.\nПроверьте Settings → Pages → Source: GitHub Actions и вкладку Actions.');},45000);};
 if(!window.MENU)window.startGame();</script>

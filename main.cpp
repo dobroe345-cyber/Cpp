@@ -81,13 +81,16 @@ EM_JS(void, perfOut, (double* a), { a >>= 3; var q = window.PQ; if (!q) q = wind
 EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; w.CPUN = (w.CPUN || 0) + 1; });
 
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
+static float crK = 0.f;   // 0..1: crouched (the page's «Присесть» button): the eye is lower, the walk slower
+static inline float eyeH() { return 1.7f - .45f*crK; }   // height of the eye over the feet
 static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
 
-EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14 || i == 15 || i == 16) window.G[i] = 0; return v; });
+EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i == 14 || i == 15 || i == 16 || i == 19) window.G[i] = 0; return v; });
+EM_JS(int, gpk, (int i), { return window.G[i] ? 1 : 0; });   // look at a slot without clearing it
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
 EM_JS(void, sparkDbg, (float* a, int n), { window.SPD = Array.from(HEAPF32.subarray(a >> 2, (a >> 2) + n)); });   // test hook: how the mark of a cactus was built
@@ -1198,7 +1201,7 @@ static void nodeStep(float dt) {   // collision with the nodes around the player
   }
 }
 static bool aimPoint(float& ax, float& ay, float& az) {   // view ray against terrain, floor slabs and walls (only the pieces near the ray are tested)
-  float cp = cosf(pitch), dx = -sinf(yaw)*cp, dy = sinf(pitch), dz = -cosf(yaw)*cp, ex = px, ey = py + 1.7f, ez = pz, hh = CELLW*.5f + .1f;
+  float cp = cosf(pitch), dx = -sinf(yaw)*cp, dy = sinf(pitch), dz = -cosf(yaw)*cp, ex = px, ey = py + eyeH(), ez = pz, hh = CELLW*.5f + .1f;
   static vector<int> al; pcNear(ex, ez, 13.f, al); PcView nv = {&al};
   for (float t = .6f; t <= 10.f; t += .2f) {
     float x = ex + dx*t, y = ey + dy*t, z = ez + dz*t; ax = x; ay = y; az = z;
@@ -1231,7 +1234,7 @@ static void updGhost() {
   if (sel == 0) { boff = fminf(fmaxf(boff + ev9*.25f, -3.f), 6.f); brot += ev10*.2618f; } else if (sel == 7 && ev10 > .5f) bhinge = -bhinge;
   gh.on = true; gh.ok = false; gh.type = sel; gh.hinge = bhinge; gh.why[0] = 0; gh.yaw = brot;
   static vector<int> nlist; pcNear(px, pz, 22.f, nlist); PcView nearPcs = {&nlist};   // only the pieces around the player take part
-  float cp = cosf(pitch); Ray rr = {{px, py + 1.7f, pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
+  float cp = cosf(pitch); Ray rr = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
   float ax, ay, az; bool hit = aimPoint(ax, ay, az); gh.x = ax; gh.y = ay; gh.z = az;
   float hh = CELLW*.5f; bool okp = false;
   if (sel == 0) {
@@ -1292,6 +1295,7 @@ static void place() {
   pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}); wood -= COST[gh.type]; sfx(1); shDirty = true;
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
+static void useAct();   // the «Использовать» button: a door, a drink
 static EM_BOOL tc(int type, const EmscriptenTouchEvent* e, void*) {
   for (int i = 0; i < e->numTouches; i++) {
     const auto& t = e->touches[i]; if (!t.isChanged) continue;
@@ -1327,7 +1331,7 @@ EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); }
 static float slRnd() { static unsigned r = 2463534242u ^ (unsigned)emscripten_get_now(); r = r*1664525u + 1013904223u; return (r >> 8)/16777216.f; }   // its own random stream: the world generator's one is not disturbed
 EM_JS(void, sleepInfo, (int v), { if (window.sleepState) window.sleepState(v); });   // the page: 1 = show "tap to wake up", 0 = hide
 EM_JS(void, deathInfo, (int v, int secs, int cause, int dx, int dz), { if (window.deathState) window.deathState(v, secs, cause, dx/10, dz/10); });   // the page: the death screen (v = 1 show / 0 hide), seconds lived, 1 hunger / 2 thirst, the place of the death (metres x 10)
-EM_JS(int, sleepOk, (), { return (window.MENU && !window.FPSRUN) ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
+EM_JS(int, sleepOk, (), { return (window.MENU && !window.FPSRUN && typeof window.sleepState === 'function') ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
 EM_JS(int, killHook, (), { var v = window.KILL | 0; window.KILL = 0; return v; });   // test hook: window.KILL = 1 kills the player
 static int slp = -1;     // -1 not started | 0 awake | 1 asleep (lying, the camera beside the sleeper) | 2 waking up (the camera rises into the eyes) | 3 dead (death screen)
 static float slK = 0.f, slDk = 0.f, slT = 0.f, slNext = 15.f, slYaw = 0.f, slWake = 0.f, aliveT = 0.f; static int slAnim = 0, deathCause = 0;   // slK: 0..1 camera in the lying view | slDk: 0..1 the dead view (higher, further) | slT / slNext: the next switch of the sleeping clip
@@ -1614,6 +1618,11 @@ static void update(float dt) {
     if (slK <= 0.f) { slp = 0; slK = 0.f; } }
   invOpen = slp != 0 ? false : gk(13);
   float sx = invOpen ? 0.f : gf(3), sy = invOpen ? 0.f : gf(4), lkx = gf(5), lky = gf(6);
+  if (slp == 1 && (hypotf(sx, sy) > .3f || fabsf(lkx) + fabsf(lky) > 10.f || gpk(0) || gpk(1))) { slp = 2; slWake = 0.f; sleepInfo(0); }   // the stick, a swipe, jump or strike also wake him (an old cached page has no «tap to wake up» screen)
+  { bool cr = gk(17) && slp == 0 && !invOpen; crK += ((cr ? 1.f : 0.f) - crK)*fminf(dt*9.f, 1.f); if (crK < .002f && !cr) crK = 0.f;
+    float cm = hypotf(sx, sy);
+    if (cr && cm > .5f) { sx *= .5f/cm; sy *= .5f/cm; }   // crouched: a slow walk
+    else if (!cr && gk(18) && cm > .12f) { sx /= cm; sy /= cm; } }   // the run button: full speed whenever the stick is pushed
   if (slp > 0) { sx = sy = lkx = lky = 0.f; }   // asleep / waking / dead: no control
   if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(hypotf(sx, sy) > .95f ? 1.4f : 1.f);
@@ -1642,6 +1651,7 @@ static void update(float dt) {
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
+  { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
 }
 static float rockD(float dx, float dy, float dz, int sd, float rough) {
   float s = (float)(sd & 1023);
@@ -2315,7 +2325,7 @@ static void sparkBuild(NChunk* c, int k) {
   bool cac = ty >= 20 && SPC[ty - 20].kind >= 2 && TS[ty - 20].hok;
   if (cac) {   // a cactus (arms, ribs, pads): the mark lies on a real triangle that faces the player and is not hidden (a ray from an axle would come out in the air beside the arm)
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a); const float* T = ts.hit.data(); int nt = (int)ts.hit.size()/9;
-    float ex = (px - nx)/sc, ez = (pz - nz)/sc, E[3] = {ca*ex - sa*ez, (py + 1.7f - ny)/sc, sa*ex + ca*ez}, Hm = ts.bb[4];   // the eye in the model's space
+    float ex = (px - nx)/sc, ez = (pz - nz)/sc, E[3] = {ca*ex - sa*ez, (py + eyeH() - ny)/sc, sa*ex + ca*ez}, Hm = ts.bb[4];   // the eye in the model's space
     auto triN = [](const float* q, float* n) { float e1[3] = {q[3] - q[0], q[4] - q[1], q[5] - q[2]}, e2[3] = {q[6] - q[0], q[7] - q[1], q[8] - q[2]};
       n[0] = e1[1]*e2[2] - e1[2]*e2[1]; n[1] = e1[2]*e2[0] - e1[0]*e2[2]; n[2] = e1[0]*e2[1] - e1[1]*e2[0]; float l = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]); if (l < 1e-9f) return false; n[0] /= l; n[1] /= l; n[2] /= l; return true; };
     vector<int> el; int ne = 0; bool vis = false; float m[3] = {0.f, 1.f, 0.f}, n[3] = {0.f, 0.f, 1.f}, el2 = hypotf(E[0], E[2]) + 1e-6f;
@@ -2409,7 +2419,7 @@ static void act() {
   if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item
   for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
   if (mode == 3) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); } return; }   // bare hands: drink, open doors, nothing to chop
-  float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + 1.7f, pz}; NChunk* bc; int bi; float bt;
+  float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}; NChunk* bc; int bi; float bt;
   if (!pickNode(o, d, 3.1f, bc, bi, bt)) {   // the crosshair is not on a trunk or a boulder: nothing is chopped
     if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); } else { say("Мимо"); sfx(5); }
     return;
@@ -2424,6 +2434,12 @@ static void act() {
   else if (ty == 5) { metal += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d металла" : "+%d металла", 6*m); say(b); }
   else if (ty == 6) { sulfur += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d серы" : "+%d серы", 6*m); say(b); }
   sfx(last ? (ty >= 20 ? 6 : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
+}
+static void useAct() {   // «Использовать»: opens / closes the door in front of the player, drinks from the water in front of him, whatever he holds
+  cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
+  for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
+  if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); return; }
+  say("Здесь нечего использовать");
 }
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
 static void resetWorldCaches() {
@@ -2765,7 +2781,8 @@ static void render(float dt) {
       want = fminf(fmaxf(hm - py - .03f, 0.f), .5f)*slE; }
     float ls = want > liftS ? 14.f : 8.f; liftS += (want - liftS)*fminf(ls*dt, 1.f); if (liftS < .002f && want == 0.f) liftS = 0.f; }
   float pyB = py + liftS;   // the body (and the camera that looks at it) stand on this height
-  plyJoints(bx0, pyB, bz0, plyCastAng, shOn);
+  float pyD = pyB - (tpv ? 0.f : .3f*crK*(1.f - slE));   // crouched in first person: the body sinks a little with the eye
+  plyJoints(bx0, pyD, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
   if (snowI > .001f) { float g1 = sky[0]*.3f + sky[1]*.59f + sky[2]*.11f, g2 = top[0]*.3f + top[1]*.59f + top[2]*.11f, a1 = .78f*snowI; static const float tn[3] = {.97f, .99f, 1.05f};   // snowfall: a grey sky, no orange glow
@@ -2777,7 +2794,7 @@ static void render(float dt) {
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
-  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
   if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
@@ -2823,7 +2840,7 @@ static void render(float dt) {
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
-    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyB, bz0, plyCastAng, ld, E); }
+    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
   if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
