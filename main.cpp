@@ -215,7 +215,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(max(clamp(.45+dk*.6+fr*.35,.45,.98),fm),clamp(sp*slv*.8,0.,1.))*smoothstep(-.01,.01,dp);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
-  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);if(sn){float core=exp(-r*r*1500.),hz=clamp(exp(-r*7.)*.42+exp(-r*2.6)*.12,0.,1.),gl=exp(-r*22.)*.55+core*1.5;vec3 hc=mix(vec3(1.,.9,.7),vec3(1.,.6,.26),sw),gc=mix(vec3(1.,.97,.9),vec3(1.,.88,.55),sw);c=hc*hz+gc*gl;a=hz;}else{float dsk=1.-smoothstep(.04,.07,r),gw=clamp(exp(-r*7.)*.5+exp(-r*20.)*.5,0.,1.);c=mix(vec3(.72,.82,1.)*gw,vec3(.93,.95,1.),dsk)*.6;a=gw+dsk*(1.-gw);}}"
+  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);if(sn){float core=exp(-r*r*1500.),hz=clamp(exp(-r*6.)*.46+exp(-r*2.4)*.15,0.,1.),gl=exp(-r*22.)*.55+core*1.5;vec3 hc=mix(vec3(1.,.9,.7),vec3(1.,.6,.26),sw),gc=mix(vec3(1.,.97,.9),vec3(1.,.88,.55),sw);c=hc*hz+gc*gl;a=hz;}else{float dsk=1.-smoothstep(.04,.07,r),gw=clamp(exp(-r*7.)*.5+exp(-r*20.)*.5,0.,1.);c=mix(vec3(.72,.82,1.)*gw,vec3(.93,.95,1.),dsk)*.6;a=gw+dsk*(1.-gw);}}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/(110.-50.*wsn),0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
@@ -2569,7 +2569,7 @@ static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky
   "c+=vec3(1.,.8,.5)*pow(mu,60.)*.36*si+vec3(1.,.78,.5)*pow(mu,5.)*.06*si;"   // a warm halo and a golden haze around the sun at day
   "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*3.8197,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
   "float h0=fract(sin(mod(i0,24.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,24.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,48.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,48.)*91.7)*23758.5453);"
-  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.86,.62)*pow(mu,9.)*.12*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
+  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.86,.62)*pow(mu,9.)*.045*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
 static GLuint skProg = 0; static GLint skU[5];
 static void cloudInit() {
