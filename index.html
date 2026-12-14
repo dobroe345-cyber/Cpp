@@ -87,10 +87,14 @@ body.slp>*:not(#canvas):not(#slp):not(#mn):not(#gm):not(#vig):not(script):not(st
 #dth .st2 small{font-size:clamp(9px,1.5vmin,12px);letter-spacing:.14em;color:#8e949a;text-transform:uppercase;font-weight:700}
 #dth .st2 b{display:block;padding:clamp(6px,1.2vmin,9px) clamp(12px,2vmin,18px);min-width:clamp(80px,14vmin,130px);font-weight:700;font-size:clamp(13px,2.2vmin,18px);white-space:nowrap}
 #dth .a b{background:#566f2a}#dth .b b{background:#b5482b}#dth .c b{background:#4a4e52}
-#dth .bot{position:absolute;left:0;right:0;bottom:0;padding:26px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));display:flex;justify-content:center;background:linear-gradient(rgba(10,12,14,0),rgba(10,12,14,.94) 34%,#0a0c0e);opacity:0;transform:translateY(30px);transition:opacity 1s ease 1.5s,transform 1s ease 1.5s}
+#dth .bot{position:absolute;left:0;right:0;bottom:0;padding:26px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;background:linear-gradient(rgba(10,12,14,0),rgba(10,12,14,.94) 34%,#0a0c0e);opacity:0;transform:translateY(30px);transition:opacity 1s ease 1.5s,transform 1s ease 1.5s}
 #dth.on .bot{opacity:1;transform:none}
-#dth .rs{width:min(380px,72vw);padding:clamp(13px,2.4vmin,19px) 0;display:flex;align-items:center;justify-content:center;background:#5d6f2b;font-weight:800;font-size:clamp(14px,2.5vmin,19px);letter-spacing:.1em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .9s ease 2s,filter .15s}
+#dth .lf{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+#dth .rs{width:min(340px,44vw);text-align:center;padding:clamp(13px,2.4vmin,19px) 8px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#5d6f2b;font-weight:800;font-size:clamp(14px,2.5vmin,19px);letter-spacing:.1em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .9s ease 2s,filter .15s}
 #dth.on .rs{opacity:1}#dth.rd .rs{pointer-events:auto}#dth .rs:active{filter:brightness(1.25)}
+#dth .mp{background:#3c4349}
+#dmc{position:absolute;inset:0;width:100%;height:100%;display:none;background:#0d338c;touch-action:none}
+#dth.map #dmc{display:block}#dth.map::before{opacity:0!important}
 #mapb{top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:54px;height:54px;border-radius:12px}
 #map{position:fixed;inset:0;z-index:6;display:none;background:#0d338c;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #map.on{display:block}
@@ -454,7 +458,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
-<div id="dth"><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
+<div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
 <button id="jump"><b>⤒</b>Прыжок</button>
 <button id="hit"><b>🪓</b><span id="hl">Удар</span></button>
 <div id="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
@@ -1314,13 +1318,34 @@ $('mhfp').addEventListener('click',function(){window.FPSRUN=1;home(0);go();});  
 window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
 })();
 </script>
-<script>/* sleep / death screens: the game calls sleepState(1|0) and deathState(1|0, seconds lived, cause); a tap sends G[15] (wake up), the button G[16] (respawn) */
+<script>/* sleep / death screens: the game calls sleepState(1|0) and deathState(1|0, seconds lived, cause, x, z of the death); a tap sends G[15] (wake up), the button G[16] (respawn) */
 (function(){var sl=document.getElementById('slp'),dt=document.getElementById('dth'),b=document.body,t0=0,tm=0,tr=0,td=0;
 function rz(){if(window.G){window.G[3]=0;window.G[4]=0;}}
 function fmt(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h?h+'ч '+(m<10?'0':'')+m+'м':m+'м '+(c<10?'0':'')+c+'с';}
 window.sleepState=function(v){clearTimeout(tm);rz();if(v){b.classList.add('slp');sl.classList.remove('go');sl.classList.add('sh');t0=Date.now();void sl.offsetWidth;sl.classList.add('on');}else{sl.classList.add('go');sl.classList.remove('on');b.classList.remove('slp');tm=setTimeout(function(){sl.classList.remove('sh','go');},1000);}};
 sl.addEventListener('pointerdown',function(e){e.preventDefault();if(Date.now()-t0>700&&sl.classList.contains('on'))window.G[15]=1;});
-window.deathState=function(v,sec,why){clearTimeout(tr);clearTimeout(td);rz();if(v){document.getElementById('dta').textContent=fmt(sec|0);document.getElementById('dtb').textContent=why==2?'Жажда':'Голод';b.classList.add('dth');dt.classList.remove('rd');dt.classList.add('sh');void dt.offsetWidth;dt.classList.add('on');tr=setTimeout(function(){dt.classList.add('rd');},2300);}else{dt.classList.remove('on','rd');b.classList.remove('dth');td=setTimeout(function(){dt.classList.remove('sh');},600);}};
+var dm=document.getElementById('dmc'),dcx=dm.getContext('2d'),bm=document.getElementById('dtm'),DX=0,DZ=0,vx=0,vz=0,vs=1,dW=1,dH=1,dr=1,raf=0,ptr={},pd=0,pm=null;
+/* the map of the death screen: the game's picture (window.mapCanvas) centred on the place of the death, a red circle with a skull exactly there; drag = move, two fingers / wheel = zoom */
+function dsz(){dr=window.devicePixelRatio||1;dW=innerWidth;dH=innerHeight;dm.width=Math.round(dW*dr);dm.height=Math.round(dH*dr);}
+function dlim(){var E=window.MAPE||440,mn=Math.min(dW,dH)/(2*E*1.05),mx=dH/50;vs=Math.max(mn,Math.min(mx,vs));}
+function skull(x,y,R,t){var q=(t%1600)/1600;dcx.save();dcx.translate(x,y);dcx.lineWidth=2.5;dcx.strokeStyle='rgba(255,70,55,'+(.7*(1-q)).toFixed(2)+')';dcx.beginPath();dcx.arc(0,0,R+q*R*1.3,0,6.2832);dcx.stroke();
+ dcx.shadowColor='rgba(0,0,0,.6)';dcx.shadowBlur=8;dcx.fillStyle='#d3322a';dcx.beginPath();dcx.arc(0,0,R,0,6.2832);dcx.fill();dcx.shadowBlur=0;dcx.lineWidth=3;dcx.strokeStyle='#fff';dcx.stroke();
+ var u=R/22;dcx.scale(u,u);dcx.fillStyle='#fff';dcx.beginPath();dcx.arc(0,-2.5,10,0,6.2832);dcx.fill();dcx.beginPath();dcx.moveTo(-6,4);dcx.lineTo(6,4);dcx.lineTo(5,12);dcx.lineTo(-5,12);dcx.closePath();dcx.fill();
+ dcx.fillStyle='#b82820';dcx.beginPath();dcx.arc(-4,-2,2.9,0,6.2832);dcx.arc(4,-2,2.9,0,6.2832);dcx.fill();dcx.beginPath();dcx.moveTo(0,2);dcx.lineTo(-1.8,5.2);dcx.lineTo(1.8,5.2);dcx.closePath();dcx.fill();
+ dcx.strokeStyle='#b82820';dcx.lineWidth=1.2;dcx.beginPath();dcx.moveTo(-2,8);dcx.lineTo(-2,12);dcx.moveTo(2,8);dcx.lineTo(2,12);dcx.stroke();dcx.restore();}
+function dmap(t){raf=0;if(!dt.classList.contains('map'))return;if(dm.width!==Math.round(innerWidth*dr)||dm.height!==Math.round(innerHeight*dr)){dsz();dlim();}
+ dcx.setTransform(dr,0,0,dr,0,0);dcx.fillStyle='#0d338c';dcx.fillRect(0,0,dW,dH);var im=window.mapCanvas,E=window.MAPE||440,cx=dW/2+(DX-vx)*vs,cy=dH/2+(DZ-vz)*vs;
+ if(im){dcx.imageSmoothingEnabled=true;dcx.imageSmoothingQuality='high';dcx.drawImage(im,dW/2+(-E-vx)*vs,dH/2+(-E-vz)*vs,2*E*vs,2*E*vs);}
+ else{dcx.fillStyle='#fff';dcx.font='600 18px -apple-system,system-ui,sans-serif';dcx.textAlign='center';dcx.fillText('Загрузка карты… '+Math.round((window.MAPP||0)*100)+'%',dW/2,dH/2-70);}
+ skull(cx,cy,22,t||0);dcx.font='700 13px -apple-system,system-ui,sans-serif';dcx.textAlign='center';dcx.lineJoin='round';dcx.lineWidth=3.5;dcx.strokeStyle='rgba(0,0,0,.8)';dcx.strokeText('Ты умер здесь',cx,cy+44);dcx.fillStyle='#fff';dcx.fillText('Ты умер здесь',cx,cy+44);
+ raf=requestAnimationFrame(dmap);}
+function dview(on){if(on){dsz();vx=DX;vz=DZ;vs=dH/340;dlim();dt.classList.add('map');bm.textContent='Посмотреть персонажа';if(!raf)raf=requestAnimationFrame(dmap);}else{dt.classList.remove('map');bm.textContent='Посмотреть карту';}}
+bm.addEventListener('pointerdown',function(e){e.preventDefault();if(dt.classList.contains('rd'))dview(!dt.classList.contains('map'));});
+dm.addEventListener('pointerdown',function(e){e.preventDefault();ptr[e.pointerId]={x:e.clientX,y:e.clientY};try{dm.setPointerCapture(e.pointerId);}catch(_){}var k=Object.keys(ptr);if(k.length==2){var a=ptr[k[0]],b=ptr[k[1]];pd=Math.hypot(a.x-b.x,a.y-b.y);}});
+dm.addEventListener('pointermove',function(e){var p=ptr[e.pointerId];if(!p)return;var k=Object.keys(ptr);if(k.length==1){vx-=(e.clientX-p.x)/vs;vz-=(e.clientY-p.y)/vs;p.x=e.clientX;p.y=e.clientY;}else if(k.length==2){p.x=e.clientX;p.y=e.clientY;var a=ptr[k[0]],b=ptr[k[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd>0&&d>0){vs*=d/pd;dlim();}pd=d;}});
+function dup(e){delete ptr[e.pointerId];pd=0;}dm.addEventListener('pointerup',dup);dm.addEventListener('pointercancel',dup);
+dm.addEventListener('wheel',function(e){e.preventDefault();vs*=Math.exp(-e.deltaY*.0015);dlim();},{passive:false});
+window.deathState=function(v,sec,why,x,z){clearTimeout(tr);clearTimeout(td);rz();if(v){DX=+x||0;DZ=+z||0;dview(false);document.getElementById('dta').textContent=fmt(sec|0);document.getElementById('dtb').textContent=why==2?'Жажда':'Голод';b.classList.add('dth');dt.classList.remove('rd');dt.classList.add('sh');void dt.offsetWidth;dt.classList.add('on');tr=setTimeout(function(){dt.classList.add('rd');},2300);}else{dt.classList.remove('on','rd');dview(false);b.classList.remove('dth');td=setTimeout(function(){dt.classList.remove('sh');},600);}};
 document.getElementById('dtr').addEventListener('pointerdown',function(e){e.preventDefault();if(dt.classList.contains('rd'))window.G[16]=1;});
 })();</script>
 <script>window.startGame=function(){if(window.GSTART)return;window.GSTART=Date.now();var e=document.createElement('script');e.src='game.js?v='+BV;e.onload=function(){window.GLOADED=1;};e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);

@@ -215,7 +215,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float fm=max(max(ef*(.75+.25*lc),bn*lc*.9),wc);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(max(clamp(.45+dk*.6+fr*.35,.45,.98),fm),clamp(sp*slv*.8,0.,1.))*smoothstep(-.01,.01,dp);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
-  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);vec3 tn=sn?mix(vec3(1.,.78,.44),vec3(1.,.38,.1),sw):vec3(.72,.82,1.),dk=sn?mix(vec3(1.,.9,.5),vec3(1.,.52,.17),sw)+vec3(0.,.1,.22)*(1.-smoothstep(0.,.032,r)):vec3(.93,.95,1.);float dsk=1.-smoothstep(.048,.082,r),gw=clamp((exp(-r*6.)*.62+exp(-r*18.)*.8)*.85,0.,1.);c=mix(tn*gw,dk,dsk)*mix(1.,.6,max(vc.z,0.));a=gw+dsk*(1.-gw);}"
+  "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);if(sn){float core=exp(-r*r*1500.),hz=clamp(exp(-r*7.)*.42+exp(-r*2.6)*.12,0.,1.),gl=exp(-r*22.)*.55+core*1.5;vec3 hc=mix(vec3(1.,.9,.7),vec3(1.,.6,.26),sw),gc=mix(vec3(1.,.97,.9),vec3(1.,.88,.55),sw);c=hc*hz+gc*gl;a=hz;}else{float dsk=1.-smoothstep(.04,.07,r),gw=clamp(exp(-r*7.)*.5+exp(-r*20.)*.5,0.,1.);c=mix(vec3(.72,.82,1.)*gw,vec3(.93,.95,1.),dsk)*.6;a=gw+dsk*(1.-gw);}}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
   "float ff=tx>3.5?0.:clamp(d/(110.-50.*wsn),0.,1.);gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
@@ -1326,7 +1326,7 @@ static struct Ply {
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
 static float slRnd() { static unsigned r = 2463534242u ^ (unsigned)emscripten_get_now(); r = r*1664525u + 1013904223u; return (r >> 8)/16777216.f; }   // its own random stream: the world generator's one is not disturbed
 EM_JS(void, sleepInfo, (int v), { if (window.sleepState) window.sleepState(v); });   // the page: 1 = show "tap to wake up", 0 = hide
-EM_JS(void, deathInfo, (int v, int secs, int cause), { if (window.deathState) window.deathState(v, secs, cause); });   // the page: the death screen (v = 1 show / 0 hide), seconds lived, 1 hunger / 2 thirst
+EM_JS(void, deathInfo, (int v, int secs, int cause, int dx, int dz), { if (window.deathState) window.deathState(v, secs, cause, dx/10, dz/10); });   // the page: the death screen (v = 1 show / 0 hide), seconds lived, 1 hunger / 2 thirst, the place of the death (metres x 10)
 EM_JS(int, sleepOk, (), { return (window.MENU && !window.FPSRUN) ? 1 : 0; });   // the game is started from the menu: it begins asleep (pages opened with ?seed= for tests do not)
 EM_JS(int, killHook, (), { var v = window.KILL | 0; window.KILL = 0; return v; });   // test hook: window.KILL = 1 kills the player
 static int slp = -1;     // -1 not started | 0 awake | 1 asleep (lying, the camera beside the sleeper) | 2 waking up (the camera rises into the eyes) | 3 dead (death screen)
@@ -1600,14 +1600,14 @@ static void update(float dt) {
   if (slp == 0 && killHook()) hp = 0.f;
   if (slp == 0 || slp == 2) aliveT += dt;
   if (slp == 0 && hp <= 0) {   // dead: the camera rises above the body, the death screen fades in
-    deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause); }
+    deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
   if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
   if (slp == 3 && gk(16)) {   // the respawn button of the death screen
     hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
-    slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0); sleepInfo(1); }
+    slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0, 0, 0); sleepInfo(1); }
   if (slp == 1) { slT += dt; if (slT > slNext) { slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = slRnd() < .5f ? 0 : 1; } }   // the sleeper switches between the two lying clips every 10..30 s
   if (slp == 1 || slp == 3) { slK = fminf(1.f, slK + dt/(slp == 3 ? 1.6f : .6f)); slDk = fmaxf(0.f, fminf(1.f, slDk + (slp == 3 ? dt/2.5f : -dt/.6f))); }
-  if (slp == 1 || slp == 3) { static float sy_ = 0.f; sy_ += dt; yaw = slYaw + .32f*sinf(sy_*.13f) + (slp == 3 ? .12f*sy_ : 0.f); pitch = -.5f - .35f*slDk; }   // slow sway of the camera around the sleeper
+  if (slp == 1 || slp == 3) { static float sy_ = 0.f, swA = 1.f; sy_ += dt; swA += ((slp == 3 ? 0.f : 1.f) - swA)*fminf(2.5f*dt, 1.f); yaw = slYaw + .1f*swA*sinf(sy_*.13f); pitch = -.5f - .35f*slDk; }   // the camera hardly sways while he sleeps and stands still when he is dead (no turning round the body)
   if (slp == 2) {   // waking: the camera glides up into the eyes and turns to the way he is facing
     slWake += dt; slK = fmaxf(0.f, 1.f - slWake/1.9f); float w = 1.f - slK; w = w*w*(3.f - 2.f*w);
     float dy = spYaw - yaw; while (dy > 3.14159265f) dy -= 6.2831853f; while (dy < -3.14159265f) dy += 6.2831853f; yaw += dy*fminf(1.f, dt*3.f*(.3f + w)); pitch += (0.f - pitch)*fminf(1.f, dt*3.f*(.3f + w));
@@ -2566,10 +2566,10 @@ static const char* SFS = "precision highp float;varying vec3 vr;uniform vec3 sky
   "float q=mu*mu;q*=q;c=mix(c,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(y)*2.2),0.,.9));"   // the same orange haze as the fog of the ground (fgc), so the far hills join the sky
   "float g=tw*pow(mu,2.5)*exp(-max(y,0.)*1.5);c=mix(c,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(mu,12.)),clamp(g*.8,0.,.85));"   // the glow of the sunrise / sunset: a wide arch around the sun, orange outside, yellow near the sun
   "c=mix(c,vec3(.55,.5,.7),tw*.18*max(-dot(r,L),0.)*exp(-abs(y)*2.5)*(1.-t));"   // the cool pink-violet band on the opposite side of the sky
-  "c+=vec3(1.,.8,.5)*pow(mu,60.)*.36*si+vec3(1.,.78,.5)*pow(mu,5.)*.1*si;"   // a warm halo and a golden haze around the sun at day
+  "c+=vec3(1.,.8,.5)*pow(mu,60.)*.36*si+vec3(1.,.78,.5)*pow(mu,5.)*.06*si;"   // a warm halo and a golden haze around the sun at day
   "if(mu>.55){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));float a=atan(dot(r,cross(L,u)),dot(r,u))*3.8197,i0=floor(a),f=a-i0;f=f*f*(3.-2.*f);"
   "float h0=fract(sin(mod(i0,24.)*127.1)*43758.5453),h1=fract(sin(mod(i0+1.,24.)*127.1)*43758.5453),k0=fract(sin(mod(i0*2.,48.)*91.7)*23758.5453),k1=fract(sin(mod(i0*2.+2.,48.)*91.7)*23758.5453);"
-  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.86,.62)*pow(mu,9.)*.2*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
+  "float rs=mix(h0,h1,f)*.6+mix(k0,k1,f)*.4;c+=vec3(1.,.86,.62)*pow(mu,9.)*.12*si*(1.-.85*wsn)*smoothstep(.3,.92,rs);}"   // sun rays in the air round the sun (they do not need the shadow map): radial streaks, seen from anywhere, also from outside the forest
   "c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(c,1.);}";   // dither against banding
 static GLuint skProg = 0; static GLint skU[5];
 static void cloudInit() {
@@ -2758,7 +2758,14 @@ static void render(float dt) {
   bool shOn = shOk && L0[1] > .02f && !(dbgF & 64);
   plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - tE);
   float fbk = tpf ? 0.f : fbkHook(-.15f)*(1.f - tE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands .15 m ahead of the camera; the torso, neck and head are cut away in its shader, so only the arms (from the elbow down), the shins and the feet are in view
-  plyJoints(bx0, py, bz0, plyCastAng, shOn);
+  static float liftS = 0.f;   // a lying body (asleep / dead) is lifted above the highest bump under it, so his arms and legs do not sink into the ground
+  { float want = 0.f;
+    if (slE > .02f) { float hm = meshH(bx0, bz0);
+      for (int ri = 0; ri < 2; ri++) { float rr = ri ? 1.05f : .55f; for (int a = 0; a < 8; a++) { float an = a*.7853982f + ri*.39f; hm = fmaxf(hm, meshH(bx0 + cosf(an)*rr, bz0 + sinf(an)*rr)); } }
+      want = fminf(fmaxf(hm - py - .03f, 0.f), .5f)*slE; }
+    float ls = want > liftS ? 14.f : 8.f; liftS += (want - liftS)*fminf(ls*dt, 1.f); if (liftS < .002f && want == 0.f) liftS = 0.f; }
+  float pyB = py + liftS;   // the body (and the camera that looks at it) stand on this height
+  plyJoints(bx0, pyB, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
   if (snowI > .001f) { float g1 = sky[0]*.3f + sky[1]*.59f + sky[2]*.11f, g2 = top[0]*.3f + top[1]*.59f + top[2]*.11f, a1 = .78f*snowI; static const float tn[3] = {.97f, .99f, 1.05f};   // snowfall: a grey sky, no orange glow
@@ -2770,7 +2777,7 @@ static void render(float dt) {
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
-  float cxp = px, cyp = py + (tpf ? 1.7f : (1.7f - .75f*emE)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE)*(1.f - slE) + .4f*slE), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
   if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
@@ -2816,7 +2823,7 @@ static void render(float dt) {
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
-    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, py, bz0, plyCastAng, ld, E); }
+    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyB, bz0, plyCastAng, ld, E); }
   if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
