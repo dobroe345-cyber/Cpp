@@ -403,7 +403,7 @@ svg.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width
 #spr{right:calc(118px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:50px;height:50px}
 #crh{right:calc(124px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:52px;height:52px}}
 body.inv #use,body.inv #spr,body.inv #crh{display:none!important}
-.st u i.ic{position:static;left:auto;top:auto;bottom:auto;transform:none;opacity:1;background:currentColor;width:1.3em;height:1.3em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.st#hp u{color:#ff5a4d}.st#th u{color:#3db4ff}.st#hu u{color:#ffa933}
+.st u i.ic{position:static;left:auto;top:auto;bottom:auto;transform:none;opacity:1;background:currentColor;width:1.3em;height:1.3em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.st u{color:#fff}
 .st b{margin-left:0;margin-right:auto;padding:0 0 0 10px}
 /* the layout editor */
 #led{position:fixed;inset:0;z-index:2;display:none;background:rgba(0,0,0,.4);touch-action:none}
@@ -1182,19 +1182,28 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
 var $=function(i){return document.getElementById(i);};
 var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
 var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
+  iron_axe:{i:'icons/gun_icons/Tools/iron_axe.png',m:0},stone_pickaxe:{i:'icons/gun_icons/Tools/stone_pickaxe.png',m:0},iron_pickaxe:{i:'icons/gun_icons/Tools/iron_pickaxe.png',m:0},
+  wooden_spear:{i:'icons/gun_icons/wooden_spear.png'},stone_spear:{i:'icons/gun_icons/stone_spear.png'},peshka:{i:'icons/gun_icons/peshka.png'},revolver:{i:'icons/gun_icons/revolver.png'},dvushka:{i:'icons/gun_icons/dvushka_new.png'},
+  berdanka:{i:'icons/gun_icons/berdanka.png'},kalash:{i:'icons/gun_icons/kalash.png'},rocket_launcher:{i:'icons/gun_icons/rocket_launcher.png'},
+  pistol_round:{i:'icons/gun_icons/Potrons/pistol_round.png'},shotgun_shell:{i:'icons/gun_icons/Potrons/shotgun_shell.png'},kalash_round:{i:'icons/gun_icons/Potrons/kalash_round.png'},rocket:{i:'icons/gun_icons/Potrons/rocket.png'},
+  workbench:{i:'icons/gun_icons/Other/workbench.png'},satchel:{i:'icons/gun_icons/Other/satchel.png'},c4:{i:'icons/gun_icons/Other/c4.png'},bang:{i:'icons/gun_icons/Other/bang.png'},
   wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/Iron_ore.png',r:2},sulfur:{i:'icons/resources/sulfur_ore.png',r:3}},
-  RID=['wood','stone','metal','sulfur'],S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
+  RID=['wood','stone','metal','sulfur'],hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
 for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
 for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChild(d);}
 for(i=0;i<6;i++)els.push(bt[i]);
 for(i=0;i<30;i++){S.push(null);sig.push('');}
 S[24]='axe';S[25]='plan';S[26]='door';
+/* every item icon the project has (tools, weapons, ammo, other) lies in the inventory grid, so it can be seen, moved and taken into the hands */
+['iron_axe','stone_pickaxe','iron_pickaxe','wooden_spear','stone_spear','peshka','revolver','dvushka','berdanka','kalash','rocket_launcher','pistol_round','shotgun_shell','kalash_round','rocket','workbench','satchel','c4','bang'].forEach(function(k,j){S[j]=k;});
 function cnt(id){var t=IT[id];return t.r===undefined?0:(+(window.RES||[])[t.r]||0);}
 function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'+t.i+'">':'<span class="ii">'+t.e+'</span>';return n>0?h+'<i class="cn">x'+n+'</i>':h;}
 function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=24?'<em>'+(k-23)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
 function applyMode(){var id=sel>=0?S[24+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item */
-  if(window.G[2]!==m){window.G[2]=m;hb.innerHTML=window.ico(m===0?'axe':m===3?'fist':'hammer');if(window.slotChanged)window.slotChanged();}
+  var hk=m+':'+(id||'');
+  if(hk!==hbk){hbk=hk;var t=id&&IT[id];hb.innerHTML=t&&t.i&&(m===0||m===3)?'<img src="'+t.i+'" draggable="false">':window.ico(m===0?'axe':m===3?'fist':'hammer');}
+  if(window.G[2]!==m){window.G[2]=m;if(window.slotChanged)window.slotChanged();}
   for(var k=0;k<6;k++)bt[k].classList.toggle('on',k===sel);}
 function marks(){for(var k=0;k<30;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
 function sync(){var r=window.RES||[],k,at,f,id,n;
@@ -1485,6 +1494,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'38',d:'15 декабря',a:['В инвентаре лежат все иконки из GitHub: инструменты (железный топор, кирки), оружие (копья, пистолет, револьвер, двустволка, берданка, калашников, ракетница), патроны, верстак, сумка, C4 и бомба','Предмет из панели быстрого доступа показывается на большой кнопке действия: возьми его — иконка на кнопке станет им'],f:['Иконки здоровья, воды и еды теперь белые, как остальные']},
 {v:'37',d:'15 декабря',a:['Твои иконки (icons/ui) на кнопках: прыжок, присед, бег, использовать, карта, мир, настройки, рюкзак, молоток, пустая рука','Иконки здоровья, воды и еды из набора, цвета сохранены: красный, голубой, оранжевый','Кнопка действия показывает каменный топор из icons/gun_icons/Tools','Про запас оставлены только нужные иконки: дверь, замок, ключ, костёр, сундук, ящик, броня, палатка, дом, снег, солнце, температура, кирка, гаечный ключ'],f:['Иконки здоровья, воды и еды не налезают на цифры','Убрано лишнее из папок иконок: луки, арбалет, дубликаты картинок и пустые файлы']},
 {v:'36',d:'15 декабря',a:['Кнопки как раньше, но без подписей: только ровные иконки одного стиля (топор, кулак, молоток, рюкзак, карта, мир, настройки, еда, вода, здоровье)','«Расставить кнопки»: размер всех кнопок, прозрачность, размер джойстика и размер выбранной кнопки теперь здесь, ползунки в стиле игры; кнопки не заходят друг на друга','Редактор кнопок открывается и из главного меню (Настройки → Управление)','Присед: анимации приседа и ходьбы в приседе','Звуки шагов и кустов запускаются сразу, без задержки'],f:['Джойстик только ходит, бежать — кнопкой «Бег»','HUD как был: числа здоровья, воды и еды слева, у иконок','Убрана кнопка вида от третьего лица (только первое)','Карта плавнее: мягкие берега и пляжи, нет бежевого пятна под складом','Склад теперь стоит на конце тропы, а не на дороге']},
 {v:'35',d:'14 декабря',a:['Новые кнопки: «Использовать» (двери и вода), «Присесть», «Бег», «Вид» — от первого и от третьего лица','Игровой вид кнопок: объёмные плашки с иконками и цветной подсветкой при нажатии','Настройки → «Управление»: размер и прозрачность кнопок, размер джойстика, чувствительность камеры, размер прицела, подписи на кнопках, плавающий джойстик','«Расставить кнопки»: перетаскивай любую кнопку пальцем и меняй её размер','Окно «Что нового» теперь хранит историю обновлений'],f:['Нельзя было проснуться: теперь тебя будит джойстик, прыжок или удар; на старой странице игра больше не засыпает']},
