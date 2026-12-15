@@ -385,12 +385,15 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 .mv{translate:calc(var(--fx,0)*100vw) calc(var(--fy,0)*100vh);scale:calc(var(--bs)*var(--es,1));opacity:var(--bo)}
 #jb.mv{scale:calc(var(--bs)*var(--es,1)*var(--js));opacity:calc(.8*var(--bo))}#jb.act.mv{opacity:var(--bo)}
 #x{font-size:calc(26px*var(--xs))}
+i.ic{display:block;width:1em;height:1em;flex:none;background:currentColor;-webkit-mask-image:var(--ic);mask-image:var(--ic);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;pointer-events:none}
+.i-jump{--ic:url(icons/ui/jump.png)}.i-crouch{--ic:url(icons/ui/crouch.png)}.i-run{--ic:url(icons/ui/run.png)}.i-hand{--ic:url(icons/ui/hand.png)}.i-hammer{--ic:url(icons/ui/hammer.png)}.i-aim{--ic:url(icons/ui/aim.png)}.i-map{--ic:url(icons/ui/map.png)}.i-globe{--ic:url(icons/ui/globe.png)}.i-gear{--ic:url(icons/ui/gear.png)}.i-bag{--ic:url(icons/ui/bag.png)}.i-plus{--ic:url(icons/ui/plus.png)}.i-drop{--ic:url(icons/ui/drop.png)}.i-food{--ic:url(icons/ui/food.png)}
+#hit b img{width:1em;height:1em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 svg.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;overflow:visible}
 #hit b,#jump b,#use b,#spr b,#crh b,#mapb b,#wmb b,#gfxb b,#invb b,#ctl button{display:flex;align-items:center;justify-content:center;line-height:1}
-#hit b{font-size:58px}#jump b{font-size:42px}#use b,#spr b,#crh b{font-size:34px}#invb b{font-size:calc(var(--s)*.46)}
+#hit b{font-size:62px}#jump b{font-size:42px}#use b,#spr b,#crh b{font-size:34px}#invb b{font-size:calc(var(--s)*.46)}
 #mapb b,#wmb b,#gfxb b{font-size:calc(var(--q)*.58)}
 #anb img{width:70%;height:70%}#anx svg{width:60%;height:60%}
-#ctl button svg{width:26px;height:26px}
+#ctl button svg,#ctl button i.ic{width:26px;height:26px}
 #use,#spr,#crh{position:fixed;border-radius:50%;padding:0;gap:0}
 #use{right:calc(40px + env(safe-area-inset-right));bottom:calc(252px + env(safe-area-inset-bottom));width:64px;height:64px}
 #spr{right:calc(150px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));width:60px;height:60px}
@@ -400,7 +403,7 @@ svg.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width
 #spr{right:calc(118px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:50px;height:50px}
 #crh{right:calc(124px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:52px;height:52px}}
 body.inv #use,body.inv #spr,body.inv #crh{display:none!important}
-.st u .ic{width:1.2em;height:1.2em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.st u .ic.f{fill:currentColor}.st#hp u{color:#ff5a4d}.st#th u{color:#3db4ff}.st#hu u{color:#ffa933}
+.st u i.ic{position:static;left:auto;top:auto;bottom:auto;transform:none;opacity:1;background:currentColor;width:1.3em;height:1.3em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.st#hp u{color:#ff5a4d}.st#th u{color:#3db4ff}.st#hu u{color:#ffa933}
 .st b{margin-left:0;margin-right:auto;padding:0 0 0 10px}
 /* the layout editor */
 #led{position:fixed;inset:0;z-index:2;display:none;background:rgba(0,0,0,.4);touch-action:none}
@@ -499,28 +502,28 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="hud">Загрузка…</div>
 <div id="x">+</div>
 <canvas id="cmp"></canvas>
-<div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button id="bDn"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="bRot"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg></button></div>
+<div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp"><i class="ic i-jump"></i></button><button id="bDn"><i class="ic i-crouch"></i></button><button id="bRot"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg></button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
 <button id="anb" class="mv" data-k="anb"><img src="icons/items/anim.png"></button><button id="anx" class="mv" data-k="anb"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 <div id="am"><div id="aring"><svg id="asv" viewBox="0 0 200 200"></svg><div id="ahole"><b id="an"></b><span id="ad"></span></div></div></div>
-<button id="mapb" class="mv" data-k="mapb"><b><svg class="ic" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></b></button><button id="wmb" class="mv" data-k="wmb"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3.4 3.2 3.4 14.8 0 18M12 3c-3.4 3.2-3.4 14.8 0 18"/></svg></b></button><button id="gfxb" class="mv" data-k="gfxb"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/><circle cx="12" cy="12" r="6.6"/></svg></b></button>
+<button id="mapb" class="mv" data-k="mapb"><b><i class="ic i-map"></i></b></button><button id="wmb" class="mv" data-k="wmb"><b><i class="ic i-globe"></i></b></button><button id="gfxb" class="mv" data-k="gfxb"><b><i class="ic i-gear"></i></b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; <span style="color:#fff">●</span> монументы</div></div>
-<button id="invb" class="mv" data-k="invb"><b><svg class="ic" viewBox="0 0 24 24"><path d="M9 6.5V6a3 3 0 0 1 6 0v.5"/><rect x="5" y="6.5" width="14" height="14.5" rx="4"/><path d="M8.8 15.5h6.4v3.7H8.8z"/></svg></b></button>
+<button id="invb" class="mv" data-k="invb"><b><i class="ic i-bag"></i></b></button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
 <div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
-<button id="jump" class="mv" data-k="jump"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V6.5"/><path d="M6.5 12L12 6.5 17.5 12"/><path d="M6.5 21h11"/></svg></b></button>
-<button id="hit" class="mv" data-k="hit"><b><svg class="ic" viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M10.5 22V3.5"/><path d="M10.5 5h3.5c2.6-1.6 4.6-2 6-1.8.8 3 .8 6.4 0 9.6-1.4.2-3.4-.2-6-1.8h-3.5" style="fill:currentColor"/></g></svg></b></button>
-<button id="use" class="mv" data-k="use"><b><svg class="ic" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-2.5 0-4.3-1.2-5.6-3.3L3.3 13a1.5 1.5 0 0 1 2.5-1.6L9 15z"/></svg></b></button>
-<button id="spr" class="mv" data-k="spr"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="15.5" cy="4.5" r="2"/><path d="M13.5 8.5l-2 5.5 3.5 2.5-1.2 4.5"/><path d="M11.5 14l-2.8 3.4-3.2-.9"/><path d="M13.8 9.3l3.4 2.5 2.8-1.3"/><path d="M13.3 9.8l-3 1.1-2.2 2.6"/></svg></b></button>
-<button id="crh" class="mv" data-k="crh"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v12.5"/><path d="M6.5 12L12 17.5 17.5 12"/><path d="M6.5 3h11"/></svg></b></button>
+<button id="jump" class="mv" data-k="jump"><b><i class="ic i-jump"></i></b></button>
+<button id="hit" class="mv" data-k="hit"><b><img src="icons/gun_icons/Tools/stone_axe.png" draggable="false"></b></button>
+<button id="use" class="mv" data-k="use"><b><i class="ic i-hand"></i></b></button>
+<button id="spr" class="mv" data-k="spr"><b><i class="ic i-run"></i></b></button>
+<button id="crh" class="mv" data-k="crh"><b><i class="ic i-crouch"></i></b></button>
 <div id="bar" class="mv" data-k="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
 <div id="touch"></div><div id="jb" class="mv" data-k="jb"><i id="jk"></i></div><div id="dg"></div>
 <div id="led"></div><div id="lbar"><b id="lttl">Расстановка кнопок</b><div class="lh">Тяни кнопки пальцем (они не заходят друг на друга). Нажми на кнопку — появится её размер.</div><label class="lr"><span>Размер кнопок</span><input type="range" id="lbs" min="50" max="150" step="5"><output id="lbso"></output></label><label class="lr"><span>Прозрачность</span><input type="range" id="lbo" min="20" max="100" step="5"><output id="lboo"></output></label><label class="lr"><span>Джойстик</span><input type="range" id="ljs" min="60" max="160" step="5"><output id="ljso"></output></label><label class="lr off" id="lsz"><span id="lsn">Выбранная кнопка</span><input type="range" id="lsr" min="50" max="180" step="5" value="100"><output id="lso">100%</output></label><div class="lbtn"><div class="lb" id="lrs" role="button">Сбросить</div><div class="lb p" id="lok" role="button">Готово</div></div></div>
-<div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" style="stroke-width:3.2"/></svg></u><i></i><b>100</b></div><div class="st" id="th"><u><svg class="ic f" viewBox="0 0 24 24"><path d="M12 3.2c3.3 4 5.6 6.9 5.6 10.2a5.6 5.6 0 0 1-11.2 0c0-3.3 2.3-6.2 5.6-10.2z"/></svg></u><i></i><b>100</b></div><div class="st" id="hu"><u><svg class="ic" viewBox="0 0 24 24"><path d="M7 3v7.5M4.6 3v5a2.4 2.4 0 0 0 4.8 0V3M7 10.5V21"/><path d="M17.4 21V3C14.8 4.6 13.6 7.6 13.6 11.2h3.8"/></svg></u><i></i><b>100</b></div></div>
+<div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u><i class="ic i-plus"></i></u><i></i><b>100</b></div><div class="st" id="th"><u><i class="ic i-drop"></i></u><i></i><b>100</b></div><div class="st" id="hu"><u><i class="ic i-food"></i></u><i></i><b>100</b></div></div>
 <div id="wm"><div id="wp">
 <h2>🌍 Генерация мира</h2>
 <p class="sub">Каждый сид — новый остров. Дороги, тропы и платформы подстраиваются под рельеф, а земля под ними выравнивается.</p>
@@ -541,7 +544,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="wgen"><i></i><span>Генерация мира…</span></div>
 <div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
-window.IC={"axe": "<g transform=\"rotate(35 12 12)\"><path d=\"M10.5 22V3.5\"/><path d=\"M10.5 5h3.5c2.6-1.6 4.6-2 6-1.8.8 3 .8 6.4 0 9.6-1.4.2-3.4-.2-6-1.8h-3.5\" style=\"fill:currentColor\"/></g>", "fist": "<path d=\"M6 11V8.6a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.3-.2 1.9 1.9 0 0 1 3.3.3 1.9 1.9 0 0 1 3 1.5V15a6 6 0 0 1-6 6h-1.2A5.8 5.8 0 0 1 6 15.2z\"/><path d=\"M9.4 10.4v2.6M12.7 9.6v3.4M16 10v3\"/><path d=\"M6 12.2c-1.2-.2-2.4.6-2.4 1.8 0 1.2 1.2 2 2.6 2.4\"/>", "hammer": "<path d=\"M14 9.5L4.5 19a1.8 1.8 0 0 0 2.5 2.5L16.5 12\"/><path d=\"M12 5l5-2.2 4 4L18.8 12 12 5z\"/>"};window.ico=function(n,c){return '<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24">'+window.IC[n]+'</svg>';};window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
+window.ico=function(n){return n==='axe'?'<img src="icons/gun_icons/Tools/stone_axe.png" draggable="false">':'<i class="ic i-'+(n==='fist'?'aim':'hammer')+'"></i>';};window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
 function glbParse(buf,reg){
   var dv=new DataView(buf),off=12,js=null,bin=null;
@@ -1178,7 +1181,7 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
    just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
 var $=function(i){return document.getElementById(i);};
 var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
-var IT={axe:{e:window.ico('axe'),m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
+var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
   wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/Iron_ore.png',r:2},sulfur:{i:'icons/resources/sulfur_ore.png',r:3}},
   RID=['wood','stone','metal','sulfur'],S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
 for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
@@ -1482,6 +1485,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'37',d:'15 декабря',a:['Твои иконки (icons/ui) на кнопках: прыжок, присед, бег, использовать, карта, мир, настройки, рюкзак, молоток, пустая рука','Иконки здоровья, воды и еды из набора, цвета сохранены: красный, голубой, оранжевый','Кнопка действия показывает каменный топор из icons/gun_icons/Tools','Про запас оставлены только нужные иконки: дверь, замок, ключ, костёр, сундук, ящик, броня, палатка, дом, снег, солнце, температура, кирка, гаечный ключ'],f:['Иконки здоровья, воды и еды не налезают на цифры','Убрано лишнее из папок иконок: луки, арбалет, дубликаты картинок и пустые файлы']},
 {v:'36',d:'15 декабря',a:['Кнопки как раньше, но без подписей: только ровные иконки одного стиля (топор, кулак, молоток, рюкзак, карта, мир, настройки, еда, вода, здоровье)','«Расставить кнопки»: размер всех кнопок, прозрачность, размер джойстика и размер выбранной кнопки теперь здесь, ползунки в стиле игры; кнопки не заходят друг на друга','Редактор кнопок открывается и из главного меню (Настройки → Управление)','Присед: анимации приседа и ходьбы в приседе','Звуки шагов и кустов запускаются сразу, без задержки'],f:['Джойстик только ходит, бежать — кнопкой «Бег»','HUD как был: числа здоровья, воды и еды слева, у иконок','Убрана кнопка вида от третьего лица (только первое)','Карта плавнее: мягкие берега и пляжи, нет бежевого пятна под складом','Склад теперь стоит на конце тропы, а не на дороге']},
 {v:'35',d:'14 декабря',a:['Новые кнопки: «Использовать» (двери и вода), «Присесть», «Бег», «Вид» — от первого и от третьего лица','Игровой вид кнопок: объёмные плашки с иконками и цветной подсветкой при нажатии','Настройки → «Управление»: размер и прозрачность кнопок, размер джойстика, чувствительность камеры, размер прицела, подписи на кнопках, плавающий джойстик','«Расставить кнопки»: перетаскивай любую кнопку пальцем и меняй её размер','Окно «Что нового» теперь хранит историю обновлений'],f:['Нельзя было проснуться: теперь тебя будит джойстик, прыжок или удар; на старой странице игра больше не засыпает']},
 {v:'34',d:'14 декабря',a:['Меню смерти: «Посмотреть карту» — карта с красным кругом и черепом точно на месте смерти, её можно двигать и масштабировать','Кнопка возрождения справа; слева оставлено место под спальники'],f:['Солнце как в Rust: мягкое свечение без жёсткого диска','Лежащий персонаж больше не проваливается в бугры','Камера больше не крутится вокруг умершего']},
