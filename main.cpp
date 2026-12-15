@@ -741,7 +741,6 @@ static void pickSpawn() {
   int lk = lakeCells(); spClear(); for (size_t i = 0; i < spawns.size(); i++) spPush(spawns[i].x, spawns[i].z, sampG(gH, spawns[i].x, spawns[i].z), bioW(spawns[i].x, spawns[i].z), lk);
   nextSpawn();
 }
-EM_JS(void, monDbg, (int k, float rt, float bd, float np), { (window.MD = window.MD || []).push([k, rt, bd, np]); });
 static void genWorld(const Cfg& c) {
   unsigned sd = (unsigned)c.seed; SD = sd*2654435761u + 0x9E3779B9u; SD ^= SD >> 15; SD *= 2246822519u; SD ^= SD >> 13;
   gsd = SD | 1u; MS = fminf(fmaxf(c.size, .6f), 8.f); WE = 440.f*MS; bioRot = ((SD >> 5) & 0xffff)/65536.f;
@@ -819,14 +818,23 @@ static void genWorld(const Cfg& c) {
       if (bj >= 0 && route(PX(i), PZ(i), PX(bj), PZ(bj), 2, idx[i], idx[bj], 0) >= 0.f) uf[fnd(i)] = fnd(bj); else WS.unlinked++;
     }
   }
-  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from the nearest road (or, with no road, from the nearest platform) to its yard; the trail ends there
-    const Plat& p = plats[k]; float sx = 0.f, sz = 0.f, bd = 1e30f; bool have = false;
-    for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 2) { float d = hypotf(polys[q].x[a] - p.x, polys[q].z[a] - p.z); if (d < bd) { bd = d; sx = polys[q].x[a]; sz = polys[q].z[a]; have = true; } }
-    if (!have) for (int j = 0; j < n; j++) if (j != k) { float d = hypotf(plats[j].x - p.x, plats[j].z - p.z); if (d < bd) { bd = d; sx = plats[j].x; sz = plats[j].z; have = true; } }
-    if (!have) continue;
-    float rt = route(sx, sz, p.x, p.z, 1, k, -1, 1); monDbg(k, rt, bd, (float)polys.size());
-    if (rt >= 0.f) continue;
-    if (route(sx, sz, p.x, p.z, 0, k, -1, 0) < 0.f && route(sx, sz, p.x, p.z, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
+  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from a road (or, with no road, from a platform) to its yard; the trail ends there
+    const Plat& p = plats[k]; vector<pair<float, pair<float, float> > > cand;   // start points, nearest first; never inside a platform (a trail cannot leave one)
+    for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 3) {
+      float x = polys[q].x[a], z = polys[q].z[a]; if (gPl[cellAt(x, z)]) continue; cand.push_back(make_pair(hypotf(x - p.x, z - p.z), make_pair(x, z)));
+    }
+    if (cand.empty()) for (int j = 0; j < n; j++) if (j != k) {   // no road at all: just outside the nearest platform, on the side of the monument
+      float dx = p.x - plats[j].x, dz = p.z - plats[j].z, d = hypotf(dx, dz), R = hypotf(plats[j].hx, plats[j].hz) + 10.f; if (d < R + 1.f) continue;
+      float x = plats[j].x + dx/d*R, z = plats[j].z + dz/d*R; if (!gPl[cellAt(x, z)]) cand.push_back(make_pair(d, make_pair(x, z)));
+    }
+    sort(cand.begin(), cand.end());
+    bool ok = false; float lx = 1e9f, lz = 1e9f; int tries = 0;
+    for (size_t e = 0; e < cand.size() && !ok && tries < 5; e++) {
+      float x = cand[e].second.first, z = cand[e].second.second; if (tries > 0 && hypotf(x - lx, z - lz) < 60.f) continue;
+      lx = x; lz = z; tries++; ok = route(x, z, p.x, p.z, 1, k, -1, 1) >= 0.f;
+    }
+    if (ok) continue;
+    if (!cand.empty() && route(cand[0].second.first, cand[0].second.second, p.x, p.z, 0, k, -1, 0) < 0.f && route(cand[0].second.first, cand[0].second.second, p.x, p.z, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
   }
   makeTrails(min(max(c.trails, 0), 40));
   for (size_t q = 0; q < polys.size(); q++) { if (polys[q].type == 0) { WS.nRoad++; WS.roadLen += polys[q].s.back(); } else { WS.nTrail++; WS.trailLen += polys[q].s.back(); } }
