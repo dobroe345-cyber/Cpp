@@ -82,6 +82,7 @@ EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; 
 
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
 static float crK = 0.f;   // 0..1: crouched (the page's «Присесть» button): the eye is lower, the walk slower
+static bool runOn = false;   // running: only with the «Бег» button held on (the stick alone just walks)
 static inline float eyeH() { return 1.7f - .45f*crK; }   // height of the eye over the feet
 static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
@@ -519,7 +520,7 @@ static float sampG(const vector<float>& g, float x, float z) {   // bilinear sam
 }
 static float mulAt(int c, int cls, int pa, int pb) {   // cost multiplier of a cell for a route class (0 road, 1 trail, 2 relaxed road); < 0 = impassable
   if (!(gOk[c] & (cls == 0 ? 1 : cls == 1 ? 2 : 4))) return -1.f;
-  unsigned char pl = gPl[c]; bool foreign = pl && pl != pa + 1 && pl != pb + 1; if (foreign && cls == 1) return -1.f;   // trails keep out of platforms
+  unsigned char pl = gPl[c]; bool foreign = pl && pl != pa + 1 && pl != pb + 1; if (foreign && (cls == 1 || plats[pl - 1].mon)) return -1.f;   // trails keep out of platforms; roads keep out of a monument (it is the end of its own trail)
   float s = gS[c], m = (1.f + 5.f*s*s)*(1.f + .5f*gNz[c])*(foreign ? .9f : 1.f), dr = gRd[c], dt = gTd[c];                 // roads simply drive through a platform that is in the way
   if (cls != 1) { if (dr < 2.8f) m *= .3f; else if (dr < 16.f) m *= 1.f + 2.4f*(1.f - (dr - 2.8f)/13.2f); }          // merge into roads, don't run beside them
   else {
@@ -781,19 +782,22 @@ static void genWorld(const Cfg& c) {
       if (hypotf(GO + (i + .5f)*GC - p.x, GO + (j + .5f)*GC - p.z) <= R) { gPl[j*GN + i] = (unsigned char)(k + 1); gOk[j*GN + i] |= 7; }
   }
   int n = (int)plats.size(); WS.nPlat = n;
-  if (n > 1) {
-    vector<int> uf(n); for (int i = 0; i < n; i++) uf[i] = i;
+  vector<int> idx; for (int i = 0; i < n; i++) if (!plats[i].mon) idx.push_back(i);   // the roads join the ordinary platforms only: a monument (the warehouse) stands at the END of a trail, not on a road
+  int nn = (int)idx.size();
+  auto PX = [&](int i) { return plats[idx[i]].x; }; auto PZ = [&](int i) { return plats[idx[i]].z; };
+  if (nn > 1) {
+    vector<int> uf(nn); for (int i = 0; i < nn; i++) uf[i] = i;
     auto fnd = [&](int a) { while (uf[a] != a) { uf[a] = uf[uf[a]]; a = uf[a]; } return a; };
-    vector<pair<float, pair<int, int> > > mst, extra; vector<char> in(n, 0); vector<float> best(n, 1e30f); vector<int> from(n, 0); in[0] = 1;
-    for (int j = 1; j < n; j++) best[j] = hypotf(plats[j].x - plats[0].x, plats[j].z - plats[0].z);
-    for (int it = 1; it < n; it++) {
-      int b = -1; for (int j = 0; j < n; j++) if (!in[j] && (b < 0 || best[j] < best[b])) b = j;
+    vector<pair<float, pair<int, int> > > mst, extra; vector<char> in(nn, 0); vector<float> best(nn, 1e30f); vector<int> from(nn, 0); in[0] = 1;
+    for (int j = 1; j < nn; j++) best[j] = hypotf(PX(j) - PX(0), PZ(j) - PZ(0));
+    for (int it = 1; it < nn; it++) {
+      int b = -1; for (int j = 0; j < nn; j++) if (!in[j] && (b < 0 || best[j] < best[b])) b = j;
       in[b] = 1; mst.push_back(make_pair(best[b], make_pair(from[b], b)));
-      for (int j = 0; j < n; j++) if (!in[j]) { float d = hypotf(plats[j].x - plats[b].x, plats[j].z - plats[b].z); if (d < best[j]) { best[j] = d; from[j] = b; } }
+      for (int j = 0; j < nn; j++) if (!in[j]) { float d = hypotf(PX(j) - PX(b), PZ(j) - PZ(b)); if (d < best[j]) { best[j] = d; from[j] = b; } }
     }
     float pl = c.loops <= 0 ? 0.f : c.loops == 1 ? .4f : .85f;   // how many loops (extra roads between near neighbours) on top of the spanning tree
-    for (int i = 0; i < n; i++) {
-      vector<pair<float, int> > nb; for (int j = 0; j < n; j++) if (j != i) nb.push_back(make_pair(hypotf(plats[j].x - plats[i].x, plats[j].z - plats[i].z), j));
+    for (int i = 0; i < nn; i++) {
+      vector<pair<float, int> > nb; for (int j = 0; j < nn; j++) if (j != i) nb.push_back(make_pair(hypotf(PX(j) - PX(i), PZ(j) - PZ(i)), j));
       sort(nb.begin(), nb.end());
       for (int q = 0; q < 3 && q < (int)nb.size(); q++) {
         int j = nb[q].second, a = min(i, j), b = max(i, j); bool dup = false;
@@ -804,15 +808,23 @@ static void genWorld(const Cfg& c) {
     }
     sort(mst.begin(), mst.end()); sort(extra.begin(), extra.end());
     for (size_t e = 0; e < mst.size(); e++) {
-      int a = mst[e].second.first, b = mst[e].second.second; float add = route(plats[a].x, plats[a].z, plats[b].x, plats[b].z, 0, a, b, 0);
-      if (add < 0.f) add = route(plats[a].x, plats[a].z, plats[b].x, plats[b].z, 2, a, b, 0);
+      int a = mst[e].second.first, b = mst[e].second.second; float add = route(PX(a), PZ(a), PX(b), PZ(b), 0, idx[a], idx[b], 0);
+      if (add < 0.f) add = route(PX(a), PZ(a), PX(b), PZ(b), 2, idx[a], idx[b], 0);
       if (add >= 0.f) uf[fnd(a)] = fnd(b);
     }
-    for (size_t e = 0; e < extra.size(); e++) { int a = extra[e].second.first, b = extra[e].second.second; float add = route(plats[a].x, plats[a].z, plats[b].x, plats[b].z, 0, a, b, 0); if (add < 0.f) route(plats[a].x, plats[a].z, plats[b].x, plats[b].z, 2, a, b, 0); }
-    for (int i = 1; i < n; i++) if (fnd(i) != fnd(0)) {   // anything still cut off: try to hook it to its nearest connected neighbour
-      int bj = -1; float bd = 1e30f; for (int j = 0; j < n; j++) if (fnd(j) == fnd(0)) { float d = hypotf(plats[j].x - plats[i].x, plats[j].z - plats[i].z); if (d < bd) { bd = d; bj = j; } }
-      if (bj >= 0 && route(plats[i].x, plats[i].z, plats[bj].x, plats[bj].z, 2, i, bj, 0) >= 0.f) uf[fnd(i)] = fnd(bj); else WS.unlinked++;
+    for (size_t e = 0; e < extra.size(); e++) { int a = extra[e].second.first, b = extra[e].second.second; float add = route(PX(a), PZ(a), PX(b), PZ(b), 0, idx[a], idx[b], 0); if (add < 0.f) route(PX(a), PZ(a), PX(b), PZ(b), 2, idx[a], idx[b], 0); }
+    for (int i = 1; i < nn; i++) if (fnd(i) != fnd(0)) {   // anything still cut off: try to hook it to its nearest connected neighbour
+      int bj = -1; float bd = 1e30f; for (int j = 0; j < nn; j++) if (fnd(j) == fnd(0)) { float d = hypotf(PX(j) - PX(i), PZ(j) - PZ(i)); if (d < bd) { bd = d; bj = j; } }
+      if (bj >= 0 && route(PX(i), PZ(i), PX(bj), PZ(bj), 2, idx[i], idx[bj], 0) >= 0.f) uf[fnd(i)] = fnd(bj); else WS.unlinked++;
     }
+  }
+  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from the nearest road (or, with no road, from the nearest platform) to its yard; the trail ends there
+    const Plat& p = plats[k]; float sx = 0.f, sz = 0.f, bd = 1e30f; bool have = false;
+    for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 2) { float d = hypotf(polys[q].x[a] - p.x, polys[q].z[a] - p.z); if (d < bd) { bd = d; sx = polys[q].x[a]; sz = polys[q].z[a]; have = true; } }
+    if (!have) for (int j = 0; j < n; j++) if (j != k) { float d = hypotf(plats[j].x - p.x, plats[j].z - p.z); if (d < bd) { bd = d; sx = plats[j].x; sz = plats[j].z; have = true; } }
+    if (!have) continue;
+    if (route(sx, sz, p.x, p.z, 1, k, -1, 1) >= 0.f) continue;
+    if (route(sx, sz, p.x, p.z, 0, k, -1, 0) < 0.f && route(sx, sz, p.x, p.z, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
   }
   makeTrails(min(max(c.trails, 0), 40));
   for (size_t q = 0; q < polys.size(); q++) { if (polys[q].type == 0) { WS.nRoad++; WS.roadLen += polys[q].s.back(); } else { WS.nTrail++; WS.trailLen += polys[q].s.back(); } }
@@ -906,17 +918,23 @@ static void mapStep(float dt) {   // slices of a few ms per frame (a lot more wh
     int j = mapRow++; float z = (j/(G - 1.f)*2 - 1)*E;
     for (int i = 0; i < G; i++) {
       float x = (i/(G - 1.f)*2 - 1)*E, h = sampG(gH, x, z), r, g, b;
-      if (h < -.2f) { float t = sst(0.f, 1.f, fminf(1.f, (-.2f - h)/2.f)); r = .2f + (13/255.f - .2f)*t; g = .5f + (51/255.f - .5f)*t; b = .75f + (140/255.f - .75f)*t; }   // shallows -> deep water, the deep colour is exactly the page background (#0d338c)
-      else if (h < 1.6f) { r = .85f; g = .78f; b = .55f; }
-      else {
-        float d, w; bioParts(x, z, d, w);   // (only the land needs the biomes)
-        float t = fminf(1.f, h/18.f), kd = sst(.2f, .8f, d), kw = sst(.6f, .9f, w);
-        r = .25f + .1f*t; g = .5f - .08f*t; b = .2f + .04f*t;                                   // grass, a little darker up the hills
-        r += (.85f - r)*kd; g += (.65f - g)*kd; b += (.38f - b)*kd;                              // desert
-        r += (.93f - r)*kw; g += (.96f - g)*kw; b += (1.f - b)*kw;                              // snow
-        float Gr = hypotf(sampG(mapHb, x + 8, z) - sampG(mapHb, x - 8, z), sampG(mapHb, x, z + 8) - sampG(mapHb, x, z - 8))/16.f, sl = 1.f - 1.f/sqrtf(1.f + Gr*Gr);   // slope of the smoothed ground
-        float rk = fmaxf(fmaxf(sst(.15f, .28f, sl), sst(38.f, 60.f, h)*sst(.03f, .08f, sl)), .92f*sst(13.f, 26.f, h));   // steep or high ground = mountain = grey in every biome
-        r += (.52f - r)*rk; g += (.52f - g)*rk; b += (.5f - b)*rk;
+      {   // every edge is soft (shore, sand -> grass): a hard threshold on a 4-unit grid shows as steps ("pixels") when the map is enlarged
+        float wt = h > -.2f ? 0.f : sst(0.f, 1.f, fminf(1.f, (-.2f - h)/2.f)), wr = .2f + (13/255.f - .2f)*wt, wg = .5f + (51/255.f - .5f)*wt, wb = .75f + (140/255.f - .75f)*wt;   // shallows -> deep water, the deep colour is exactly the page background (#0d338c)
+        if (h <= -.6f) { r = wr; g = wg; b = wb; }
+        else {
+          float hh = fmaxf(h, 0.f), d, w; bioParts(x, z, d, w);   // (only the land needs the biomes)
+          float t = fminf(1.f, hh/18.f), kd = sst(.2f, .8f, d), kw = sst(.6f, .9f, w), lr, lg, lb;
+          lr = .25f + .1f*t; lg = .5f - .08f*t; lb = .2f + .04f*t;                                 // grass, a little darker up the hills
+          lr += (.85f - lr)*kd; lg += (.65f - lg)*kd; lb += (.38f - lb)*kd;                        // desert
+          lr += (.93f - lr)*kw; lg += (.96f - lg)*kw; lb += (1.f - lb)*kw;                         // snow
+          float Gr = hypotf(sampG(mapHb, x + 8, z) - sampG(mapHb, x - 8, z), sampG(mapHb, x, z + 8) - sampG(mapHb, x, z - 8))/16.f, sl = 1.f - 1.f/sqrtf(1.f + Gr*Gr);   // slope of the smoothed ground
+          float rk = fmaxf(fmaxf(sst(.15f, .28f, sl), sst(38.f, 60.f, hh)*sst(.03f, .08f, sl)), .92f*sst(13.f, 26.f, hh));   // steep or high ground = mountain = grey in every biome
+          lr += (.52f - lr)*rk; lg += (.52f - lg)*rk; lb += (.5f - lb)*rk;
+          float sa = 1.f - sst(.9f, 2.4f, h); sa *= 1.f - rk;                                       // the beach: sand up to about 1.6 m, soft
+          lr += (.85f - lr)*sa; lg += (.78f - lg)*sa; lb += (.55f - lb)*sa;
+          float kl = sst(-.55f, -.1f, h);                                                           // the shore line: half a metre of blending
+          r = wr + (lr - wr)*kl; g = wg + (lg - wg)*kl; b = wb + (lb - wb)*kl;
+        }
       }
       float sh = 1.f + fmaxf(-.4f, fminf(.4f, (sampG(gH, x + 4, z) - h)*.1f)); if (h < -.2f) sh = 1.f;
       unsigned char* q = mapLo.data() + ((size_t)j*G + i)*4; q[0] = (unsigned char)fminf(255.f, r*sh*255 + .5f); q[1] = (unsigned char)fminf(255.f, g*sh*255 + .5f); q[2] = (unsigned char)fminf(255.f, b*sh*255 + .5f); q[3] = 255;
@@ -949,15 +967,7 @@ static void mapStep(float dt) {   // slices of a few ms per frame (a lot more wh
     if (mapPoly < 2*np) { mapProg(.9f + .05f*mapPoly/(2*np), 0.f); return; }
     int hs = max(5, (int)(14.f*k + .5f));
     for (size_t q = 0; q < plats.size(); q++) {   // platforms: yellow squares with a dark outline; a monument: a soft tan patch in the shape of its yard (the page puts the badge and the name on top)
-      if (plats[q].mon) {
-        const Plat& p = plats[q]; float R = (hypotf(p.hx, p.hz) + 16.f)*k; int cx = (int)((p.x + E)*k + .5f), cz = (int)((p.z + E)*k + .5f), rr = (int)ceilf(R) + 1;
-        for (int dj = -rr; dj <= rr; dj++) for (int di = -rr; di <= rr; di++) {
-          int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue;
-          float sd = (rectSdf(p, ii/k - E, jj/k - E) - 12.f)*k, a = fminf(1.f, fmaxf(0.f, .5f - sd))*.92f; if (a <= 0.f) continue;   // 12 units wider than the yard (so it shows around the badge), one pixel of soft edge
-          unsigned char* t = img + ((size_t)jj*M + ii)*4; t[0] = (unsigned char)(t[0]*(1 - a) + 214*a); t[1] = (unsigned char)(t[1]*(1 - a) + 160*a); t[2] = (unsigned char)(t[2]*(1 - a) + 96*a);
-        }
-        continue;
-      }
+      if (plats[q].mon) continue;   // a monument: no patch on the map (the page draws the building seen from above, its badge and the name)
       int cx = (int)((plats[q].x + E)*k + .5f), cz = (int)((plats[q].z + E)*k + .5f);
       for (int dj = -hs; dj <= hs; dj++) for (int di = -hs; di <= hs; di++) {
         int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue; unsigned char* t = img + ((size_t)jj*M + ii)*4; bool edge = abs(di) >= hs - 1 || abs(dj) >= hs - 1;
@@ -1325,7 +1335,7 @@ struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vecto
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
   vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
-  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
+  int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, cr = -1, crw = -1, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
 static float slRnd() { static unsigned r = 2463534242u ^ (unsigned)emscripten_get_now(); r = r*1664525u + 1013904223u; return (r >> 8)/16777216.f; }   // its own random stream: the world generator's one is not disturbed
@@ -1363,7 +1373,7 @@ static void plyLoad() {
     k.tb.assign(p + o, p + o + k.nT); o += k.nT + ((4 - k.nT % 4) % 4);
     k.rot.resize((size_t)k.nF*ply.nB*4); memcpy(k.rot.data(), p + o, k.rot.size()*2); o += k.rot.size()*2;
     k.tr.resize((size_t)k.nT*k.nF*3); if (k.nT) memcpy(k.tr.data(), p + o, k.tr.size()*4); o += k.tr.size()*4;
-    if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c;
+    if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c; else if (!strcmp(k.name, "crouch")) ply.cr = c; else if (!strcmp(k.name, "crwalk")) ply.crw = c;
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c; else if (!strcmp(k.name, "sleep1")) ply.sl[0] = c; else if (!strcmp(k.name, "sleep2")) ply.sl[1] = c;
     ply.c.push_back(k);
   }
@@ -1537,7 +1547,7 @@ static void snowSteps(float x, float z, float ox, float oz, float y, float gy, b
   if (mv > 2.f) { dist = 0.f; airT = 0.f; return; }   // a teleport
   if (!grd) airT += dt; else { if (airT > .16f && sn > .78f) dmStamp(x, z, 0.f, 1.f, .36f, .3f, 1.f); airT = 0.f; }   // landing: both feet at once
   if (jmp && sn > .78f) dmStamp(x, z, 0.f, 1.f, .28f, .2f, .8f);
-  if (grd && mv > 1e-4f) { dist += mv; float step = mag > .95f ? 1.05f : .78f;
+  if (grd && mv > 1e-4f) { dist += mv; float step = runOn ? 1.05f : .78f;
     if (dist >= step) { dist -= step; if (sn > .78f) { float hx = (x - ox)/mv, hz = (z - oz)/mv; foot ^= 1; float sd = foot ? .11f : -.11f, ca = .9928f, sa = foot ? .12f : -.12f, dx = hx*ca - hz*sa, dz = hz*ca + hx*sa, cx = x - hz*sd, cz = z + hx*sd;
       dmStamp(cx + dx*.07f, cz + dz*.07f, dx, dz, .125f, .08f, .85f); dmStamp(cx - dx*.1f, cz - dz*.1f, dx, dz, .085f, .06f, .8f); } } }   // a boot print: the ball of the foot and the heel
 }
@@ -1622,10 +1632,11 @@ static void update(float dt) {
   { bool cr = gk(17) && slp == 0 && !invOpen; crK += ((cr ? 1.f : 0.f) - crK)*fminf(dt*9.f, 1.f); if (crK < .002f && !cr) crK = 0.f;
     float cm = hypotf(sx, sy);
     if (cr && cm > .5f) { sx *= .5f/cm; sy *= .5f/cm; }   // crouched: a slow walk
-    else if (!cr && gk(18) && cm > .12f) { sx /= cm; sy /= cm; } }   // the run button: full speed whenever the stick is pushed
+    runOn = !cr && gk(18) && cm > .12f && slp == 0 && !invOpen;
+    if (runOn) { sx /= cm; sy /= cm; } }   // the run button: full speed whenever the stick is pushed; without it the stick only walks
   if (slp > 0) { sx = sy = lkx = lky = 0.f; }   // asleep / waking / dead: no control
   if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
-  float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(hypotf(sx, sy) > .95f ? 1.4f : 1.f);
+  float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(runOn ? 1.4f : 1.f);
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
   { PROF_SCOPE(20); nodeStep(dt); } { PROF_SCOPE(21); cragStep(); }
   { PROF_SCOPE(22); for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
@@ -1640,13 +1651,13 @@ static void update(float dt) {
     int rq = gk(14);   // the page's animation menu: 1..4 = play that emote, -1 = the X button
     if (emote && (rq < 0 || invOpen || mg > .12f || jmp || air || gk(0))) { emote = 0; emoteInfo(0); }   // the emote holds until the player moves, jumps, strikes or presses X
     else if (rq > 0 && rq <= 4 && ply.em[rq - 1] >= 0 && !invOpen && !air && mg <= .12f) { emote = rq; emoteInfo(rq); ply.tc = 0.f; }
-    int want = (slp > 0 && ply.sl[slAnim] >= 0 && !(slp == 2 && slWake > .3f)) ? ply.sl[slAnim] : invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : mg > .95f ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
+    int want = (slp > 0 && ply.sl[slAnim] >= 0 && !(slp == 2 && slWake > .3f)) ? ply.sl[slAnim] : invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : crK > .5f ? (mg > .12f ? (ply.crw >= 0 ? ply.crw : ply.walk) : (ply.cr >= 0 ? ply.cr : ply.idle)) : runOn ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
     plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/.2f);
   } else plyLoad();
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
-    int a0 = (rt0 > 150 || rt2 > 150) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (mag > .95f ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
+    int a0 = (rt0 > 150 || rt2 > 150) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); }
@@ -2781,7 +2792,7 @@ static void render(float dt) {
       want = fminf(fmaxf(hm - py - .03f, 0.f), .5f)*slE; }
     float ls = want > liftS ? 14.f : 8.f; liftS += (want - liftS)*fminf(ls*dt, 1.f); if (liftS < .002f && want == 0.f) liftS = 0.f; }
   float pyB = py + liftS;   // the body (and the camera that looks at it) stand on this height
-  float pyD = pyB - (tpv ? 0.f : .3f*crK*(1.f - slE));   // crouched in first person: the body sinks a little with the eye
+  float pyD = pyB;   // the crouch has its own animation (crouch / crwalk clips)
   plyJoints(bx0, pyD, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};

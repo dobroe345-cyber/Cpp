@@ -380,62 +380,53 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 @media (max-aspect-ratio:1/1){#mn{--u:min(1.9vw,1.7778vh)}#mn .mhome{flex-direction:column;overflow:auto;bottom:calc(var(--u)*5)}#mn .mhc{flex:none}#mn .mhl,#mn .mhr{flex:none}#mn .mht{font-size:calc(var(--u)*3.6)}#mn .mht.mhs{font-size:calc(var(--u)*2.8)}#mn.c2 .mbr,#mn.c2 .mver{opacity:0;pointer-events:none}#mn .mpan{left:5vw;right:auto;bottom:calc(var(--u)*5)}#mn .c3l{width:auto;max-width:90vw}#mn .mbr{bottom:calc(var(--u)*5)}#mn .mlh,#mn .mrow{grid-template-columns:1fr minmax(64px,22%) minmax(50px,14%)}#mn .mlh span:nth-child(2),#mn .mmd{display:none}#mn.c2 .mbr{right:max(4vw,calc(env(safe-area-inset-right) + 2vw))}#mn .c3r{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*1)}#mn .c3l{bottom:calc(var(--u)*17);max-width:90vw}}
 @media (prefers-reduced-motion:reduce){#mn .mb.on{animation:none}}
 
-/* ===== game buttons v2: plates with a bevel, an accent colour and an icon; sizes / opacity / places come from the settings («Управление») ===== */
+/* ===== controls: the old round / flat buttons, icons only; the sizes / opacity / places are set in the layout editor (settings → «Управление» → «Расставить кнопки») ===== */
 :root{--bs:1;--bo:1;--js:1;--xs:1}
 .mv{translate:calc(var(--fx,0)*100vw) calc(var(--fy,0)*100vh);scale:calc(var(--bs)*var(--es,1));opacity:var(--bo)}
 #jb.mv{scale:calc(var(--bs)*var(--es,1)*var(--js));opacity:calc(.8*var(--bo))}#jb.act.mv{opacity:var(--bo)}
 #x{font-size:calc(26px*var(--xs))}
-.ab,.tb{color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .08s,filter .12s,background .15s,box-shadow .15s}
-.ab{border-radius:50%;border:3px solid var(--ac,#fff);background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.3),rgba(255,255,255,0) 56%),linear-gradient(165deg,rgba(62,74,66,.84),rgba(12,18,16,.9));box-shadow:0 7px 16px rgba(0,0,0,.5),0 0 0 2px rgba(0,0,0,.4),inset 0 2px 1px rgba(255,255,255,.38),inset 0 -9px 14px rgba(0,0,0,.5);gap:2px}
-.ab svg,.tb svg{width:44%;height:44%;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 2px rgba(0,0,0,.65));pointer-events:none}
-.ab svg.f,.tb svg.f{fill:#fff;stroke:none}
-.ab b{font-size:calc(var(--k,112px)*.4);line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));pointer-events:none}
-.cap{font:800 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);opacity:.92;pointer-events:none}
-body.nolbl .cap{display:none}
-.ab:active,.ab.on{transform:scale(.93);border-color:var(--ac,#fff);background:radial-gradient(circle at 50% 18%,rgba(255,255,255,.42),rgba(255,255,255,0) 56%),linear-gradient(165deg,var(--ac2,#d9992b),var(--ac3,#7a4a0c));box-shadow:0 3px 8px rgba(0,0,0,.5),0 0 22px var(--ac,#fff),inset 0 2px 1px rgba(255,255,255,.5),inset 0 -7px 12px rgba(0,0,0,.4);color:#fff}
-#hit{--ac:#ff8a3c;--ac2:#d9692a;--ac3:#7d2d0a;--k:112px}
-#jump{--ac:#9fd0ff;--ac2:#4b8fd0;--ac3:#1a4672;--k:76px}
-#use{--ac:#8ee36b;--ac2:#4aa43a;--ac3:#1c5a14;--k:64px}
-#crh{--ac:#7fb2ff;--ac2:#3f74d0;--ac3:#16356e;--k:62px}
-#spr{--ac:#ffd34a;--ac2:#d49b1c;--ac3:#6e4a06;--k:62px}
-#use{position:fixed;right:calc(40px + env(safe-area-inset-right));bottom:calc(252px + env(safe-area-inset-bottom));width:68px;height:68px}
-#spr{position:fixed;right:calc(150px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));width:62px;height:62px}
-#crh{position:fixed;right:calc(158px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:68px;height:68px}#crh .cap{font-size:9px;letter-spacing:.03em}
-#hit svg,#hit b{margin-bottom:-2px}
-#hit{border-width:4px}
-body.inv #use,body.inv #spr,body.inv #crh,body.inv #vw{display:none!important}
-.tb{border:2px solid rgba(255,255,255,.3)!important;border-radius:9px!important;background:linear-gradient(165deg,rgba(66,78,72,.74),rgba(14,20,18,.84))!important;box-shadow:0 3px 8px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important}
-.tb:active,.tb.on{filter:brightness(1.35);transform:scale(.93)}
-.tb.on{border-color:#ffd34a!important;box-shadow:0 0 14px rgba(255,211,74,.6),inset 0 1px 0 rgba(255,255,255,.4)!important}
-.tb b{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
-#anb img{width:70%;height:70%}
-#vw{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);right:calc(12px + (var(--q) + 6px)*4 + env(safe-area-inset-right));width:var(--q);height:var(--q);gap:0;padding:0}
-body.emo #vw{display:none}
-.st{border-radius:7px!important;background:linear-gradient(rgba(34,42,46,.72),rgba(8,12,14,.78))!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18)}
-.st i{border-radius:4px!important}.st i::after{content:"";position:absolute;inset:0;border-radius:4px;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,0) 58%)}
-.st u{filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
-#bar button{background:rgba(10,14,16,.5)!important;border:2px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
-#bar button.on{background:rgba(70,78,80,.62)!important;border-color:#fff!important;box-shadow:0 0 14px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.3)!important}
-#invb{background:rgba(10,14,16,.5)!important;border:2px solid rgba(255,255,255,.2)!important;box-sizing:border-box}
-#jb{background:radial-gradient(circle,rgba(255,255,255,.03) 0,rgba(255,255,255,.14) 100%)!important;border:3px solid rgba(255,255,255,.4)!important;box-shadow:inset 0 0 18px rgba(0,0,0,.35),0 4px 12px rgba(0,0,0,.35)}
-#jb::before{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed rgba(255,255,255,.18)}
-#jk{background:radial-gradient(circle at 35% 28%,#fff,#c9d1cc 72%)!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 9px rgba(0,0,0,.5)!important}
-#ctl button{border-radius:16px!important;border:2px solid rgba(255,255,255,.35)!important;background:linear-gradient(165deg,rgba(66,78,72,.78),rgba(14,20,18,.86))!important;box-shadow:0 3px 8px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.3)!important}
+svg.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;overflow:visible}
+#hit b,#jump b,#use b,#spr b,#crh b,#mapb b,#wmb b,#gfxb b,#invb b,#ctl button{display:flex;align-items:center;justify-content:center;line-height:1}
+#hit b{font-size:58px}#jump b{font-size:42px}#use b,#spr b,#crh b{font-size:34px}#invb b{font-size:calc(var(--s)*.46)}
+#mapb b,#wmb b,#gfxb b{font-size:calc(var(--q)*.58)}
+#anb img{width:70%;height:70%}#anx svg{width:60%;height:60%}
+#ctl button svg{width:26px;height:26px}
+#use,#spr,#crh{position:fixed;border-radius:50%;padding:0;gap:0}
+#use{right:calc(40px + env(safe-area-inset-right));bottom:calc(252px + env(safe-area-inset-bottom));width:64px;height:64px}
+#spr{right:calc(150px + env(safe-area-inset-right));bottom:calc(232px + env(safe-area-inset-bottom));width:60px;height:60px}
+#crh{right:calc(158px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:64px;height:64px}
+@media (max-height:480px){#hit b{font-size:44px}#jump b{font-size:32px}#use b,#spr b,#crh b{font-size:26px}
+#use{right:calc(30px + env(safe-area-inset-right));bottom:calc(196px + env(safe-area-inset-bottom));width:52px;height:52px}
+#spr{right:calc(118px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:50px;height:50px}
+#crh{right:calc(124px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:52px;height:52px}}
+body.inv #use,body.inv #spr,body.inv #crh{display:none!important}
+.st u .ic{width:1.2em;height:1.2em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.st u .ic.f{fill:currentColor}.st#hp u{color:#ff5a4d}.st#th u{color:#3db4ff}.st#hu u{color:#ffa933}
+.st b{margin-left:0;margin-right:auto;padding:0 0 0 10px}
 /* the layout editor */
 #led{position:fixed;inset:0;z-index:2;display:none;background:rgba(0,0,0,.4);touch-action:none}
-body.ledit #led{display:block}
+body.ledit #led{display:block}body.ledit #lbar{display:block}
+body.ledit.nogame #led{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),#1f2d26 url(menu/bg1.jpg) center/cover no-repeat}
+body.ledit #mn{display:none!important}
 body.ledit .mv{outline:2px dashed rgba(255,255,255,.8);outline-offset:3px;pointer-events:auto!important;touch-action:none;cursor:grab}
 body.ledit .mv.sel{outline:3px solid #ffd34a}
 body.ledit #jb{z-index:4}body.ledit #ctl,body.ledit #ctl button{display:flex!important}body.ledit #anx{display:none!important}body.ledit #anb{display:flex!important}
 body.ledit #x,body.ledit #hud,body.ledit #cmp{opacity:.4}
-#led .lbar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:94vw;padding:10px 14px;background:rgba(14,18,20,.94);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.6);pointer-events:auto}
-#led .lbar b{font-size:14px;letter-spacing:.06em;text-transform:uppercase}
-#led .lbar .lh{flex:1 1 100%;text-align:center;opacity:.75;font-weight:500}
-#led .lbar .lsz{display:flex;align-items:center;gap:8px;opacity:.4;pointer-events:none}#led .lbar .lsz.on{opacity:1;pointer-events:auto}
-#led .lbar input[type=range]{width:min(200px,36vw)}
-#led .lb{padding:9px 16px;border-radius:7px;background:rgba(255,255,255,.14);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
-#led .lb.p{background:#5c7a2f}
-#led .lb:active{filter:brightness(1.3)}
+#lbar{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;width:min(430px,92vw);box-sizing:border-box;padding:10px 12px 12px;background:rgba(14,18,20,.95);border:1px solid rgba(255,255,255,.2);color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.6);pointer-events:auto}
+#lbar b{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center;padding:2px 0 4px;cursor:move;touch-action:none}
+#lbar .lh{text-align:center;opacity:.7;font-weight:500;font-size:12px;margin-bottom:6px}
+#lbar .lr{display:flex;align-items:center;gap:10px;margin:4px 0;padding:0 12px;background:rgba(0,0,0,.3)}
+#lbar .lr>span{flex:0 0 38%;font-size:12px}
+#lbar .lr output{flex:0 0 3em;text-align:right;font-variant-numeric:tabular-nums;color:#efeae4;font-size:12px}
+#lbar .lr.off{opacity:.4;pointer-events:none}
+#lbar .lr input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:34px;margin:0;padding:0;background:transparent;border:0;outline:0;touch-action:pan-y}
+#lbar .lr input::-webkit-slider-runnable-track{height:4px;background:rgba(255,255,255,.28)}
+#lbar .lr input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:0;border-radius:0;background:#a9c95a}
+#lbar .lr input::-moz-range-track{height:4px;background:rgba(255,255,255,.28)}
+#lbar .lr input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:0;background:#a9c95a}
+#lbar .lbtn{display:flex;gap:8px;margin-top:8px}
+#lbar .lb{flex:1;padding:11px 8px;background:rgba(255,255,255,.14);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none}
+#lbar .lb.p{background:#5c7a2f}
+#lbar .lb:active{filter:brightness(1.3)}
 </style>
 </head>
 <body>
@@ -508,28 +499,28 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="hud">Загрузка…</div>
 <div id="x">+</div>
 <canvas id="cmp"></canvas>
-<div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp">▲</button><button id="bDn">▼</button><button id="bRot">⟳</button></div>
+<div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp"><svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button id="bDn"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="bRot"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg></button></div>
 <div id="bm"><div id="ring"><svg id="rsv" viewBox="0 0 200 200"></svg><div id="hole"><b id="bn"></b><span id="bd"></span><span id="bw"></span></div></div></div>
-<button id="anb" class="tb mv" data-k="anb"><img src="icons/items/anim.png"></button><button id="anx" class="tb mv" data-k="anb">✕</button>
+<button id="anb" class="mv" data-k="anb"><img src="icons/items/anim.png"></button><button id="anx" class="mv" data-k="anb"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 <div id="am"><div id="aring"><svg id="asv" viewBox="0 0 200 200"></svg><div id="ahole"><b id="an"></b><span id="ad"></span></div></div></div>
-<button id="mapb" class="tb mv" data-k="mapb"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></b></button><button id="wmb" class="tb mv" data-k="wmb"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.4 3.2 3.4 14.8 0 18M12 3c-3.4 3.2-3.4 14.8 0 18"/></svg></b></button><button id="gfxb" class="tb mv" data-k="gfxb"><b><svg class="f" viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></b></button><button id="vw" class="tb mv" data-k="vw"><b><svg viewBox="0 0 24 24" style="width:62%;height:62%"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></b></button>
+<button id="mapb" class="mv" data-k="mapb"><b><svg class="ic" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></b></button><button id="wmb" class="mv" data-k="wmb"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3.4 3.2 3.4 14.8 0 18M12 3c-3.4 3.2-3.4 14.8 0 18"/></svg></b></button><button id="gfxb" class="mv" data-k="gfxb"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/><circle cx="12" cy="12" r="6.6"/></svg></b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mx">Закрыть</div><div id="mleg">▬ дороги &nbsp;·&nbsp; ┄ тропы &nbsp;·&nbsp; <span style="color:#ffcd1e">■</span> платформы (РТ) &nbsp;·&nbsp; <span style="color:#fff">●</span> монументы</div></div>
-<button id="invb" class="mv" data-k="invb"><b>🎒</b>Инв</button>
+<button id="invb" class="mv" data-k="invb"><b><svg class="ic" viewBox="0 0 24 24"><path d="M9 6.5V6a3 3 0 0 1 6 0v.5"/><rect x="5" y="6.5" width="14" height="14.5" rx="4"/><path d="M8.8 15.5h6.4v3.7H8.8z"/></svg></b></button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
 <div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
-<button id="jump" class="ab mv" data-k="jump"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/><path d="M7 22h10"/></svg><span class="cap">Прыжок</span></button>
-<button id="hit" class="ab mv" data-k="hit"><b>🪓</b><span id="hl" class="cap">Удар</span></button>
-<button id="use" class="ab mv" data-k="use"><svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-2.5 0-4.3-1.2-5.6-3.3L3.3 13a1.5 1.5 0 0 1 2.5-1.6L9 15z"/></svg><span class="cap">Взять</span></button>
-<button id="spr" class="ab mv" data-k="spr"><svg viewBox="0 0 24 24"><path d="M13 2L5 13h6l-1 9 8-12h-6z"/></svg><span class="cap">Бег</span></button>
-<button id="crh" class="ab mv" data-k="crh"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 12l6 6 6-6"/><path d="M6 22h12"/></svg><span class="cap">Присесть</span></button>
+<button id="jump" class="mv" data-k="jump"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V6.5"/><path d="M6.5 12L12 6.5 17.5 12"/><path d="M6.5 21h11"/></svg></b></button>
+<button id="hit" class="mv" data-k="hit"><b><svg class="ic" viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M10.5 22V3.5"/><path d="M10.5 5h3.5c2.6-1.6 4.6-2 6-1.8.8 3 .8 6.4 0 9.6-1.4.2-3.4-.2-6-1.8h-3.5" style="fill:currentColor"/></g></svg></b></button>
+<button id="use" class="mv" data-k="use"><b><svg class="ic" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3.5a1.5 1.5 0 0 1 3 0V10h.5V5.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7c-2.5 0-4.3-1.2-5.6-3.3L3.3 13a1.5 1.5 0 0 1 2.5-1.6L9 15z"/></svg></b></button>
+<button id="spr" class="mv" data-k="spr"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="15.5" cy="4.5" r="2"/><path d="M13.5 8.5l-2 5.5 3.5 2.5-1.2 4.5"/><path d="M11.5 14l-2.8 3.4-3.2-.9"/><path d="M13.8 9.3l3.4 2.5 2.8-1.3"/><path d="M13.3 9.8l-3 1.1-2.2 2.6"/></svg></b></button>
+<button id="crh" class="mv" data-k="crh"><b><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v12.5"/><path d="M6.5 12L12 17.5 17.5 12"/><path d="M6.5 3h11"/></svg></b></button>
 <div id="bar" class="mv" data-k="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
 <div id="touch"></div><div id="jb" class="mv" data-k="jb"><i id="jk"></i></div><div id="dg"></div>
-<div id="led"><div class="lbar"><b>Расстановка кнопок</b><div class="lh">Перетаскивай кнопки пальцем. Нажми на кнопку, чтобы изменить её размер.</div><div class="lsz" id="lsz"><span id="lsn">Размер</span><input type="range" id="lsr" min="50" max="180" step="5" value="100"><output id="lso">100%</output></div><div class="lb" id="lrs" role="button">Сбросить</div><div class="lb p" id="lok" role="button">Готово</div></div></div>
-<div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u>✚</u><i></i><b>100</b></div><div class="st" id="th"><u>💧</u><i></i><b>100</b></div><div class="st" id="hu"><u>🍖</u><i></i><b>100</b></div></div>
+<div id="led"></div><div id="lbar"><b id="lttl">Расстановка кнопок</b><div class="lh">Тяни кнопки пальцем (они не заходят друг на друга). Нажми на кнопку — появится её размер.</div><label class="lr"><span>Размер кнопок</span><input type="range" id="lbs" min="50" max="150" step="5"><output id="lbso"></output></label><label class="lr"><span>Прозрачность</span><input type="range" id="lbo" min="20" max="100" step="5"><output id="lboo"></output></label><label class="lr"><span>Джойстик</span><input type="range" id="ljs" min="60" max="160" step="5"><output id="ljso"></output></label><label class="lr off" id="lsz"><span id="lsn">Выбранная кнопка</span><input type="range" id="lsr" min="50" max="180" step="5" value="100"><output id="lso">100%</output></label><div class="lbtn"><div class="lb" id="lrs" role="button">Сбросить</div><div class="lb p" id="lok" role="button">Готово</div></div></div>
+<div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" style="stroke-width:3.2"/></svg></u><i></i><b>100</b></div><div class="st" id="th"><u><svg class="ic f" viewBox="0 0 24 24"><path d="M12 3.2c3.3 4 5.6 6.9 5.6 10.2a5.6 5.6 0 0 1-11.2 0c0-3.3 2.3-6.2 5.6-10.2z"/></svg></u><i></i><b>100</b></div><div class="st" id="hu"><u><svg class="ic" viewBox="0 0 24 24"><path d="M7 3v7.5M4.6 3v5a2.4 2.4 0 0 0 4.8 0V3M7 10.5V21"/><path d="M17.4 21V3C14.8 4.6 13.6 7.6 13.6 11.2h3.8"/></svg></u><i></i><b>100</b></div></div>
 <div id="wm"><div id="wp">
 <h2>🌍 Генерация мира</h2>
 <p class="sub">Каждый сид — новый остров. Дороги, тропы и платформы подстраиваются под рельеф, а земля под ними выравнивается.</p>
@@ -550,7 +541,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="wgen"><i></i><span>Генерация мира…</span></div>
 <div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
-window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
+window.IC={"axe": "<g transform=\"rotate(35 12 12)\"><path d=\"M10.5 22V3.5\"/><path d=\"M10.5 5h3.5c2.6-1.6 4.6-2 6-1.8.8 3 .8 6.4 0 9.6-1.4.2-3.4-.2-6-1.8h-3.5\" style=\"fill:currentColor\"/></g>", "fist": "<path d=\"M6 11V8.6a1.9 1.9 0 0 1 3.4-1.1 1.9 1.9 0 0 1 3.3-.2 1.9 1.9 0 0 1 3.3.3 1.9 1.9 0 0 1 3 1.5V15a6 6 0 0 1-6 6h-1.2A5.8 5.8 0 0 1 6 15.2z\"/><path d=\"M9.4 10.4v2.6M12.7 9.6v3.4M16 10v3\"/><path d=\"M6 12.2c-1.2-.2-2.4.6-2.4 1.8 0 1.2 1.2 2 2.6 2.4\"/>", "hammer": "<path d=\"M14 9.5L4.5 19a1.8 1.8 0 0 0 2.5 2.5L16.5 12\"/><path d=\"M12 5l5-2.2 4 4L18.8 12 12 5z\"/>"};window.ico=function(n,c){return '<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24">'+window.IC[n]+'</svg>';};window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
 function glbParse(buf,reg){
   var dv=new DataView(buf),off=12,js=null,bin=null;
@@ -925,13 +916,13 @@ try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   /* iOS 17+: the sound is heard with the silent switch on */
 /* surfaces (the game sends the index): 0 grass, 1 sand, 2 snow, 3 concrete (road / monument yard); every surface has a walking and a running loop */
 var SFS=['grass','sand','snow','concrete'],STP=[],N=['jump_grass','bush','morning','evening','place','hit_stone','break_stone','hit_cross','hit_star'],B={},L={},EV=0,I={};
-SFS.forEach(function(s){STP.push('walk_'+s,'run_'+s);});N=N.concat(STP);
+SFS.forEach(function(s){STP.push('walk_'+s,'run_'+s);});N=STP.concat(N);
 /* one-shot samples: the silence before the hit is cut off, the level is brought to a common peak (the files come from different recordings) */
 var TG={hit_stone:.8,break_stone:.85,hit_cross:.5,hit_star:.7};
 function prep(n,b){if(TG[n]===undefined&&n!=='place')return;var d=b.getChannelData(0),k,pk=0,f=-1,a;for(k=0;k<d.length;k++){a=d[k]<0?-d[k]:d[k];if(a>pk)pk=a;if(f<0&&a>.004)f=k;}
 I[n]={off:Math.max(0,(f<0?0:f)/b.sampleRate-.004),g:TG[n]&&pk>.01?TG[n]/pk:1};}
 /* the sounds are downloaded in parallel but decoded one at a time: no start-up burst */
-var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;setTimeout(dpump,80);};try{var p=AC.decodeAudioData(a[1],function(b){B[a[0]]=b;try{prep(a[0],b);}catch(e){}nx();},nx);if(p&&p.catch)p.catch(function(){});}catch(e){nx();}}
+var DQ=[],DB=false;function dpump(){if(DB||!DQ.length)return;DB=true;var a=DQ.shift(),nx=function(){DB=false;warm();setTimeout(dpump,12);};try{var p=AC.decodeAudioData(a[1],function(b){B[a[0]]=b;try{prep(a[0],b);}catch(e){}nx();},nx);if(p&&p.catch)p.catch(function(){});}catch(e){nx();}}
 N.forEach(function(n){var u=window.SU&&window.SU[n];if(!u)return;var x=new XMLHttpRequest();x.open('GET',u);x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300)DQ.push([n,x.response]);dpump();};x.send();});
 /* volume: master, sounds, music (0..1), remembered on this device. Everything goes through these three gains. */
 var VK='minirust.snd.v1',VOL=[1,1,.7],MG=AC.createGain(),SG=AC.createGain(),MU=AC.createGain();
@@ -942,13 +933,14 @@ window.audioVol=function(k,v){if(v===undefined)return VOL[k];VOL[k]=Math.max(0,M
 var unl=false;
 function kick(){try{if(AC.state!=='running'&&AC.resume){var p=AC.resume();if(p&&p.catch)p.catch(function(){});}
 if(!unl){var b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);}
-if(AC.state==='running')unl=true;}catch(e){}musicSync();}
+if(AC.state==='running'){unl=true;warm();}}catch(e){}musicSync();}
 ['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup','click','keydown'].forEach(function(t){document.addEventListener(t,kick,{passive:true,capture:true});window.addEventListener(t,kick,{passive:true,capture:true});});
-AC.onstatechange=function(){if(AC.state!=='running')unl=false;else musicSync();};
+AC.onstatechange=function(){if(AC.state!=='running')unl=false;else{musicSync();warm();}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden){unl=false;kick();}});
-function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n];
-if(!l){var g=AC.createGain();g.gain.value=0;g.connect(SG);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;s.connect(g);s.start(0);l=L[n]={g:g,t:0};}
-if(l.t===v)return;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,.1);}
+function mk(n){var g=AC.createGain();g.gain.value=0;g.connect(SG);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;s.connect(g);s.start(0);return L[n]={g:g,t:0};}
+/* every loop (steps, bushes, morning / evening) starts running silently as soon as it is decoded and the sound is allowed: a step is then only a fade, it is heard at once */
+function warm(){if(AC.state!=='running')return;var i,n;for(i=0;i<STP.length;i++){n=STP[i];if(B[n]&&!L[n])mk(n);}['bush','morning','evening'].forEach(function(n){if(B[n]&&!L[n])mk(n);});}
+function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n]||mk(n);if(l.t===v)return;var up=v>l.t;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,up?.022:.09);}
 /* the harvest sounds that have no file are made here: a noise buffer, filtered bursts and a few decaying sine partials; everything one-shot goes through a limiter: no clipping when several overlap */
 var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(SG);
 function once(n,v,r){if(!B[n]||AC.state!=='running')return false;var o=I[n]||{off:0,g:1},g=AC.createGain();g.gain.value=v*o.g;g.connect(OUT);var s=AC.createBufferSource();s.buffer=B[n];if(r)s.playbackRate.value=r;s.connect(g);s.start(0,o.off);return true;}
@@ -997,35 +989,56 @@ function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
 window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();var m=a[10]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
 (function(){try{
-/* controls: the sizes / opacity / places of the on-screen buttons (settings → «Управление»), the layout editor, and the buttons crouch / run / use / view */
-var KEY='fust.ctl.v1',D={bs:1,bo:1,js:1,sens:1,xs:1,lbl:1,fl:1},C={pos:{}},k,de=document.documentElement,bd=document.body,$=function(i){return document.getElementById(i);};
+/* controls: the sizes / opacity / places of the on-screen buttons (settings → «Управление»), the layout editor, and the buttons crouch / run / use */
+var KEY='fust.ctl.v1',D={bs:1,bo:1,js:1,sens:1,xs:1,fl:1},C={pos:{}},k,de=document.documentElement,bd=document.body,$=function(i){return document.getElementById(i);};
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}')||{};for(k in D)C[k]=typeof sv[k]==='number'?sv[k]:D[k];C.pos=sv.pos&&typeof sv.pos==='object'?sv.pos:{};}catch(e){for(k in D)C[k]=D[k];}
 window.CTLC=C;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(C));}catch(e){}}
 var EL={};Array.prototype.forEach.call(document.querySelectorAll('.mv[data-k]'),function(el){(EL[el.dataset.k]=EL[el.dataset.k]||[]).push(el);});
-var NM={hit:'Удар',jump:'Прыжок',use:'Использовать',spr:'Бег',crh:'Присесть',vw:'Вид',jb:'Джойстик',bar:'Панель предметов',invb:'Рюкзак',stats:'Показатели',mapb:'Карта',wmb:'Мир',gfxb:'Настройки',anb:'Анимации',ctl:'Строительство'};
+var NM={hit:'Удар',jump:'Прыжок',use:'Использовать',spr:'Бег',crh:'Присесть',jb:'Джойстик',bar:'Панель предметов',invb:'Рюкзак',stats:'Показатели',mapb:'Карта',wmb:'Мир',gfxb:'Настройки',anb:'Анимации',ctl:'Строительство'};
 function ap(key){var p=C.pos[key]||{};(EL[key]||[]).forEach(function(el){el.style.setProperty('--fx',p.fx||0);el.style.setProperty('--fy',p.fy||0);el.style.setProperty('--es',p.es||1);});}
-function applyAll(){de.style.setProperty('--bs',C.bs);de.style.setProperty('--bo',C.bo);de.style.setProperty('--js',C.js);de.style.setProperty('--xs',C.xs);bd.classList.toggle('nolbl',!C.lbl);for(var q in EL)ap(q);}
+function applyAll(){de.style.setProperty('--bs',C.bs);de.style.setProperty('--bo',C.bo);de.style.setProperty('--js',C.js);de.style.setProperty('--xs',C.xs);for(var q in EL)ap(q);}
 function clamp(key){var els=EL[key];if(!els)return;var el=els[0],r=el.getBoundingClientRect();if(!r.width||getComputedStyle(el).display==='none')return;var W=innerWidth,H=innerHeight,dx=0,dy=0;
  if(r.left<4)dx=4-r.left;else if(r.right>W-4)dx=W-4-r.right;if(r.top<4)dy=4-r.top;else if(r.bottom>H-4)dy=H-4-r.bottom;
  if(dx||dy){var p=C.pos[key]=C.pos[key]||{};p.fx=(p.fx||0)+dx/W;p.fy=(p.fy||0)+dy/H;ap(key);}}
 function clampAll(){for(var q in EL)if(C.pos[q])clamp(q);}
 applyAll();setTimeout(clampAll,600);addEventListener('resize',function(){setTimeout(clampAll,200);});addEventListener('orientationchange',function(){setTimeout(clampAll,400);});
-/* layout editor: drag a button to move it, tap it and use the slider to resize it */
-var ed=false,sel=null,drag=null;
-function selSet(key){sel=key;for(var q in EL)EL[q].forEach(function(el){el.classList.toggle('sel',q===key);});var z=$('lsz');z.classList.toggle('on',!!key);
- if(key){var p=C.pos[key]||{},v=Math.round((p.es||1)*100);$('lsr').value=v;$('lso').textContent=v+'%';$('lsn').textContent=NM[key]+':';}else $('lsn').textContent='Размер';}
-function edit(on){ed=!!on;bd.classList.toggle('ledit',ed);selSet(null);if(ed){var g=$('gm');if(g)g.classList.remove('on');}else save();}
-window.addEventListener('pointerdown',function(e){if(!ed)return;var t=e.target,el=t.closest&&t.closest('.mv[data-k]');if(!el||t.closest('#led'))return;e.preventDefault();e.stopPropagation();
- var key=el.dataset.k;selSet(key);var p=C.pos[key]=C.pos[key]||{};drag={key:key,id:e.pointerId,x:e.clientX,y:e.clientY,fx:p.fx||0,fy:p.fy||0};try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
-window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;e.preventDefault();var p=C.pos[drag.key];p.fx=drag.fx+(e.clientX-drag.x)/innerWidth;p.fy=drag.fy+(e.clientY-drag.y)/innerHeight;ap(drag.key);clamp(drag.key);},true);
+/* layout editor: drag a button to move it (it never goes into another one), tap it to change its size; the sliders: all buttons / opacity / stick */
+var ed=false,sel=null,drag=null,GAP=6;
+function vis(el){return getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>1;}
+function rectOf(key){var els=EL[key],i;for(i=0;i<els.length;i++)if(vis(els[i]))return els[i].getBoundingClientRect();return null;}
+function others(key){var a=[],q,o;for(q in EL){if(q===key)continue;o=rectOf(q);if(o)a.push(o);}return a;}
+function fits(key,ot){var r=rectOf(key),W=innerWidth,H=innerHeight,i,o;if(!r)return true;ot=ot||others(key);
+ if(r.left<3||r.top<3||r.right>W-3||r.bottom>H-3)return false;
+ for(i=0;i<ot.length;i++){o=ot[i];if(r.left<o.right+GAP&&r.right>o.left-GAP&&r.top<o.bottom+GAP&&r.bottom>o.top-GAP)return false;}return true;}
+function put(key,fx,fy){var p=C.pos[key]=C.pos[key]||{};p.fx=fx;p.fy=fy;ap(key);clamp(key);}
+function free(key){var ot=others(key);if(fits(key,ot))return true;var p=C.pos[key]||{},fx=p.fx||0,fy=p.fy||0,W=innerWidth,H=innerHeight,rad,a,n,t;
+ for(rad=8;rad<=360;rad+=8){n=Math.max(8,Math.round(rad/6));for(a=0;a<n;a++){t=a/n*6.2832;put(key,fx+Math.cos(t)*rad/W,fy+Math.sin(t)*rad/H);if(fits(key,ot))return true;}}
+ put(key,fx,fy);return false;}
+function resolveAll(){for(var q in EL)if(!fits(q))free(q);save();}
+var SL=[['lbs','bs','lbso'],['lbo','bo','lboo'],['ljs','js','ljso']];
+function sliders(){SL.forEach(function(r){var v=Math.round(C[r[1]]*100);$(r[0]).value=v;$(r[2]).textContent=v+'%';});}
+SL.forEach(function(r){var el=$(r[0]);el.addEventListener('input',function(){C[r[1]]=this.value/100;$(r[2]).textContent=this.value+'%';applyAll();});el.addEventListener('change',resolveAll);});
+function selSet(key){sel=key;for(var q in EL)EL[q].forEach(function(el){el.classList.toggle('sel',q===key);});var z=$('lsz');z.classList.toggle('off',!key);
+ if(key){var p=C.pos[key]||{},v=Math.round((p.es||1)*100);$('lsr').value=v;$('lso').textContent=v+'%';$('lsn').textContent=NM[key];}else{$('lsn').textContent='Выбранная кнопка';$('lso').textContent='';}}
+function edit(on){ed=!!on;bd.classList.toggle('ledit',ed);bd.classList.toggle('nogame',ed&&!window.GSTART);selSet(null);if(ed){var g=$('gm');if(g)g.classList.remove('on');sliders();setTimeout(resolveAll,60);}else save();}
+window.addEventListener('pointerdown',function(e){if(!ed)return;var t=e.target,el=t.closest&&t.closest('.mv[data-k]');if(!el||t.closest('#lbar'))return;e.preventDefault();e.stopPropagation();
+ var key=el.dataset.k;selSet(key);var p=C.pos[key]=C.pos[key]||{};drag={key:key,id:e.pointerId,x:e.clientX,y:e.clientY,fx:p.fx||0,fy:p.fy||0,lx:p.fx||0,ly:p.fy||0,ot:others(key)};try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
+function trial(fx,fy){put(drag.key,fx,fy);if(fits(drag.key,drag.ot)){var p=C.pos[drag.key];drag.lx=p.fx;drag.ly=p.fy;return true;}return false;}
+function mv(fx,fy){if(trial(fx,fy)||trial(fx,drag.ly)||trial(drag.lx,fy))return;put(drag.key,drag.lx,drag.ly);}   /* blocked: slide along the other button / stay */
+window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;e.preventDefault();var W=innerWidth,H=innerHeight,tx=drag.fx+(e.clientX-drag.x)/W,ty=drag.fy+(e.clientY-drag.y)/H,sx=drag.lx,sy=drag.ly,n=Math.max(1,Math.ceil(Math.hypot((tx-sx)*W,(ty-sy)*H)/10)),i;
+ for(i=1;i<=n;i++)mv(sx+(tx-sx)*i/n,sy+(ty-sy)*i/n);},true);
 function dend(e){if(drag&&e.pointerId===drag.id){drag=null;save();}}
 window.addEventListener('pointerup',dend,true);window.addEventListener('pointercancel',dend,true);
-$('lsr').addEventListener('input',function(){if(!sel)return;var p=C.pos[sel]=C.pos[sel]||{};p.es=this.value/100;$('lso').textContent=this.value+'%';ap(sel);clamp(sel);});
+$('lsr').addEventListener('input',function(){if(!sel)return;var p=C.pos[sel]=C.pos[sel]||{},pv=p.es||1;p.es=this.value/100;ap(sel);clamp(sel);if(!free(sel)){p.es=pv;ap(sel);this.value=Math.round(pv*100);}$('lso').textContent=this.value+'%';});
 $('lsr').addEventListener('change',save);
+/* the tool bar can be moved by its title (it may cover a button) */
+(function(){var lb=$('lbar'),t=$('lttl'),d=null;t.addEventListener('pointerdown',function(e){e.preventDefault();var r=lb.getBoundingClientRect();lb.style.transform='none';lb.style.left=r.left+'px';lb.style.top=r.top+'px';d={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};try{t.setPointerCapture(e.pointerId);}catch(_){}});
+ t.addEventListener('pointermove',function(e){if(!d||e.pointerId!==d.id)return;var r=lb.getBoundingClientRect();lb.style.left=Math.max(0,Math.min(innerWidth-r.width,e.clientX-d.x))+'px';lb.style.top=Math.max(0,Math.min(innerHeight-r.height,e.clientY-d.y))+'px';});
+ function u(e){if(d&&e.pointerId===d.id)d=null;}t.addEventListener('pointerup',u);t.addEventListener('pointercancel',u);})();
 function done(){edit(false);if(window.gfxOpen)window.gfxOpen('ctl');}
 $('lok').addEventListener('pointerdown',function(e){e.preventDefault();done();});
-$('lrs').addEventListener('pointerdown',function(e){e.preventDefault();C.pos={};applyAll();selSet(null);save();});
+$('lrs').addEventListener('pointerdown',function(e){e.preventDefault();C.pos={};C.bs=C.bo=C.js=1;applyAll();sliders();selSet(null);setTimeout(resolveAll,30);});
 /* the buttons */
 var st={cr:0,sp:0};
 function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();if(ed)return;f(e);},{passive:false});}
@@ -1034,8 +1047,6 @@ function setSp(v){st.sp=v?1:0;window.G[18]=st.sp;$('spr').classList.toggle('on',
 on($('crh'),'pointerdown',function(){setCr(!st.cr);});
 on($('spr'),'pointerdown',function(){setSp(!st.sp);});
 on($('use'),'pointerdown',function(){window.G[19]=1;});
-on($('vw'),'pointerdown',function(){window.TPV=window.TPV?0:1;$('vw').classList.toggle('on',!!window.TPV);});
-$('vw').classList.toggle('on',!!window.TPV);
 window.ctlReset=function(){setCr(0);setSp(0);};
 window.ctlJump=function(){if(st.cr)setCr(0);};
 window.ctlStick=function(){if(st.sp)setSp(0);};
@@ -1124,18 +1135,18 @@ function draw(){var h='';
  }else if(cur==='audio'){var A=window.audioVol,ca=C[1];h+=hd(ca[1],ca[2].replace('<svg ','<svg class="f" '),1);
   if(!A)h+='<div class="ge">Звук в этом браузере недоступен.</div>';
   else h+='<div class="gb">'+[['Общая громкость',0],['Музыка',2],['Звуки',1]].map(function(r){var v=Math.round(A(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="0" max="100" step="5" value="'+v+'" data-v="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')+'</div><div class="gn">Музыка играет в главном меню и выключается, когда открывается игра. «Звуки» — шаги, добыча, стройка. Громкость запоминается на этом устройстве.</div>';
- }else if(cur==='ctl'&&window.CTL){var T=window.CTL,cc=C[6],ig=T.inGame();h+=hd(cc[1],cc[2].replace('<svg ','<svg class="f" '),1);
-  h+='<div class="gb">'+[['Размер кнопок','bs',50,150,5],['Прозрачность кнопок','bo',20,100,5],['Размер джойстика','js',60,160,5],['Чувствительность камеры','sens',30,250,10],['Размер прицела','xs',50,200,10]].map(function(r){var v=Math.round(T.get(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+v+'" data-k="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')
-   +[['Подписи на кнопках','lbl'],['Плавающий джойстик','fl']].map(function(r){var o=T.get(r[1]);return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?'':' of')+'" data-t="'+r[1]+'">'+(o?'Вкл':'Выкл')+'</button></div>';}).join('')+'</div>'
-   +'<div class="gn">Размер и прозрачность действуют на все кнопки сразу. «Расставить кнопки»: перетаскивай любую кнопку пальцем, нажми на неё — появится ползунок её размера. Плавающий джойстик появляется там, где ты коснулся левой половины экрана. Всё запоминается на этом устройстве.</div>'
-   +'<button class="gap'+(ig?' p':'')+'" id="cedit">'+(ig?'Расставить кнопки':'Расставить кнопки — доступно в игре')+'</button><button class="gap" id="crst">Сбросить управление</button>';
+ }else if(cur==='ctl'&&window.CTL){var T=window.CTL,cc=C[6];h+=hd(cc[1],cc[2].replace('<svg ','<svg class="f" '),1);
+  h+='<div class="gb">'+[['Чувствительность камеры','sens',30,250,10],['Размер прицела','xs',50,200,10]].map(function(r){var v=Math.round(T.get(r[1])*100);return '<div class="gr"><span>'+r[0]+'</span><div class="gs"><input type="range" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+v+'" data-k="'+r[1]+'"><output>'+v+'%</output></div></div>';}).join('')
+   +[['Плавающий джойстик','fl']].map(function(r){var o=T.get(r[1]);return '<div class="gr"><span>'+r[0]+'</span><button class="gv'+(o?'':' of')+'" data-t="'+r[1]+'">'+(o?'Вкл':'Выкл')+'</button></div>';}).join('')+'</div>'
+   +'<div class="gn">Размер, прозрачность и место кнопок настраиваются в редакторе: «Расставить кнопки». Кнопки не заходят друг на друга. Плавающий джойстик появляется там, где ты коснулся левой половины экрана. Всё запоминается на этом устройстве.</div>'
+   +'<button class="gap p" id="cedit">Расставить кнопки</button><button class="gap" id="crst">Сбросить управление</button>';
  }else{var c=C.filter(function(x){return x[0]===cur;})[0];h+=hd(c[1],c[2].replace('<svg ','<svg class="f" '),1)+'<div class="ge">В этом разделе пока нет настроек. Сейчас работает раздел «Графика».</div>';}
  R.innerHTML=h;
  document.getElementById('gcl').addEventListener('click',close);
  Array.prototype.forEach.call(R.querySelectorAll('input[data-v]'),function(b){var o=b.nextElementSibling;b.addEventListener('input',function(){window.audioVol(+b.dataset.v,b.value/100);o.textContent=b.value+'%';});b.addEventListener('change',function(){if(+b.dataset.v!==2&&window.audioEvent)window.audioEvent(3);});});   /* after a change of the master / sounds slider a test hit is played */
  Array.prototype.forEach.call(R.querySelectorAll('input[data-k]'),function(b){var o=b.nextElementSibling;b.addEventListener('input',function(){window.CTL.set(b.dataset.k,b.value/100);o.textContent=b.value+'%';});b.addEventListener('change',function(){window.CTL.save();});});
  Array.prototype.forEach.call(R.querySelectorAll('button[data-t]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.CTL.set(b.dataset.t,window.CTL.get(b.dataset.t)?0:1);window.CTL.save();draw();});});
- var ced=document.getElementById('cedit'),crs=document.getElementById('crst');if(ced)ced.addEventListener('click',function(e){e.stopPropagation();if(window.CTL.inGame()){close();window.CTL.edit(true);}});if(crs)crs.addEventListener('click',function(e){e.stopPropagation();window.CTL.reset();draw();});
+ var ced=document.getElementById('cedit'),crs=document.getElementById('crst');if(ced)ced.addEventListener('click',function(e){e.stopPropagation();close();window.CTL.edit(true);});if(crs)crs.addEventListener('click',function(e){e.stopPropagation();window.CTL.reset();draw();});
  var gf=document.getElementById('gfps');if(gf)gf.addEventListener('click',function(e){e.stopPropagation();window.fpsSet(!window.fpsOn());draw();});
  if(window.perfBind)window.perfBind(R,draw);
  Array.prototype.forEach.call(R.querySelectorAll('[data-d]'),function(b){b.addEventListener('click',function(e){e.stopPropagation();window.DBG=(window.DBG|0)^(+b.dataset.d);draw();});});
@@ -1166,8 +1177,8 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
    Items can be moved (drag, or tap the item and then the target slot) ONLY while the inventory is open; outside of it a tap on a hotbar slot
    just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
 var $=function(i){return document.getElementById(i);};
-var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hl=$('hl'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
-var IT={axe:{e:'🪓',m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
+var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
+var IT={axe:{e:window.ico('axe'),m:0},plan:{i:'icons/items/plan.png',m:1},door:{i:'icons/items/door.png',m:2},
   wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/Iron_ore.png',r:2},sulfur:{i:'icons/resources/sulfur_ore.png',r:3}},
   RID=['wood','stone','metal','sulfur'],S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
 for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
@@ -1180,7 +1191,7 @@ function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'
 function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=24?'<em>'+(k-23)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
 function applyMode(){var id=sel>=0?S[24+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item */
-  if(window.G[2]!==m){window.G[2]=m;hl.textContent=(m===1||m===2)?'Строить':'Удар';hb.textContent=m===0?'🪓':m===3?'✊':'🔨';if(window.slotChanged)window.slotChanged();}
+  if(window.G[2]!==m){window.G[2]=m;hb.innerHTML=window.ico(m===0?'axe':m===3?'fist':'hammer');if(window.slotChanged)window.slotChanged();}
   for(var k=0;k<6;k++)bt[k].classList.toggle('on',k===sel);}
 function marks(){for(var k=0;k<30;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
 function sync(){var r=window.RES||[],k,at,f,id,n;
