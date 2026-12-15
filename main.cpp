@@ -741,6 +741,7 @@ static void pickSpawn() {
   int lk = lakeCells(); spClear(); for (size_t i = 0; i < spawns.size(); i++) spPush(spawns[i].x, spawns[i].z, sampG(gH, spawns[i].x, spawns[i].z), bioW(spawns[i].x, spawns[i].z), lk);
   nextSpawn();
 }
+EM_JS(void, monDbg, (int k, float rt, float bd, float np), { (window.MD = window.MD || []).push([k, rt, bd, np]); });
 static void genWorld(const Cfg& c) {
   unsigned sd = (unsigned)c.seed; SD = sd*2654435761u + 0x9E3779B9u; SD ^= SD >> 15; SD *= 2246822519u; SD ^= SD >> 13;
   gsd = SD | 1u; MS = fminf(fmaxf(c.size, .6f), 8.f); WE = 440.f*MS; bioRot = ((SD >> 5) & 0xffff)/65536.f;
@@ -823,7 +824,8 @@ static void genWorld(const Cfg& c) {
     for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 2) { float d = hypotf(polys[q].x[a] - p.x, polys[q].z[a] - p.z); if (d < bd) { bd = d; sx = polys[q].x[a]; sz = polys[q].z[a]; have = true; } }
     if (!have) for (int j = 0; j < n; j++) if (j != k) { float d = hypotf(plats[j].x - p.x, plats[j].z - p.z); if (d < bd) { bd = d; sx = plats[j].x; sz = plats[j].z; have = true; } }
     if (!have) continue;
-    if (route(sx, sz, p.x, p.z, 1, k, -1, 1) >= 0.f) continue;
+    float rt = route(sx, sz, p.x, p.z, 1, k, -1, 1); monDbg(k, rt, bd, (float)polys.size());
+    if (rt >= 0.f) continue;
     if (route(sx, sz, p.x, p.z, 0, k, -1, 0) < 0.f && route(sx, sz, p.x, p.z, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
   }
   makeTrails(min(max(c.trails, 0), 40));
