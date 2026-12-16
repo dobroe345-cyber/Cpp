@@ -130,6 +130,8 @@ EM_JS(int, monTexUp, (int id, int k, int ti), { var im = window.MONM[k].tex[ti];
 EM_JS(void, monFree, (int k), { var m = window.MONM[k]; m.mats = []; m.sh = []; m.tex = []; });   // everything is on the GPU now
 EM_JS(void, monClear, (), { window.MON = []; });
 EM_JS(void, monPush, (float x, float z, float yaw, int k), { window.MON.push([x, z, yaw, k]); });   // the full-screen map draws a badge and a name for each
+EM_JS(int, rsGet, (int* o), { var t = window.RS; if (!t) return 0; window.RS = null; for (var i = 0; i < 5; i++) HEAP32[(o >> 2) + i] = t[i] | 0; return 1; });   // test hook: window.RS = [wood, stone, metal, sulfur, hqm] sets the amounts
+EM_JS(void, pcInfo, (int n), { window.PCN = n; });   // test hook: how many building pieces stand in the world
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
 EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the first person body stands
 EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length > i ? +q[i] : d; });   // test hook: which bones / how high the first person body is cut away
@@ -1693,6 +1695,7 @@ static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes d
 }
 static void update(float dt) {
   PROF_SCOPE(1);
+  { int r[5]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } }
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
       if (t[4] > 1.5f && t[4] < 2.5f) { for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0 && polys[q].x.size() > 12) {   // 2 = onto the first road, looking along it
           size_t k = polys[q].x.size()/2; float dx = polys[q].x[k + 1] - polys[q].x[k], dz = polys[q].z[k + 1] - polys[q].z[k]; t[0] = polys[q].x[k]; t[1] = polys[q].z[k]; t[2] = atan2f(-dx, -dz); t[3] = t[5]; break; }
