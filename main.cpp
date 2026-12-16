@@ -86,7 +86,7 @@ static bool runOn = false;   // running: only with the «Бег» button held on
 static inline float eyeH() { return 1.7f - .45f*crK; }   // height of the eye over the feet
 static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
-static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, mode = 0; static float thirst = 100;
+static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, hqm = 0, mode = 0; static float thirst = 100;
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
 
@@ -99,7 +99,7 @@ EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on, int ty), { w
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
 EM_JS(void, glbV, (const char* nm, float* dst), { HEAPF32.set(window.GL3[UTF8ToString(nm)].v, dst >> 2); });
 EM_JS(void, glbI, (const char* nm, unsigned short* dst), { HEAPU16.set(window.GL3[UTF8ToString(nm)].i, dst >> 1); });
-EM_JS(int, texUp, (int id, int k), { var im = window.TSLOT && window.TSLOT[k]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); if (k == 5) { g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); } else { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); } return 1; });
+EM_JS(int, texUp, (int id, int k), { var im = window.TSLOT && window.TSLOT[k]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); if (k % 6 == 5) { g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); } else { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); } return 1; });
 EM_JS(float, glbB, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k < 6 ? m.bb[k] : k == 6 ? m.topw : k == 7 ? m.topd : m.piv[0]; });
 // ---- plant models: parsed / simplified by the loader in index.html (window.TR / TRT / TRNAMES / TRDY), uploaded and drawn further down ----
 EM_JS(int, trReady, (), { return window.TRDY ? 1 : 0; });
@@ -1033,29 +1033,58 @@ static Blk ghost() {
   return b;
 }
 // ===================== building system (GLB pieces, ghost, snapping) =====================
-struct Pc { int type; float x, y, z, yaw; int hinge; float open, tgt; };   // 0 foundation 1 wall 2 doorway 3 window 4 half 5 low 6 ceiling 7 door
+struct Pc { int type; float x, y, z, yaw; int hinge; float open, tgt; int tier; };   // type: 0 foundation 1 wall 2 doorway 3 window 4 half 5 low 6 ceiling 7 door 8 triangle foundation 9 triangle ceiling 10 double doorway; tier: 0 thatch 1 wood 2 stone 3 metal 4 high-quality metal
 static vector<Pc> pcs;
 static const float SC = .5f;   // model scale
 static float CELLW = 3.f, FT = 4.2f, CT = .12f, DOORHW = .46f, DOORH = 1.98f, DPIV = .9189f;   // re-measured from the loaded models
-static float WHT[8] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0}, FIT[8] = {1, 1, 1, 1, 1, 1, 1, 1}, HW[8] = {1.8f, 1.36f, 1.36f, 1.36f, 1.3f, 1.3f, 1.65f, .5f};
-static const int COST[8] = {40, 20, 20, 20, 12, 8, 25, 15};
-static const char* MN[8] = {"foundation", "wall", "doorway", "window_wall", "half_wall", "low_wall", "ceiling", "door"};
+static const int NT = 11, NS = 6, NK = NS*NT;   // piece kinds; model sets (0..4 = the tiers thatch / wood / stone / metal / high-quality metal, 5 = the door); (set, kind) = one model
+static float WHT[NT] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0, 0, 0, 2.72f}, FIT[NT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, HW[NT] = {1.8f, 1.36f, 1.36f, 1.36f, 1.3f, 1.3f, 1.65f, .5f, 1.5f, 1.5f, 1.36f};
+static const int COST[NT] = {40, 20, 20, 20, 12, 8, 25, 15, 25, 12, 30};   // the plan price (wood); an upgrade costs COST * TMUL[tier] of the tier's material
+static const int TMUL[5] = {1, 1, 2, 2, 1};   // wood (thatch is built from wood too), wood, stone, metal, high-quality metal
+static const char* MN[NT] = {"foundation", "wall", "doorway", "window_wall", "half_wall", "low_wall", "ceiling", "door", "foundation_tri", "ceiling_tri", "double_doorway"};
+static inline bool isWallK(int t) { return (t >= 1 && t <= 5) || t == 10; }
+static inline bool isFloorK(int t) { return t == 0 || t == 8; }   // foundations
+static inline bool isCeilK(int t) { return t == 6 || t == 9; }
+static inline bool isTriK(int t) { return t == 8 || t == 9; }
 static const float ID4[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-static GLuint mVbo[8], mIbo[8], mTex[6], dummyTex, rTex; static bool mTexOk[6]; static int mCnt[8]; static bool mReady = false;
+static GLuint mVbo[NK], mIbo[NK], mTex[NS][6], dummyTex, rTex; static bool mTexOk[NS][6]; static int mCnt[NK]; static bool mReady = false; static int curSet = 1;
+static inline int KI(int s, int m) { return s*NT + m; }
+static inline int setOf(const Pc& p) { return p.type == 7 ? 5 : p.tier; }
+static const char* gname(int s, int m) { static char b[4][40]; static int c = 0; char* r = b[c++ & 3]; snprintf(r, 40, "%d_%s", s, MN[m]); return r; }
 static float boff = 0, brot = 0; static int bhinge = 1;
-struct Gh { bool on, ok; int type; float x, y, z, yaw; int hinge; char why[48]; };
+struct Gh { bool on, ok; int type; float x, y, z, yaw; int hinge; char why[48]; int tier; float open; bool hm; };   // hm: the hammer's highlight of an existing piece
 static Gh gh = {};
 #define WHY(s) snprintf(gh.why, sizeof gh.why, "%s", s)
 static void loc2w(const Pc& p, float lx, float lz, float& wx, float& wz) { float c = cosf(p.yaw), s = sinf(p.yaw); wx = p.x + lx*c + lz*s; wz = p.z - lx*s + lz*c; }
 static void w2l(const Pc& p, float x, float z, float& lx, float& lz) { float c = cosf(p.yaw), s = sinf(p.yaw), dx = x - p.x, dz = z - p.z; lx = dx*c - dz*s; lz = dx*s + dz*c; }
-static float topOf(const Pc& p) { return p.type == 0 ? p.y + FT : p.type == 6 ? p.y + CT : p.y + WHT[p.type]; }
+static float triIn() { return CELLW*.288675f; }   // equilateral triangle with the side CELLW: centre -> middle of a side
+static float triCi() { return CELLW*.577350f; }   // centre -> corner
+static bool inTri(const Pc& t, float x, float z, float m) {   // the model frame of a triangle: apex -z, base +z
+  float lx, lz; w2l(t, x, z, lx, lz); return lz <= triIn() + m && fabsf(lx) <= (lz + triCi())*.577350f + m*1.1547f;
+}
+static int pcEdges(const Pc& p, float (*e)[4]) {   // sides of a foundation / ceiling: e[k] = {middle x, middle z, outward normal x, z}; 4 for a square, 3 for a triangle
+  static const float ax[3] = {0.f, .866025f, -.866025f}, az[3] = {1.f, -.5f, -.5f};
+  bool tri = isTriK(p.type); int n = tri ? 3 : 4;
+  for (int k = 0; k < n; k++) {
+    float lx, lz, d; if (tri) { lx = ax[k]; lz = az[k]; d = triIn(); } else { lx = k == 0 ? 1.f : k == 1 ? -1.f : 0.f; lz = k == 2 ? 1.f : k == 3 ? -1.f : 0.f; d = CELLW*.5f; }
+    float wx, wz, vx, vz; loc2w(p, lx*d, lz*d, wx, wz); loc2w(p, lx, lz, vx, vz);
+    e[k][0] = wx; e[k][1] = wz; e[k][2] = vx - p.x; e[k][3] = vz - p.z;
+  }
+  return n;
+}
+static inline float edgeYaw(float nx, float nz) { return atan2f(-nx, -nz); }   // a piece standing on an edge faces outward with its -z side (the front)
+static float topOf(const Pc& p) { return isFloorK(p.type) ? p.y + FT : isCeilK(p.type) ? p.y + CT : p.y + WHT[p.type]; }
 static void pcMat(float* M, const Pc& p) {
-  float s = SC, c = cosf(p.yaw), sn = sinf(p.yaw), sx = s*FIT[p.type], sz = (p.type == 6 || p.type == 0) ? s*FIT[p.type] : s, mx = (p.type == 7 && p.hinge < 0) ? -1.f : 1.f;
+  float s = SC, c = cosf(p.yaw), sn = sinf(p.yaw), sx = s*FIT[p.type], sz = (isFloorK(p.type) || isCeilK(p.type)) ? s*FIT[p.type] : s, mx = (p.type == 7 && p.hinge < 0) ? -1.f : 1.f;
   float B[16] = {c*sx*mx, 0, -sn*sx*mx, 0,  0, s, 0, 0,  sn*sz, 0, c*sz, 0,  p.x, p.y, p.z, 1};
   if (p.type == 7 && p.open > .001f) { float a = -p.open*1.5708f, ca = cosf(a), sa = sinf(a); float L[16] = {ca, 0, -sa, 0,  0, 1, 0, 0,  sa, 0, ca, 0,  DPIV*(1 - ca), 0, DPIV*sa, 1}; mul(M, B, L); }
   else for (int i = 0; i < 16; i++) M[i] = B[i];
 }
-static void drawModel(int m, const float* M, bool sh) {
+static void bindSet(int s) {   // the building textures of one tier on the units 2..7
+  curSet = s; for (int k = 0; k < 6; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, (mReady && mTexOk[s][k]) ? mTex[s][k] : dummyTex); }
+  glActiveTexture(GL_TEXTURE0);
+}
+static void drawModel(int m, const float* M, bool sh) {   // m = KI(set, kind)
   if (!mCnt[m]) return;
   uMat(sh ? U_SMM : U_MM, M);
   glBindBuffer(GL_ARRAY_BUFFER, mVbo[m]); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 24, (void*)12);
@@ -1063,22 +1092,25 @@ static void drawModel(int m, const float* M, bool sh) {
 }
 static void useStream() { glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, 24, (void*)12); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); }
 static void loadModels() {
-  glGenTextures(6, mTex);
-  for (int k = 0; k < 6; k++) { glActiveTexture(GL_TEXTURE0); int ok = texUp(mTex[k], k); mTexOk[k] = ok != 0; glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, ok ? mTex[k] : dummyTex); }
-  glActiveTexture(GL_TEXTURE0); glGenBuffers(8, mVbo); glGenBuffers(8, mIbo);
-  for (int m = 0; m < 8; m++) {
-    int nv = glbN(MN[m], 0), ni = glbN(MN[m], 1); if (!nv || !ni) continue;
-    vector<V> v(nv); vector<unsigned short> ix(ni); glbV(MN[m], (float*)v.data()); glbI(MN[m], ix.data());
-    glBindBuffer(GL_ARRAY_BUFFER, mVbo[m]); glBufferData(GL_ARRAY_BUFFER, nv*sizeof(V), v.data(), GL_STATIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[m]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni*2, ix.data(), GL_STATIC_DRAW); mCnt[m] = ni;
+  glGenTextures(NS*6, &mTex[0][0]);
+  for (int q = 0; q < NS; q++) for (int k = 0; k < 6; k++) { glActiveTexture(GL_TEXTURE0); mTexOk[q][k] = texUp(mTex[q][k], q*6 + k) != 0; }
+  glActiveTexture(GL_TEXTURE0); glGenBuffers(NK, mVbo); glGenBuffers(NK, mIbo);
+  for (int q = 0; q < NS; q++) for (int m = 0; m < NT; m++) {
+    if ((q == 5) != (m == 7)) continue;
+    const char* nm = gname(q, m); int nv = glbN(nm, 0), ni = glbN(nm, 1); if (!nv || !ni) continue;
+    vector<V> v(nv); vector<unsigned short> ix(ni); glbV(nm, (float*)v.data()); glbI(nm, ix.data()); int K = KI(q, m);
+    glBindBuffer(GL_ARRAY_BUFFER, mVbo[K]); glBufferData(GL_ARRAY_BUFFER, nv*sizeof(V), v.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[K]); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni*2, ix.data(), GL_STATIC_DRAW); mCnt[K] = ni;
   }
-  if (mCnt[0]) { float tw = glbB(MN[0], 6), td = glbB(MN[0], 7); if (tw > .5f) { CELLW = 3.f; FIT[0] = CELLW/(fmaxf(tw, td)*SC); FT = glbB(MN[0], 4)*SC; } HW[0] = CELLW*.5f; }   // foundation 3 x 3 like in Rust (the model is 3.6 wide at this scale): only the footprint shrinks, the height stays
-  for (int m = 1; m <= 6; m++) if (mCnt[m]) {   // walls / ceiling are stretched to the foundation deck width
-    float w = glbB(MN[m], 3) - glbB(MN[m], 0), f = CELLW/(w*SC); FIT[m] = fabsf(f - 1.f) > .03f ? fminf(f, 1.6f) : 1.f; HW[m] = w*SC*FIT[m]*.5f;
-    if (m == 6) CT = glbB(MN[m], 4)*SC; else WHT[m] = glbB(MN[m], 4)*SC;
+  const int W1 = 1;   // the sizes of every piece are measured on the wood tier: all tiers share the grid
+  if (mCnt[KI(W1, 0)]) { const char* n0 = gname(W1, 0); float tw = glbB(n0, 6), td = glbB(n0, 7); if (tw > .5f) { CELLW = 3.f; FIT[0] = CELLW/(fmaxf(tw, td)*SC); FT = glbB(n0, 4)*SC; } HW[0] = CELLW*.5f; }   // foundation 3 x 3 like in Rust (the model is 3.6 wide at this scale): only the footprint shrinks, the height stays
+  for (int m = 1; m <= 6; m++) if (mCnt[KI(W1, m)]) {   // walls / ceiling are stretched to the foundation deck width
+    const char* nm = gname(W1, m); float w = glbB(nm, 3) - glbB(nm, 0), f = CELLW/(w*SC); FIT[m] = fabsf(f - 1.f) > .03f ? fminf(f, 1.6f) : 1.f; HW[m] = w*SC*FIT[m]*.5f;
+    if (m == 6) CT = glbB(nm, 4)*SC; else WHT[m] = glbB(nm, 4)*SC;
   }
-  if (mCnt[7]) { FIT[7] = FIT[2]; DOORHW = (glbB(MN[7], 3) - glbB(MN[7], 0))*SC*FIT[7]*.5f; DOORH = glbB(MN[7], 4)*SC; DPIV = glbB(MN[7], 8); }
-  useStream(); mReady = true;
+  FIT[8] = FIT[0]; FIT[9] = FIT[6]; FIT[10] = FIT[2]; HW[8] = HW[9] = CELLW*.5f; HW[10] = HW[2]; WHT[10] = WHT[2];
+  if (mCnt[KI(5, 7)]) { const char* nd = gname(5, 7); FIT[7] = FIT[2]; DOORHW = (glbB(nd, 3) - glbB(nd, 0))*SC*FIT[7]*.5f; DOORH = glbB(nd, 4)*SC; DPIV = glbB(nd, 8); }
+  bindSet(W1); useStream(); mReady = true;
 }
 static void pushOBB(float& x, float& z, float cx, float cz, float yaw, float hx, float hz) {
   float c = cosf(yaw), s = sinf(yaw), dx = x - cx, dz = z - cz, lx = dx*c - dz*s, lz = dx*s + dz*c;
@@ -1115,14 +1147,23 @@ static void doorStep(float dt) {   // doors sleep once they reached their target
   for (int i : pdoor) { Pc& d = pcs[i]; if (fabsf(d.tgt - d.open) > 1e-3f) { d.open += (d.tgt - d.open)*fminf(1.f, dt*8.f); pcMat(pcx[i].M, d); shDirty = true; } }
 }
 static vector<int> pnl;   // scratch lists (no allocation per frame)
+static float dblHW(int tier) { static const float o[5] = {3.08f, 2.22f, 2.225f, 2.22f, 2.21f}; return o[tier < 0 ? 0 : tier > 4 ? 4 : tier]*SC*FIT[10]; }   // half width of the opening of a double doorway in each tier
+static void pushTri(float& x, float& z, const Pc& p) {   // push the player out of a triangle foundation (distance .4 from its sides)
+  float e[4][4]; pcEdges(p, e); float best = -1e9f; int bk = 0;
+  for (int k = 0; k < 3; k++) { float d = (x - e[k][0])*e[k][2] + (z - e[k][1])*e[k][3]; if (d > best) { best = d; bk = k; } }
+  if (best >= .4f) return;
+  x += e[bk][2]*(.4f - best); z += e[bk][3]*(.4f - best);
+}
 static void collidePcs() {
   pcNear(px, pz, 4.f, pnl); PcView nv = {&pnl}; float hh = CELLW*.5f;
   for (const auto& p : nv) {
     float top = topOf(p);
     if (p.type == 0) { float lx, lz; w2lc(p, px, pz, lx, lz); if (py < top - STEP && fabsf(lx) < hh + .6f && fabsf(lz) < hh + .6f) pushOBB(px, pz, p.x, p.z, p.yaw, hh, hh); }
-    else if (p.type >= 1 && p.type <= 5) {
+    else if (p.type == 8) { if (py < top - STEP && inTri(p, px, pz, .6f)) pushTri(px, pz, p); }
+    else if (isWallK(p.type)) {
       if (!(py < top - .1f && py + 1.8f > p.y + .1f)) continue;
-      if (p.type == 2) { float ph = (HW[2] - DOORHW)*.5f, pc = DOORHW + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
+      if (p.type == 10) { float ow = dblHW(p.tier), ph = (HW[10] - ow)*.5f, pc = ow + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
+      else if (p.type == 2) { float ph = (HW[2] - DOORHW)*.5f, pc = DOORHW + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
       else pushOBB(px, pz, p.x, p.z, p.yaw, HW[p.type], .15f);
     } else if (p.type == 7 && p.open < .5f && py < p.y + DOORH) pushOBB(px, pz, p.x, p.z, p.yaw, DOORHW, .08f);
   }
@@ -1171,7 +1212,8 @@ static float monSurface(float x, float z, float feet, float g) {   // top of the
 }
 static float surfaceY(float x, float z, float feet, float base) {
   static vector<int> sl; pcNear(x, z, 4.f, sl); PcView nv = {&sl}; float g = base, hh = CELLW*.5f;
-  for (const auto& p : nv) if (p.type == 0 || p.type == 6) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && feet >= top - STEP) g = fmaxf(g, top); }
+  for (const auto& p : nv) { if (p.type == 0 || p.type == 6) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && feet >= top - STEP) g = fmaxf(g, top); }
+    else if (isTriK(p.type)) { float top = topOf(p); if (feet >= top - STEP && inTri(p, x, z, 0.f)) g = fmaxf(g, top); } }
   return monSurface(x, z, feet, g);
 }
 // ---- world nodes (trees, rocks, ore, bushes): 64x64 unit chunks in a hash grid, structure of arrays inside a chunk ----
@@ -1229,7 +1271,8 @@ static bool aimPoint(float& ax, float& ay, float& az) {   // view ray against te
     for (const auto& p : nv) {
       float lx, lz; w2lc(p, x, z, lx, lz);
       if (p.type == 0 || p.type == 6) { float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && y <= top && y >= top - 1.2f) { ay = top; return true; } }
-      else if (p.type >= 1 && p.type <= 5 && fabsf(lx) < HW[p.type] + .1f && fabsf(lz) < .35f && y >= p.y && y <= p.y + WHT[p.type] + .2f) return true;
+      else if (isTriK(p.type)) { float top = topOf(p); if (y <= top && y >= top - 1.2f && inTri(p, x, z, .1f)) { ay = top; return true; } }
+      else if (isWallK(p.type) && fabsf(lx) < HW[p.type] + .1f && fabsf(lz) < .35f && y >= p.y && y <= p.y + WHT[p.type] + .2f) return true;
     }
   }
   return false;
@@ -1247,57 +1290,102 @@ static float rayArea(const Ray& r, float cx, float cz, float yaw, float y) {   /
   for (int i = 0; i < 5; i++) { float sx, sz; loc2w(e, o[i][0]*hh, o[i][1]*hh, sx, sz); d = fminf(d, rayD(r, sx, y, sz)); }
   return d;
 }
+static const int BPT[10] = {0, 1, 2, 3, 4, 5, 6, 8, 9, 10};   // the page's plan list -> piece kind
+static int hIdx = -1; static bool hOk = false; static char hWhy[48];   // hammer: the piece under the crosshair, does the chosen action work on it, if not why
+EM_JS(void, htSet, (int t, int tier, int c), { window.HT = t < 0 ? null : [t, tier, c]; });
+static int upHave(int t) { return t == 1 ? wood : t == 2 ? stone : t == 3 ? metal : t == 4 ? hqm : wood; }
+static void upPay(int t, int c) { if (t == 1) wood -= c; else if (t == 2) stone -= c; else if (t == 3) metal -= c; else if (t == 4) hqm -= c; }
+static const char* RESG[5] = {"дерева", "дерева", "камня", "металла", "МВК"};
+static int hammerPick(const Ray& rr) {   // the piece the crosshair is on (the nearest to the view ray)
+  static vector<int> hl; pcNear(px, pz, 10.f, hl); int best = -1; float bd = 1.1f, hh = CELLW*.5f;
+  for (int i : hl) {
+    const Pc& p = pcs[i]; float d = 1e9f;
+    if (isFloorK(p.type) || isCeilK(p.type)) {
+      float top = topOf(p), r = (isTriK(p.type) ? triIn() : hh)*.6f; d = rayD(rr, p.x, top, p.z);
+      for (int k = 0; k < 4; k++) { float lx = k == 0 ? r : k == 1 ? -r : 0.f, lz = k == 2 ? r : k == 3 ? -r : 0.f, wx, wz; loc2w(p, lx, lz, wx, wz); d = fminf(d, rayD(rr, wx, top, wz)); }
+      d += .25f;   // a wall or a door standing on it wins when the crosshair is near it
+    } else if (p.type == 7) d = fminf(rayD(rr, p.x, p.y + DOORH*.5f, p.z), rayD(rr, p.x, p.y + DOORH*.85f, p.z)) - .3f;
+    else { for (int k = -1; k <= 1; k++) { float wx, wz; loc2w(p, k*HW[p.type]*.65f, 0, wx, wz); d = fminf(d, rayD(rr, wx, p.y + WHT[p.type]*.5f, wz)); } }
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+static void updHammer() {
+  float cp = cosf(pitch); Ray rr = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
+  hIdx = hammerPick(rr); hOk = false; hWhy[0] = 0; int a = gk(20), ht = -1, htier = 0, hc = 0;
+  if (hIdx >= 0) {
+    const Pc& p = pcs[hIdx]; ht = p.type; htier = p.tier; hc = COST[p.type];
+    gh.on = true; gh.hm = true; gh.ok = true; gh.type = p.type; gh.x = p.x; gh.y = p.y; gh.z = p.z; gh.yaw = p.yaw; gh.hinge = p.hinge; gh.tier = p.tier; gh.open = p.open;
+    if (a >= 1 && a <= 4) {
+      if (p.type == 7) snprintf(hWhy, sizeof hWhy, "Дверь не улучшается");
+      else if (p.tier >= a) snprintf(hWhy, sizeof hWhy, "Уже улучшено");
+      else { gh.tier = a; if (upHave(a) < COST[p.type]*TMUL[a]) snprintf(hWhy, sizeof hWhy, "Не хватает %s", RESG[a]); else hOk = true; }
+      gh.ok = hOk;
+    } else if (a == 5) {
+      if (isWallK(p.type)) { hOk = true; gh.yaw = p.yaw + 3.14159265f; } else if (p.type == 7) { hOk = true; gh.hinge = -p.hinge; } else snprintf(hWhy, sizeof hWhy, "Эту деталь не повернуть");
+      gh.ok = hOk;
+    } else if (a == 6) { hOk = true; gh.ok = false; }   // shown red: it will go away
+    else snprintf(hWhy, sizeof hWhy, "Выберите действие в меню киянки");
+  } else { gh.on = false; snprintf(hWhy, sizeof hWhy, "Наведите на постройку"); }
+  static int last[3] = {-9, 0, 0}; if (ht != last[0] || htier != last[1] || hc != last[2]) { last[0] = ht; last[1] = htier; last[2] = hc; htSet(ht, htier, hc); }
+}
 static void updGhost() {
-  float ev9 = gf(9), ev10 = gf(10); int sel = mode == 1 ? gk(8) - 1 : mode == 2 ? 7 : -1;
-  gh.on = false; if (!mReady) return;
+  float ev9 = gf(9), ev10 = gf(10); int g8 = gk(8), sel = mode == 1 ? ((g8 >= 1 && g8 <= 10) ? BPT[g8 - 1] : -1) : mode == 2 ? 7 : -1;
+  gh.on = false; gh.hm = false; gh.tier = 0; gh.open = 0.f; if (!mReady) return;
+  if (mode == 4) { updHammer(); return; }
   if (sel < 0) return;
-  if (sel == 0) { boff = fminf(fmaxf(boff + ev9*.25f, -3.f), 6.f); brot += ev10*.2618f; } else if (sel == 7 && ev10 > .5f) bhinge = -bhinge;
+  if (isFloorK(sel)) { boff = fminf(fmaxf(boff + ev9*.25f, -3.f), 6.f); brot += ev10*.2618f; } else if (sel == 7 && ev10 > .5f) bhinge = -bhinge;
   gh.on = true; gh.ok = false; gh.type = sel; gh.hinge = bhinge; gh.why[0] = 0; gh.yaw = brot;
   static vector<int> nlist; pcNear(px, pz, 22.f, nlist); PcView nearPcs = {&nlist};   // only the pieces around the player take part
   float cp = cosf(pitch); Ray rr = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
   float ax, ay, az; bool hit = aimPoint(ax, ay, az); gh.x = ax; gh.y = ay; gh.z = az;
   float hh = CELLW*.5f; bool okp = false;
-  if (sel == 0) {
-    const Pc* nb = 0; float bd = 1.9f, bx = 0, bz = 0;
-    for (const auto& p : nearPcs) if (p.type == 0 && hypotf(p.x - px, p.z - pz) < 16.f) for (int k = 0; k < 4; k++) {
-      float lx = k == 0 ? CELLW : k == 1 ? -CELLW : 0.f, lz = k == 2 ? CELLW : k == 3 ? -CELLW : 0.f, wx, wz; loc2w(p, lx, lz, wx, wz);
-      bool occ = false; for (const auto& q : nearPcs) if (q.type == 0 && fabsf(q.x - wx) < CELLW*.25f && fabsf(q.z - wz) < CELLW*.25f) occ = true; if (occ) continue;
-      float d = rayArea(rr, wx, wz, p.yaw, p.y + FT); if (d < bd) { bd = d; nb = &p; bx = wx; bz = wz; }
+  if (isFloorK(sel)) {
+    bool tri = sel == 8; float inr = tri ? triIn() : hh;
+    const Pc* nb = 0; float bd = 1.9f, bx = 0, bz = 0, byw = 0;
+    for (const auto& p : nearPcs) if (isFloorK(p.type) && hypotf(p.x - px, p.z - pz) < 16.f) {
+      float e[4][4]; int ne = pcEdges(p, e);
+      for (int k = 0; k < ne; k++) {
+        float wx = e[k][0] + e[k][2]*inr, wz = e[k][1] + e[k][3]*inr; bool occ = false;
+        for (const auto& q : nearPcs) if (isFloorK(q.type) && hypotf(q.x - wx, q.z - wz) < ((tri || q.type == 8) ? .9f : CELLW*.25f)) occ = true;
+        if (occ) continue;
+        float yw = edgeYaw(e[k][2], e[k][3]), d = rayArea(rr, wx, wz, yw, p.y + FT); if (d < bd) { bd = d; nb = &p; bx = wx; bz = wz; byw = yw; }
+      }
     }
     bool snap = nb != 0;
     if (!snap && !hit) { WHY("Слишком далеко"); return; }
-    float x = snap ? bx : ax, z = snap ? bz : az, yw = snap ? nb->yaw : brot, mx = -1e9f, mn = 1e9f; Pc t = {0, x, 0, z, yw, 1, 0, 0};
-    for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float wx, wz; loc2w(t, i*CELLW*.25f, j*CELLW*.25f, wx, wz); float h = meshH(wx, wz); mx = fmaxf(mx, h); mn = fminf(mn, h); }
+    float x = snap ? bx : ax, z = snap ? bz : az, yw = snap ? byw : brot, mx = -1e9f, mn = 1e9f; Pc t = {sel, x, 0, z, yw, 1, 0, 0};
+    for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float wx, wz; loc2w(t, i*CELLW*.25f, j*CELLW*.25f, wx, wz); if (tri && !inTri(t, wx, wz, .05f)) continue; float h = meshH(wx, wz); mx = fmaxf(mx, h); mn = fminf(mn, h); }
     float top = snap ? nb->y + FT : mx + .25f + boff, lo = mx + .15f, hi = mn + FT;
     gh.x = x; gh.z = z; gh.yaw = yw; gh.y = top - FT;
-    bool ov = false; for (const auto& q : nearPcs) if (q.type == 0 && hypotf(q.x - x, q.z - z) < CELLW*.9f) ov = true;
+    bool ov = false; for (const auto& q : nearPcs) if (isFloorK(q.type) && hypotf(q.x - x, q.z - z) < ((tri || q.type == 8) ? (snap ? .9f : CELLW*.8f) : CELLW*.9f)) ov = true;
     if (ov) WHY("Здесь занято"); else if (mn < -.1f) WHY("В воде"); else if (top < lo - .001f) WHY("Фундамент в земле"); else if (top > hi + .001f) WHY("Слишком высоко: ножки не достают"); else okp = true;
-  } else if (sel >= 1 && sel <= 5) {
+  } else if (isWallK(sel)) {
     float bd = 1.8f; bool found = false;
-    for (const auto& s : nearPcs) if ((s.type == 0 || s.type == 6) && hypotf(s.x - px, s.z - pz) < 16.f) {
-      float top = s.type == 0 ? s.y + FT : s.y + CT, H = WHT[sel];
-      for (int k = 0; k < 4; k++) {
-        float lx = k == 0 ? hh : k == 1 ? -hh : 0.f, lz = k == 2 ? hh : k == 3 ? -hh : 0.f, wx, wz; loc2w(s, lx, lz, wx, wz);
-        float yw = s.yaw - (k < 2 ? 1.5708f : 0.f), d = 1e9f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
+    for (const auto& s : nearPcs) if ((isFloorK(s.type) || isCeilK(s.type)) && hypotf(s.x - px, s.z - pz) < 16.f) {
+      float top = isFloorK(s.type) ? s.y + FT : s.y + CT, H = WHT[sel]; float ee[4][4]; int ne = pcEdges(s, ee);
+      for (int k = 0; k < ne; k++) {
+        float wx = ee[k][0], wz = ee[k][1], yw = edgeYaw(ee[k][2], ee[k][3]), d = 1e9f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
         for (int i = -1; i <= 1; i++) { float sx, sz; loc2w(e, i*hh*.6f, 0, sx, sz); d = fminf(d, rayD(rr, sx, top + H*.5f, sz)); }
         if (d < bd) { bd = d; found = true; gh.x = wx; gh.z = wz; gh.y = top; gh.yaw = yw; }
       }
     }
     if (!found) WHY("Наведите на край фундамента");
-    else { bool occ = false; for (const auto& q : nearPcs) if (q.type >= 1 && q.type <= 5 && fabsf(q.x - gh.x) < .4f && fabsf(q.z - gh.z) < .4f && fabsf(q.y - gh.y) < .5f) occ = true; if (occ) WHY("Здесь уже стена"); else okp = true; }
-  } else if (sel == 6) {
-    float bd = 2.1f; bool found = false;
+    else { bool occ = false; for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - gh.x) < .4f && fabsf(q.z - gh.z) < .4f && fabsf(q.y - gh.y) < .5f) occ = true; if (occ) WHY("Здесь уже стена"); else okp = true; }
+  } else if (isCeilK(sel)) {
+    float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false;
     for (const auto& w : nearPcs) {
       if (hypotf(w.x - px, w.z - pz) > 16.f) continue;
-      if (w.type >= 1 && w.type <= 3) {
+      if ((w.type >= 1 && w.type <= 3) || w.type == 10) {
         float s_ = sinf(w.yaw), c_ = cosf(w.yaw), y0 = w.y + WHT[w.type]; int ps = ((px - w.x)*s_ + (pz - w.z)*c_ > 0) ? 1 : -1;
-        for (int sg = -1; sg <= 1; sg += 2) { float x = w.x + sg*s_*hh, z = w.z + sg*c_*hh, d = rayArea(rr, x, z, w.yaw, y0) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = w.yaw; gh.y = y0; } }
-      } else if (w.type == 6) {
-        for (int k = 0; k < 4; k++) { float lx = k == 0 ? CELLW : k == 1 ? -CELLW : 0.f, lz = k == 2 ? CELLW : k == 3 ? -CELLW : 0.f, wx, wz; loc2w(w, lx, lz, wx, wz); float d = rayArea(rr, wx, wz, w.yaw, w.y + CT); if (d < bd) { bd = d; found = true; gh.x = wx; gh.z = wz; gh.yaw = w.yaw; gh.y = w.y; } }
+        for (int sg = -1; sg <= 1; sg += 2) { float x = w.x + sg*s_*inr, z = w.z + sg*c_*inr, yw = sel == 9 ? edgeYaw(sg*s_, sg*c_) : w.yaw, d = rayArea(rr, x, z, yw, y0) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = yw; gh.y = y0; } }
+      } else if (isCeilK(w.type)) {
+        float e[4][4]; int ne = pcEdges(w, e);
+        for (int k = 0; k < ne; k++) { float wx = e[k][0] + e[k][2]*inr, wz = e[k][1] + e[k][3]*inr, yw = edgeYaw(e[k][2], e[k][3]), d = rayArea(rr, wx, wz, yw, w.y + CT); if (d < bd) { bd = d; found = true; gh.x = wx; gh.z = wz; gh.yaw = yw; gh.y = w.y; } }
       }
     }
     if (!found) WHY("Наведите на верх стены или потолка");
-    else { bool occ = false; for (const auto& q : nearPcs) if (q.type == 6 && fabsf(q.x - gh.x) < CELLW*.3f && fabsf(q.z - gh.z) < CELLW*.3f && fabsf(q.y - gh.y) < .5f) occ = true; if (occ) WHY("Здесь уже потолок"); else okp = true; }
+    else { bool occ = false; for (const auto& q : nearPcs) if (isCeilK(q.type) && fabsf(q.y - gh.y) < .5f && ((sel == 9 || q.type == 9) ? hypotf(q.x - gh.x, q.z - gh.z) < .9f : (fabsf(q.x - gh.x) < CELLW*.3f && fabsf(q.z - gh.z) < CELLW*.3f))) occ = true; if (occ) WHY("Здесь уже потолок"); else okp = true; }
   } else {
     float bd = 1.8f; bool found = false;
     for (const auto& d : nearPcs) if (d.type == 2 && hypotf(d.x - px, d.z - pz) < 16.f) {
@@ -1312,7 +1400,42 @@ static void updGhost() {
 static void place() {
   if (!gh.on) return;
   if (!gh.ok) { if (gh.why[0]) say(gh.why); return; }
-  pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}); wood -= COST[gh.type]; sfx(1); shDirty = true;
+  pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f, 0}); wood -= COST[gh.type]; sfx(1); shDirty = true;   // everything is built from thatch first (tier 0); the hammer upgrades it
+}
+static void pcRebuild(const vector<char>& dead) {   // drop the pieces marked dead and rebuild the lists / grid
+  vector<Pc> keep; keep.reserve(pcs.size()); for (size_t i = 0; i < pcs.size(); i++) if (!dead[i]) keep.push_back(pcs[i]);
+  pcClear(); for (const Pc& q : keep) pcAdd(q); shDirty = true;
+}
+static void demolish(int idx) {   // removes the piece and everything that no longer has a support (doors, walls, ceilings)
+  size_t n = pcs.size(); vector<char> dead(n, 0); dead[idx] = 1; bool ch = true; float hh = CELLW*.5f;
+  while (ch) { ch = false;
+    for (size_t i = 0; i < n; i++) { if (dead[i]) continue; const Pc& q = pcs[i]; bool sup = true;
+      if (q.type == 7) { sup = false; for (size_t j = 0; j < n; j++) { const Pc& r = pcs[j]; if (!dead[j] && r.type == 2 && fabsf(r.x - q.x) < .3f && fabsf(r.z - q.z) < .3f && fabsf(r.y - q.y) < .5f) sup = true; } }
+      else if (isWallK(q.type)) { sup = false;
+        for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || j == i || !(isFloorK(r.type) || isCeilK(r.type)) || fabsf(topOf(r) - q.y) > .4f) continue;
+          float e[4][4]; int ne = pcEdges(r, e); for (int k = 0; k < ne; k++) if (hypotf(e[k][0] - q.x, e[k][1] - q.z) < .6f) sup = true; } }
+      else if (isCeilK(q.type)) { sup = false;
+        for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || j == i) continue;
+          if (isWallK(r.type) && fabsf(r.y + WHT[r.type] - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f) sup = true;
+          else if (isCeilK(r.type) && fabsf(r.y - q.y) < .3f && hypotf(r.x - q.x, r.z - q.z) < CELLW*1.2f) sup = true; } }
+      if (!sup) { dead[i] = 1; ch = true; } } }
+  pcRebuild(dead);
+}
+static void hammerAct() {
+  int a = gk(20);
+  if (hIdx < 0 || hIdx >= (int)pcs.size()) { say("Наведите на постройку"); return; }
+  if (!hOk) { say(hWhy[0] ? hWhy : "Нельзя"); sfx(5); return; }
+  Pc& p = pcs[hIdx];
+  if (a >= 1 && a <= 4) {
+    static const char* NM[5] = {"", "Улучшено: дерево", "Улучшено: камень", "Улучшено: металл", "Улучшено: МВК"};
+    upPay(a, COST[p.type]*TMUL[a]); p.tier = a; shDirty = true; sfx(1); say(NM[a]);
+  } else if (a == 5) {
+    auto turn = [&](int i, float dy, int dh) { Pc& q = pcs[i]; q.yaw += dy; q.hinge *= dh; pcx[i].c = cosf(q.yaw); pcx[i].s = sinf(q.yaw); pcMat(pcx[i].M, q); };
+    if (p.type == 7) turn(hIdx, 0.f, -1);
+    else { turn(hIdx, 3.14159265f, 1); float ox = p.x, oy = p.y, oz = p.z;
+      if (p.type == 2) for (int j : pdoor) { const Pc& d = pcs[j]; if (fabsf(d.x - ox) < .3f && fabsf(d.z - oz) < .3f && fabsf(d.y - oy) < .5f) turn(j, 3.14159265f, 1); } }
+    shDirty = true; sfx(1); say("Повёрнуто");
+  } else if (a == 6) { demolish(hIdx); hIdx = -1; sfx(5); say("Снесено"); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void useAct();   // the «Использовать» button: a door, a drink
@@ -1627,7 +1750,7 @@ static void update(float dt) {
     deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
   if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
   if (slp == 3 && gk(16)) {   // the respawn button of the death screen
-    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
+    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = hqm = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
     slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0, 0, 0); sleepInfo(1); }
   if (slp == 1) { slT += dt; if (slT > slNext) { slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = slRnd() < .5f ? 0 : 1; } }   // the sleeper switches between the two lying clips every 10..30 s
   if (slp == 1 || slp == 3) { slK = fminf(1.f, slK + dt/(slp == 3 ? 1.6f : .6f)); slDk = fmaxf(0.f, fminf(1.f, slDk + (slp == 3 ? dt/2.5f : -dt/.6f))); }
@@ -2151,29 +2274,33 @@ static void drawGrass(const Frus& f) {
     if (inFrus(f, g->cx*(float)GCN, g->y0 - .1f, g->cz*(float)GCN, g->cx*(float)GCN + GCN, g->y1 + .1f, g->cz*(float)GCN + GCN)) bufDraw(g->vbo, g->n); }
 }
 // ---- building pieces: instanced drawing (one draw call per piece type instead of one per piece) ----
-static bool instOk = false; static GLuint instVbo[4] = {0, 0, 0, 0}; static vector<float> imat[8];   // instance buffers: pieces / pieces shadow / plants / plants shadow (a buffer is never refilled in the frame that drew from it)
+static bool instOk = false; static GLuint instVbo[4] = {0, 0, 0, 0}; static vector<float> imat[NK];   // instance buffers: pieces / pieces shadow / plants / plants shadow (a buffer is never refilled in the frame that drew from it)
 static void drawPcsInst(const Frus& f, bool shadow) {
   if (!mReady || pcs.empty()) return;
-  for (int m = 0; m < 8; m++) imat[m].clear();
-  for (size_t i = 0; i < pcs.size(); i++) { const Pc& p = pcs[i]; if (!mCnt[p.type]) continue;
+  for (int m = 0; m < NK; m++) imat[m].clear();
+  for (size_t i = 0; i < pcs.size(); i++) { const Pc& p = pcs[i]; int K = KI(setOf(p), p.type); if (!mCnt[K]) continue;
     float dx = p.x - px, dz = p.z - pz; if (!shadow && dx*dx + dz*dz > 16900.f) continue;
     if (!inFrus(f, p.x - 3.4f, p.y - 1.f, p.z - 3.4f, p.x + 3.4f, p.y + 6.f, p.z + 3.4f)) continue;
-    imat[p.type].insert(imat[p.type].end(), pcx[i].M, pcx[i].M + 16); }
-  int ui = shadow ? U_SINST : U_INST, um = shadow ? U_SMM : U_MM; int off[8], tot = 0;
-  for (int m = 0; m < 8; m++) { off[m] = tot; tot += (int)imat[m].size()/16; }
+    imat[K].insert(imat[K].end(), pcx[i].M, pcx[i].M + 16); }
+  int ui = shadow ? U_SINST : U_INST, um = shadow ? U_SMM : U_MM; int off[NK], tot = 0;
+  for (int m = 0; m < NK; m++) { off[m] = tot; tot += (int)imat[m].size()/16; }
   GLuint ib = instVbo[shadow ? 1 : 0];
   if (instOk && tot) {   // all piece matrices of this pass in one upload, the draws pick their slice with the attribute offset
-    static vector<float> all; all.clear(); for (int m = 0; m < 8; m++) all.insert(all.end(), imat[m].begin(), imat[m].end());
+    static vector<float> all; all.clear(); for (int m = 0; m < NK; m++) all.insert(all.end(), imat[m].begin(), imat[m].end());
     glBindBuffer(GL_ARRAY_BUFFER, ib); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)all.size()*4, all.data(), GL_STREAM_DRAW);
     for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribDivisorANGLE(2 + k, 1); }
     uF(ui, 1.f);
   }
-  for (int m = 0; m < 8; m++) { int n = (int)imat[m].size()/16; if (!n) continue;
-    glBindBuffer(GL_ARRAY_BUFFER, mVbo[m]); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[m]);
-    if (instOk) {
-      glBindBuffer(GL_ARRAY_BUFFER, ib); for (int k = 0; k < 4; k++) glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(off[m]*64 + k*16));
-      glDrawElementsInstancedANGLE(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0, n);
-    } else for (int q = 0; q < n; q++) { uMat(um, &imat[m][q*16]); glDrawElements(GL_TRIANGLES, mCnt[m], GL_UNSIGNED_SHORT, 0); }
+  for (int q = 0; q < NS; q++) {
+    bool any = false; for (int m = 0; m < NT && !any; m++) any = !imat[KI(q, m)].empty(); if (!any) continue;
+    if (!shadow) bindSet(q);   // the textures of this tier
+    for (int m = 0; m < NT; m++) { int K = KI(q, m), n = (int)imat[K].size()/16; if (!n) continue;
+      glBindBuffer(GL_ARRAY_BUFFER, mVbo[K]); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIbo[K]);
+      if (instOk) {
+        glBindBuffer(GL_ARRAY_BUFFER, ib); for (int k = 0; k < 4; k++) glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(off[K]*64 + k*16));
+        glDrawElementsInstancedANGLE(GL_TRIANGLES, mCnt[K], GL_UNSIGNED_SHORT, 0, n);
+      } else for (int u = 0; u < n; u++) { uMat(um, &imat[K][u*16]); glDrawElements(GL_TRIANGLES, mCnt[K], GL_UNSIGNED_SHORT, 0); }
+    }
   }
   if (instOk && tot) { uF(ui, 0.f); for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); } }
   uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -2184,8 +2311,7 @@ struct TrSp { bool ok; float bb[6], R; GLuint tex[4]; TrPart p[3][2]; vector<flo
 static TrSp TS[NSP]; static GLuint trTexId[64]; static bool trTexOk[64]; static int trStage = 0, trNext = 0;
 static vector<float> tinst[NSP][3];
 static void restoreModelTex() {   // the plants borrow texture units 2..5 while they are drawn: give them back to the building pieces
-  for (int k = 0; k < 6; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, (mReady && mTexOk[k]) ? mTex[k] : dummyTex); }
-  glActiveTexture(GL_TEXTURE0);
+  bindSet(curSet);
 }
 static void trHitBuild(int s, const vector<V>& v, const vector<unsigned short>& ix) {   // the trunk of a species as a small triangle list: the axle and radius first (the same measure the page uses for the collision), then the triangles close to the axle
   TrSp& t = TS[s]; double sx = 0, sz = 0; int n = 0;
@@ -2437,7 +2563,8 @@ static bool sparkHit(NChunk* c, int k, const float* o, const float* d, float bt)
 }
 static void act() {
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
-  if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item
+  if (mode == 4) { hammerAct(); return; }   // the mallet: upgrade / rotate / demolish the piece under the crosshair
+  if (mode == 1 || mode == 2) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item, 4 mallet
   for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
   if (mode == 3) { if (hgt(px + fx*3, pz + fz*3) < -.2f) { thirst = fminf(100.f, thirst + 18); say("Пьёшь воду"); sfx(7); } return; }   // bare hands: drink, open doors, nothing to chop
   float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}; NChunk* bc; int bi; float bt;
@@ -2676,7 +2803,7 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
-  if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); drawModel(g.type, M, false); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
+  if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, gh.open, 0.f, gh.tier}; float M[16]; pcMat(M, g); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); bindSet(setOf(g)); if (gh.hm) glDepthFunc(GL_LEQUAL); drawModel(KI(setOf(g), g.type), M, false); if (gh.hm) glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
 }
 static void quadUV(float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz, float e) {
