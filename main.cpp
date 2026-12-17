@@ -1411,13 +1411,13 @@ static void dustOne(float x, float y, float z, float ox, float oz, float spd, fl
   if (dust.size() > 600) return;
   float a = rnd()*6.2832f, j = spd*.5f*rnd(), sp = spd*(.35f + .65f*rnd()); const float* c = DUSTC[tier < 0 ? 0 : tier > 4 ? 4 : tier]; float br = .86f + .28f*rnd();
   Dust d; d.x = x; d.y = y; d.z = z; d.vx = ox*sp + cosf(a)*j; d.vz = oz*sp + sinf(a)*j; d.vy = up*(.3f + .9f*rnd());
-  d.age = 0; d.life = .9f + rnd()*.9f; d.d0 = .55f + rnd()*.55f; d.d1 = d.d0*(2.3f + rnd()*1.4f); d.a0 = .26f + .2f*rnd(); d.cr = c[0]*br; d.cg = c[1]*br; d.cb = c[2]*br;
+  d.age = 0; d.life = .9f + rnd()*.9f; d.d0 = .7f + rnd()*.6f; d.d1 = d.d0*(2.3f + rnd()*1.4f); d.a0 = .36f + .24f*rnd(); d.cr = c[0]*br; d.cg = c[1]*br; d.cb = c[2]*br;
   dust.push_back(d);
 }
 static void dustPiece(const Pc& p, int kind) {   // kind: 0 placed, 1 upgraded, 2 demolished
   float spd = kind == 2 ? 2.4f : kind == 1 ? 1.6f : 1.3f, up = kind == 2 ? 1.5f : 1.f; int tier = p.type == 7 ? 1 : p.tier, ex = kind == 2 ? 10 : 0;
   if (isWallK(p.type) || p.type == 7) {   // along the width, over the height; blown out to both sides of the wall
-    float hw = HW[p.type], hh = p.type == 7 ? DOORH : WHT[p.type]; int n = (p.type == 7 ? 10 : (int)(14 + 8*hw)) + ex;
+    float hw = HW[p.type], hh = p.type == 7 ? DOORH : WHT[p.type]; int n = (p.type == 7 ? 10 : (int)(20 + 10*hw)) + ex;
     for (int i = 0; i < n; i++) { float lx = (rnd()*2.f - 1.f)*hw, ly = rnd()*hh, lz = (rnd()*2.f - 1.f)*.2f, wx, wz; loc2w(p, lx, lz, wx, wz); float sg = lz > 0 ? 1.f : -1.f;
       dustOne(wx, p.y + ly, wz, sinf(p.yaw)*sg, cosf(p.yaw)*sg, spd, up, tier); }
   } else {   // a foundation / a ceiling: across the footprint, out from its middle; a foundation also at its foot
