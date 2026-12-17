@@ -86,7 +86,7 @@ static bool runOn = false;   // running: only with the «Бег» button held on
 static inline float eyeH() { return 1.7f - .45f*crK; }   // height of the eye over the feet
 static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
-static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 400, stone = 0, metal = 0, sulfur = 0, hqm = 0, mode = 0; static float thirst = 100;
+static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 1000, stone = 1000, metal = 1000, sulfur = 1000, hqm = 1000, mode = 0; static float thirst = 100;   // for building: 1000 of every resource to start with
 static char msg[96] = ""; static bool inBush = false; static Fin st = {-1}, lk = {-1};
 static double last = 0; static unsigned rs = 12345;
 
@@ -99,7 +99,8 @@ EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on, int ty), { w
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
 EM_JS(void, glbV, (const char* nm, float* dst), { HEAPF32.set(window.GL3[UTF8ToString(nm)].v, dst >> 2); });
 EM_JS(void, glbI, (const char* nm, unsigned short* dst), { HEAPU16.set(window.GL3[UTF8ToString(nm)].i, dst >> 1); });
-EM_JS(int, texUp, (int id, int k), { var im = window.TSLOT && window.TSLOT[k]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); if (k % 6 == 5) { g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); } else { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); } return 1; });
+// slot 5 of a tier = atlas (1024x1024): the single-use textures + the colour palette; slots 0..4 = repeating textures
+EM_JS(int, texUp, (int id, int k), { var im = window.TSLOT && window.TSLOT[k]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); if (k % 6 == 5) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); } else { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); } return 1; });
 EM_JS(float, glbB, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k < 6 ? m.bb[k] : k == 6 ? m.topw : k == 7 ? m.topd : m.piv[0]; });
 // ---- plant models: parsed / simplified by the loader in index.html (window.TR / TRT / TRNAMES / TRDY), uploaded and drawn further down ----
 EM_JS(int, trReady, (), { return window.TRDY ? 1 : 0; });
@@ -132,6 +133,7 @@ EM_JS(void, monClear, (), { window.MON = []; });
 EM_JS(void, monPush, (float x, float z, float yaw, int k), { window.MON.push([x, z, yaw, k]); });   // the full-screen map draws a badge and a name for each
 EM_JS(int, rsGet, (int* o), { var t = window.RS; if (!t) return 0; window.RS = null; for (var i = 0; i < 5; i++) HEAP32[(o >> 2) + i] = t[i] | 0; return 1; });   // test hook: window.RS = [wood, stone, metal, sulfur, hqm] sets the amounts
 EM_JS(void, pcInfo, (int n), { window.PCN = n; });
+EM_JS(void, dustInfo, (int n), { window.DN = n; });   // test hook: how many dust sprites are alive
 EM_JS(int, pcDbg, (), { return window.PCD ? 1 : 0; });   // test hook: window.PCD = 1 makes the game list every piece in window.PCS = [[type, x, y, z, yaw, tier], ...]
 EM_JS(void, pcDump, (int k, int ty, float x, float y, float z, float yaw, int tier), { if (k == 0) window.PCS = []; window.PCS.push([ty, x, y, z, yaw, tier]); });   // test hook: how many building pieces stand in the world
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
@@ -1401,10 +1403,40 @@ static void updGhost() {
   if (okp && wood < COST[sel]) { WHY("Не хватает дерева"); okp = false; }
   gh.ok = okp;   // the reason (gh.why) is only shown when the player presses the action button
 }
+// ---- dust puffs (a piece is placed / upgraded / demolished): soft round sprites that spread out, rise, thin out and fade; drawn in drawDust() ----
+struct Dust { float x, y, z, vx, vy, vz, age, life, d0, d1, a0, cr, cg, cb; };
+static vector<Dust> dust;
+static const float DUSTC[5][3] = {{.76f, .68f, .48f}, {.74f, .60f, .42f}, {.72f, .72f, .70f}, {.68f, .71f, .76f}, {.62f, .65f, .70f}};   // thatch, wood, stone, metal, high-quality metal
+static void dustOne(float x, float y, float z, float ox, float oz, float spd, float up, int tier) {
+  if (dust.size() > 600) return;
+  float a = rnd()*6.2832f, j = spd*.5f*rnd(), sp = spd*(.35f + .65f*rnd()); const float* c = DUSTC[tier < 0 ? 0 : tier > 4 ? 4 : tier]; float br = .86f + .28f*rnd();
+  Dust d; d.x = x; d.y = y; d.z = z; d.vx = ox*sp + cosf(a)*j; d.vz = oz*sp + sinf(a)*j; d.vy = up*(.3f + .9f*rnd());
+  d.age = 0; d.life = .9f + rnd()*.9f; d.d0 = .55f + rnd()*.55f; d.d1 = d.d0*(2.3f + rnd()*1.4f); d.a0 = .26f + .2f*rnd(); d.cr = c[0]*br; d.cg = c[1]*br; d.cb = c[2]*br;
+  dust.push_back(d);
+}
+static void dustPiece(const Pc& p, int kind) {   // kind: 0 placed, 1 upgraded, 2 demolished
+  float spd = kind == 2 ? 2.4f : kind == 1 ? 1.6f : 1.3f, up = kind == 2 ? 1.5f : 1.f; int tier = p.type == 7 ? 1 : p.tier, ex = kind == 2 ? 10 : 0;
+  if (isWallK(p.type) || p.type == 7) {   // along the width, over the height; blown out to both sides of the wall
+    float hw = HW[p.type], hh = p.type == 7 ? DOORH : WHT[p.type]; int n = (p.type == 7 ? 10 : (int)(14 + 8*hw)) + ex;
+    for (int i = 0; i < n; i++) { float lx = (rnd()*2.f - 1.f)*hw, ly = rnd()*hh, lz = (rnd()*2.f - 1.f)*.2f, wx, wz; loc2w(p, lx, lz, wx, wz); float sg = lz > 0 ? 1.f : -1.f;
+      dustOne(wx, p.y + ly, wz, sinf(p.yaw)*sg, cosf(p.yaw)*sg, spd, up, tier); }
+  } else {   // a foundation / a ceiling: across the footprint, out from its middle; a foundation also at its foot
+    float R = HW[p.type]*.95f; bool fl = isFloorK(p.type); int n = (fl ? 28 : 20) + ex*2;
+    for (int i = 0; i < n; i++) { float a = rnd()*6.2832f, r = R*(.45f + .6f*rnd()), ca = cosf(a), sa = sinf(a), y;
+      if (fl) y = (i & 1) ? p.y + FT - rnd()*1.1f : p.y + .2f + rnd()*1.4f; else y = p.y + (rnd() - .3f)*.5f;
+      dustOne(p.x + ca*r, y, p.z + sa*r, ca, sa, spd, up, tier); }
+  }
+}
+static void dustTick(float dt) {
+  if (dust.empty()) return; dt = fminf(dt, .05f); float k = expf(-1.7f*dt); size_t w = 0;
+  for (size_t i = 0; i < dust.size(); i++) { Dust d = dust[i]; d.age += dt; if (d.age >= d.life) continue;
+    d.vx *= k; d.vz *= k; d.vy = d.vy*k + .3f*dt; d.x += d.vx*dt; d.y += d.vy*dt; d.z += d.vz*dt; dust[w++] = d; }
+  dust.resize(w);
+}
 static void place() {
   if (!gh.on) return;
   if (!gh.ok) { if (gh.why[0]) say(gh.why); return; }
-  pcAdd({gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f, 0}); wood -= COST[gh.type]; sfx(1); shDirty = true;   // everything is built from thatch first (tier 0); the hammer upgrades it
+  Pc np = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, 0.f, 0.f, 0}; pcAdd(np); wood -= COST[gh.type]; sfx(1); shDirty = true; dustPiece(np, 0);   // everything is built from thatch first (tier 0); the hammer upgrades it
 }
 static void pcRebuild(const vector<char>& dead) {   // drop the pieces marked dead and rebuild the lists / grid
   vector<Pc> keep; keep.reserve(pcs.size()); for (size_t i = 0; i < pcs.size(); i++) if (!dead[i]) keep.push_back(pcs[i]);
@@ -1423,6 +1455,7 @@ static void demolish(int idx) {   // removes the piece and everything that no lo
           if (isWallK(r.type) && fabsf(r.y + WHT[r.type] - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f) sup = true;
           else if (isCeilK(r.type) && fabsf(r.y - q.y) < .3f && hypotf(r.x - q.x, r.z - q.z) < CELLW*1.2f) sup = true; } }
       if (!sup) { dead[i] = 1; ch = true; } } }
+  { int nd = 0; for (size_t i = 0; i < n && nd < 8; i++) if (dead[i]) { dustPiece(pcs[i], 2); nd++; } }
   pcRebuild(dead);
 }
 static void hammerAct() {
@@ -1432,14 +1465,14 @@ static void hammerAct() {
   Pc& p = pcs[hIdx];
   if (a >= 1 && a <= 4) {
     static const char* NM[5] = {"", "Улучшено: дерево", "Улучшено: камень", "Улучшено: металл", "Улучшено: МВК"};
-    upPay(a, COST[p.type]*TMUL[a]); p.tier = a; shDirty = true; sfx(1); say(NM[a]);
+    upPay(a, COST[p.type]*TMUL[a]); p.tier = a; shDirty = true; sfx(10 + a); say(NM[a]); dustPiece(p, 1);
   } else if (a == 5) {
     auto turn = [&](int i, float dy, int dh) { Pc& q = pcs[i]; q.yaw += dy; q.hinge *= dh; pcx[i].c = cosf(q.yaw); pcx[i].s = sinf(q.yaw); pcMat(pcx[i].M, q); };
     if (p.type == 7) turn(hIdx, 0.f, -1);
     else { turn(hIdx, 3.14159265f, 1); float ox = p.x, oy = p.y, oz = p.z;
       if (p.type == 2) for (int j : pdoor) { const Pc& d = pcs[j]; if (fabsf(d.x - ox) < .3f && fabsf(d.z - oz) < .3f && fabsf(d.y - oy) < .5f) turn(j, 3.14159265f, 1); } }
     shDirty = true; sfx(1); say("Повёрнуто");
-  } else if (a == 6) { demolish(hIdx); hIdx = -1; sfx(5); say("Снесено"); }
+  } else if (a == 6) { demolish(hIdx); hIdx = -1; sfx(10); say("Снесено"); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void useAct();   // the «Использовать» button: a door, a drink
@@ -1697,7 +1730,7 @@ static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes d
 }
 static void update(float dt) {
   PROF_SCOPE(1);
-  { int r[5]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } 
+  { int r[5]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } if (pcDbg()) dustInfo((int)dust.size()); 
   if (pcDbg()) { static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0); } }
   }
 
@@ -1758,7 +1791,7 @@ static void update(float dt) {
     deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
   if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
   if (slp == 3 && gk(16)) {   // the respawn button of the death screen
-    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = hqm = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
+    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = hqm = 1000; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
     slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0, 0, 0); sleepInfo(1); }
   if (slp == 1) { slT += dt; if (slT > slNext) { slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = slRnd() < .5f ? 0 : 1; } }   // the sleeper switches between the two lying clips every 10..30 s
   if (slp == 1 || slp == 3) { slK = fminf(1.f, slK + dt/(slp == 3 ? 1.6f : .6f)); slDk = fmaxf(0.f, fminf(1.f, slDk + (slp == 3 ? dt/2.5f : -dt/.6f))); }
@@ -2919,9 +2952,26 @@ static void drawSnow(const float* A, float ex, float ey, float ez, float lt) {  
   glDrawArrays(GL_POINTS, 0, n);
   glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
 }
+static const char* DSVS = "attribute vec4 p;attribute vec4 c;uniform mat4 m;uniform float ps;varying vec4 col;"
+  "void main(){vec4 q=m*vec4(p.xyz,1.);gl_Position=q;gl_PointSize=clamp(p.w*ps/max(q.w,.3),2.,256.);col=vec4(c.rgb,c.a*smoothstep(.3,1.6,q.w));}";
+static const char* DSFS = "precision mediump float;varying vec4 col;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),nz=sin(q.x*6.5+col.r*47.)*sin(q.y*5.5+col.g*41.)+.5*sin((q.x+q.y)*11.+col.b*29.);float a=(1.-smoothstep(.1,1.,r+.13*nz))*col.a;gl_FragColor=vec4(col.rgb*a,a);}";
+static GLuint dsProg = 0, dsVbo = 0; static GLint dsM = -1, dsP = -1;
+static void dustInit() { dsProg = cProg(DSVS, DSFS); dsM = glGetUniformLocation(dsProg, "m"); dsP = glGetUniformLocation(dsProg, "ps"); glGenBuffers(1, &dsVbo); }
+static void drawDust(const float* A, float lt) {   // after the opaque world: depth tested, no depth write, premultiplied alpha
+  if (!dsProg || dust.empty()) return;
+  static vector<float> b; b.clear(); float c = .3f + .7f*lt;
+  for (const Dust& d : dust) { float t = d.age/d.life, o = 1.f - t, sz = d.d0 + (d.d1 - d.d0)*(1.f - o*o), a = d.a0*o*o*fminf(1.f, t*9.f);
+    b.push_back(d.x); b.push_back(d.y); b.push_back(d.z); b.push_back(sz); b.push_back(d.cr*c); b.push_back(d.cg*c); b.push_back(d.cb*c); b.push_back(a); }
+  glUseProgram(dsProg); curV = -1; glUniformMatrix4fv(dsM, 1, 0, A); glUniform1f(dsP, H*.72f);
+  glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, dsVbo); glBufferData(GL_ARRAY_BUFFER, b.size()*4, b.data(), GL_STREAM_DRAW);
+  glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);
+  glDrawArrays(GL_POINTS, 0, (GLsizei)(b.size()/8));
+  glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
+}
 static void render(float dt) {
   PROF_SCOPE(0);
-  snowTick(dt);
+  snowTick(dt); dustTick(dt);
   grassBend(dt);
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
   dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
@@ -2998,6 +3048,7 @@ static void render(float dt) {
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
     glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
   if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
+  if (!dust.empty()) { glEnable(GL_DEPTH_TEST); drawDust(A, lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {
@@ -3131,7 +3182,7 @@ int main() {
 #ifdef NO_INST
   instOk = false;
 #endif
-  buildWorldProgs(); cloudInit(); sparkInit(); snowInit();
+  buildWorldProgs(); cloudInit(); sparkInit(); snowInit(); dustInit();
   uF(U_RM, 0.f); uMat(U_MM, ID4);
   { GLuint dt; glGenTextures(1, &dt); dummyTex = dt; glBindTexture(GL_TEXTURE_2D, dt); unsigned char w4[4] = {255, 255, 255, 255}; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, w4); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); for (int k = 2; k <= 7; k++) { glActiveTexture(GL_TEXTURE0 + k); glBindTexture(GL_TEXTURE_2D, dt); } glActiveTexture(GL_TEXTURE0); }
   { glGenTextures(1, &rTex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, rTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, RWN, RWN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);

@@ -553,7 +553,8 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <div id="gm"><div id="gs"><div id="gsl"><div id="gsq"><input id="gsi" type="text" placeholder="Поиск..." autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div><div id="gcats"></div></div><div id="gsr"></div></div></div>
 <script>
 window.ico=function(n){return n==='axe'?'<img src="icons/gun_icons/Tools/stone_axe.png" draggable="false">':'<i class="ic i-'+(n==='fist'?'aim':'hammer')+'"></i>';};window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
-window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
+window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",up_wood:encodeURI("sounds/build/Улучшить до дерева.m4a"),up_stone:encodeURI("sounds/build/Улучшение до камня.m4a"),up_metal:encodeURI("sounds/build/Улучшение до железа.m4a"),up_hqm:encodeURI("sounds/build/Улучшение до мвк.m4a"),walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
+function palUV(i){return [.5+((i&3)*128+64)/1024,.5+((i>>2)*128+64)/1024,0];}   /* colour i of the palette: a 128x128 cell in the lower right quarter of the 1024x1024 atlas */
 function glbParse(buf,reg,base){
   var dv=new DataView(buf),off=12,js=null,bin=null;
   while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);
@@ -573,14 +574,15 @@ function glbParse(buf,reg,base){
     if(nd.mesh!==undefined)js.meshes[nd.mesh].primitives.forEach(function(p){
       var P=acc(p.attributes.POSITION),U=p.attributes.TEXCOORD_0!==undefined?acc(p.attributes.TEXCOORD_0):null,Ix=p.indices!==undefined?acc(p.indices):null,
           ma=js.materials[p.material||0],pm=ma.pbrMetallicRoughness||{},pb=pm.baseColorTexture,code,uo=null,vb=V.length/6,n=P.length/3;
-      if(pb&&js.images[js.textures[pb.index].source].uri!==undefined){var key=new URL(js.images[js.textures[pb.index].source].uri,new URL(base||'',location.href)).href,sl=reg.h[key];   /* external texture: one of the 5 slots of this tier, otherwise its average colour in the palette */
+      if(pb&&js.images[js.textures[pb.index].source].uri!==undefined){var key=new URL(js.images[js.textures[pb.index].source].uri,new URL(base||'',location.href)).href,sl=reg.h[key];   /* external texture: a repeating one gets one of the slots 0..4, a single-use one (UV inside 0..1) a tile of the atlas in slot 5, the rest its average colour from the palette */
         if(sl!==undefined){code=20+sl;tex[sl]={uri:key};}
-        else{var pk='t:'+key,pi2=reg.pal.indexOf(pk);if(pi2<0){pi2=Math.min(reg.pal.length,15);reg.pal[pi2]=pk;}code=25;uo=[(pi2+.5)/16,.5];}}
+        else if(reg.atl&&reg.atl[key]!==undefined){var at=reg.atl[key];code=25;uo=[(at&1)*.5+.002,(at>>1)*.5+.002,.496];}
+        else{var pk='t:'+key,pi2=reg.pal.indexOf(pk);if(pi2<0){pi2=Math.min(reg.pal.length,15);reg.pal[pi2]=pk;}code=25;uo=palUV(pi2);}}
       else if(pb){var im=js.images[js.textures[pb.index].source],bv=js.bufferViews[im.bufferView],bo=bv.byteOffset||0,hs=fnv(bo,bv.byteLength),sl=reg.h[hs];
         if(sl===undefined){sl=reg.n<5?reg.n++:4;reg.h[hs]=sl;}code=20+sl;tex[sl]={mime:im.mimeType,off:bo,len:bv.byteLength};}
       else{var bc=pm.baseColorFactor||[1,1,1,1],key=[bc[0],bc[1],bc[2]].map(function(x){return Math.round(x*255);}).join(','),pi=reg.pal.indexOf(key);
-        if(pi<0){pi=Math.min(reg.pal.length,15);reg.pal[pi]=key;}code=25;uo=[(pi+.5)/16,.5];}
-      for(var k=0;k<n;k++){var x=P[k*3],y=P[k*3+1],z=P[k*3+2];V.push(W[0]*x+W[4]*y+W[8]*z+W[12],W[1]*x+W[5]*y+W[9]*z+W[13],W[2]*x+W[6]*y+W[10]*z+W[14],uo?uo[0]:(U?U[k*2]:0),uo?uo[1]:(U?U[k*2+1]:0),code);}
+        if(pi<0){pi=Math.min(reg.pal.length,15);reg.pal[pi]=key;}code=25;uo=palUV(pi);}
+      for(var k=0;k<n;k++){var x=P[k*3],y=P[k*3+1],z=P[k*3+2];V.push(W[0]*x+W[4]*y+W[8]*z+W[12],W[1]*x+W[5]*y+W[9]*z+W[13],W[2]*x+W[6]*y+W[10]*z+W[14],uo?(uo[2]&&U?uo[0]+Math.min(1,Math.max(0,U[k*2]))*uo[2]:uo[0]):(U?U[k*2]:0),uo?(uo[2]&&U?uo[1]+Math.min(1,Math.max(0,U[k*2+1]))*uo[2]:uo[1]):(U?U[k*2+1]:0),code);}
       var c=Ix?Ix.length:n;for(var j=0;j<c;j++)I.push(vb+(Ix?Ix[j]:j));
     });
     (nd.children||[]).forEach(function(c){walk(c,W);});}
@@ -594,24 +596,32 @@ function glbParse(buf,reg,base){
 
 
 /* Building models: models/Building/lv0..lv4 (thatch, wood, stone, metal, high-quality metal) + Subjects/door.glb. Every tier is a model set with its own textures
-   (models/Building/textures, the 5 most used textures of a tier are real textures, the rest are painted with their average colour); the game gets them as window.GL3['<set>_<piece>'] */
+   (models/Building/textures). Texture slots of a tier: 0..4 = textures that repeat (UV outside 0..1: logs, planks, bricks ...), slot 5 = a 1024x1024 atlas: up to 3 single-use textures (UV inside 0..1, e.g. the front and the back of a brick wall)
+   in the three upper quarters + the colour palette (untextured materials, textures that did not fit) in the lower right quarter; the game gets the models as window.GL3['<set>_<piece>'] */
 (function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway'],BASE='models/Building/',REG=[],jobs=[],s,m;
-window.GL3={};window.TSLOT=[];for(s=0;s<6;s++)REG[s]={n:0,h:{},pal:[],avg:{},order:[]};
+window.GL3={};window.TSLOT=[];for(s=0;s<6;s++)REG[s]={n:0,h:{},atl:{},atc:{},pal:[],avg:{},order:[]};
 function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':null;if(m===7)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
-function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null;while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);if(ct===0x4E4F534A){js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));break;}off+=8+cl;}
-  if(!js)return;js.meshes.forEach(function(me){me.primitives.forEach(function(p){var ma=js.materials[p.material||0],pb=ma&&ma.pbrMetallicRoughness&&ma.pbrMetallicRoughness.baseColorTexture;if(!pb)return;var im=js.images[js.textures[pb.index].source];if(im.uri===undefined)return;
-    var k=new URL(im.uri,new URL(base,location.href)).href;cnt[k]=(cnt[k]||0)+(p.indices!==undefined?js.accessors[p.indices].count:js.accessors[p.attributes.POSITION].count);});});}
+function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));else if(ct===0x004E4942)bin=new DataView(buf,off+8,cl);off+=8+cl;}
+  if(!js)return;
+  function out(ai){var a=js.accessors[ai];if(a.componentType!==5126||!bin)return true;if(a.min&&a.max)return a.min[0]<-.02||a.min[1]<-.02||a.max[0]>1.02||a.max[1]>1.02;   /* do the UVs leave the 0..1 square (then the texture has to repeat) */
+    var bv=js.bufferViews[a.bufferView],st=bv.byteStride||8,o=(bv.byteOffset||0)+(a.byteOffset||0);for(var k=0;k<a.count;k++){var u=bin.getFloat32(o+k*st,true),v=bin.getFloat32(o+k*st+4,true);if(u<-.02||v<-.02||u>1.02||v>1.02)return true;}return false;}
+  js.meshes.forEach(function(me){me.primitives.forEach(function(p){var ma=js.materials[p.material||0],pb=ma&&ma.pbrMetallicRoughness&&ma.pbrMetallicRoughness.baseColorTexture;if(!pb)return;var im=js.images[js.textures[pb.index].source];if(im.uri===undefined)return;
+    var k=new URL(im.uri,new URL(base,location.href)).href,e=cnt[k]||(cnt[k]={n:0,rep:false});e.n+=(p.indices!==undefined?js.accessors[p.indices].count:js.accessors[p.attributes.POSITION].count);if(p.attributes.TEXCOORD_0===undefined||out(p.attributes.TEXCOORD_0))e.rep=true;});});}
 function img(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=512;var g=c.getContext('2d');g.drawImage(bm,0,0,512,512);
   var c1=document.createElement('canvas');c1.width=c1.height=1;var g1=c1.getContext('2d');g1.drawImage(bm,0,0,1,1);var d=g1.getImageData(0,0,1,1).data;return {c:c,avg:d[0]+','+d[1]+','+d[2]};});}
 for(s=0;s<6;s++)for(m=0;m<11;m++){var u=url(s,m);if(u)jobs.push({s:s,m:m,u:u});}
 Promise.all(jobs.map(function(j){return fetch(j.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
   var cnt=[];for(var q=0;q<6;q++)cnt[q]={};
   jobs.forEach(function(j){if(j.b)try{uris(j.b,j.u,cnt[j.s]);}catch(e){}});
-  for(var q=0;q<6;q++){var r=REG[q],ks=Object.keys(cnt[q]).sort(function(a,b){return cnt[q][b]-cnt[q][a];});r.order=ks;ks.slice(0,5).forEach(function(k,i){r.h[k]=i;});}
+  for(var q=0;q<6;q++){var r=REG[q],ks=Object.keys(cnt[q]).sort(function(a,b){return cnt[q][b].n-cnt[q][a].n;}),ni=0,na=0;r.order=ks;
+    ks.forEach(function(k){var e=cnt[q][k];if(e.rep){if(ni<5)r.h[k]=ni++;}else if(na<3)r.atl[k]=na++;});}
   jobs.forEach(function(j){if(!j.b)return;try{window.GL3[j.s+'_'+PN[j.m]]=glbParse(j.b,REG[j.s],j.u);}catch(e){console.warn('model',j.u,e);}});
-  var all=[];REG.forEach(function(r,q){r.order.forEach(function(k){all.push(img(k).then(function(t){if(r.h[k]!==undefined)window.TSLOT[q*6+r.h[k]]=t.c;else r.avg[k]=t.avg;},function(){}));});});
+  var all=[];REG.forEach(function(r,q){r.order.forEach(function(k){all.push(img(k).then(function(t){if(r.h[k]!==undefined)window.TSLOT[q*6+r.h[k]]=t.c;else if(r.atl[k]!==undefined)r.atc[k]=t.c;else r.avg[k]=t.avg;},function(){}));});});
   return Promise.all(all);}).then(function(){
-  REG.forEach(function(r,q){var c=document.createElement('canvas');c.width=16;c.height=1;var g=c.getContext('2d');r.pal.forEach(function(k,i){g.fillStyle='rgb('+(k.indexOf('t:')===0?(r.avg[k.slice(2)]||'128,128,128'):k)+')';g.fillRect(i,0,1,1);});window.TSLOT[q*6+5]=c;});
+  REG.forEach(function(r,q){var c=document.createElement('canvas');c.width=c.height=1024;var g=c.getContext('2d'),k;
+    for(k in r.atl){if(r.atc[k]){var t=r.atl[k];g.drawImage(r.atc[k],(t&1)*512,(t>>1)*512);}}
+    r.pal.forEach(function(k,i){g.fillStyle='rgb('+(k.indexOf('t:')===0?(r.avg[k.slice(2)]||'128,128,128'):k)+')';g.fillRect(512+(i&3)*128,512+(i>>2)*128,128,128);});
+    window.TSLOT[q*6+5]=c;});
   window.G[11]=1;});})();
 (function(){
 /* The building plan ring and the mallet ring. An item is white when it can be used, grey when the materials are missing (or it does not fit), red under the finger.
@@ -959,10 +969,10 @@ var tries=0,iv=setInterval(function(){if(window.G[11]||++tries>60){clearInterval
 try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){return;}}
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   /* iOS 17+: the sound is heard with the silent switch on */
 /* surfaces (the game sends the index): 0 grass, 1 sand, 2 snow, 3 concrete (road / monument yard); every surface has a walking and a running loop */
-var SFS=['grass','sand','snow','concrete'],STP=[],N=['jump_grass','bush','morning','evening','place','hit_stone','break_stone','hit_cross','hit_star'],B={},L={},EV=0,I={};
+var SFS=['grass','sand','snow','concrete'],STP=[],N=['jump_grass','bush','morning','evening','place','up_wood','up_stone','up_metal','up_hqm','hit_stone','break_stone','hit_cross','hit_star'],B={},L={},EV=0,I={};
 SFS.forEach(function(s){STP.push('walk_'+s,'run_'+s);});N=STP.concat(N);
 /* one-shot samples: the silence before the hit is cut off, the level is brought to a common peak (the files come from different recordings) */
-var TG={hit_stone:.8,break_stone:.85,hit_cross:.5,hit_star:.7};
+var TG={hit_stone:.8,break_stone:.85,hit_cross:.5,hit_star:.7,up_wood:.85,up_stone:.85,up_metal:.85,up_hqm:.85};
 function prep(n,b){if(TG[n]===undefined&&n!=='place')return;var d=b.getChannelData(0),k,pk=0,f=-1,a;for(k=0;k<d.length;k++){a=d[k]<0?-d[k]:d[k];if(a>pk)pk=a;if(f<0&&a>.004)f=k;}
 I[n]={off:Math.max(0,(f<0?0:f)/b.sampleRate-.004),g:TG[n]&&pk>.01?TG[n]/pk:1};}
 /* the sounds are downloaded in parallel but decoded one at a time: no start-up burst */
@@ -1000,13 +1010,14 @@ else if(id===4){var b=1320*r;tn(t,.7,b,b,.2);tn(t+.02,.55,b*1.5,b*1.5,.14);tn(t+
 else if(id===5){nz(t,.22,'bandpass',450*r,1500*r,.9,.45);}   /* a swing that hit nothing */
 else if(id===6){tn(t,.45,95*r,40*r,.55);nz(t,.5,'lowpass',1400,200,.6,.5);nz(t+.05,.3,'bandpass',700,300,.8,.3);}   /* the tree / the rock is used up */
 else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}}   /* a gulp of water */
-/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken */
+/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal */
 window.audioEvent=function(id){EV++;if(AC.state!=='running')return;var r=.95+Math.random()*.1;
 try{if(id===1)once('place',.9);
 else if(id===3){if(!once('hit_stone',.95,r))synth(3);}
 else if(id===8){if(!once('hit_cross',.8,r))synth(4);}
 else if(id===9){if(!once('hit_star',.9,r))synth(4);}
 else if(id===10){if(!once('break_stone',1))synth(6);}
+  else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}
 else if(id>=2&&id<=7)synth(id);}catch(e){}};
 var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
 var LS=[0,0];
@@ -1535,6 +1546,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'40',d:'17 декабря',a:['Дымок пыли как в Rust: при постановке, улучшении и сносе детали вокруг неё поднимается облачко пыли (цвет зависит от материала: солома, дерево, камень, металл, МВК)','4 новых звука улучшения: отдельный звук для улучшения до дерева, камня, металла и МВК; при сносе играет звук разрушения','Для постройки в начале (и после возрождения) выдаётся по 1000 каждого ресурса: дерево, камень, металл, сера, МВК'],f:['Внутренние стороны деревянных и каменных стен больше не тёмно-серые без текстуры: у дерева доски, у камня кирпич — с обеих сторон','У фундамента и перекрытий (дерево, камень) тоже появились текстуры на верхней и боковых сторонах — раньше они красились одним цветом','Текстуры уровней теперь раздаются по умному: повторяющиеся (брёвна, доски, камень) получают свои слоты, одиночные упаковываются в общий атлас, чтобы ни одна сторона не оставалась плоской']},
 {v:'39',d:'16 декабря',a:['Киянка — новый предмет в быстрой панели (слот 4) с красивой иконкой без фона. Наведи на постройку и выбери в меню киянки действие: улучшить до дерева (топор), камня (мастерок), металла (ключ), МВК (болгарка), повернуть (стрелка) или снести (шар)','Кольцо киянки и кольцо плана постройки в новом виде: тёмные сектора и белые иконки; если не хватает материалов (например 0 дерева) — сектор и иконка серые, под пальцем — красный, а в центре написано, чего не хватает','Постройки теперь по уровням: план ставит соломенную деталь (уровень 0), киянкой её можно улучшить до дерева (1), камня (2), металла (3) и МВК (4). Цена улучшения считается от цены плана; МВК пока не добыть, поэтому он всегда серый','Подключены все модели из models/Building (lv0–lv4) вместе с текстурами из папки models/Building/textures','Новые детали в плане с иконками: треугольный фундамент, треугольный потолок и двойной проём. Треугольники примыкают к рёбрам фундаментов и потолков, стены ставятся на любые их стороны','Снос детали киянкой: вместе с ней падают то, что на ней держалось (двери, стены, потолки)'],f:['Постройки снова видны: игра больше не ищет удалённые старые модели в корне папки models, а берёт новые из models/Building']},
 {v:'38',d:'15 декабря',a:['В инвентаре лежат все иконки из GitHub: инструменты (железный топор, кирки), оружие (копья, пистолет, револьвер, двустволка, берданка, калашников, ракетница), патроны, верстак, сумка, C4 и бомба','Предмет из панели быстрого доступа показывается на большой кнопке действия: возьми его — иконка на кнопке станет им'],f:['Иконки здоровья, воды и еды теперь белые, как остальные']},
 {v:'37',d:'15 декабря',a:['Твои иконки (icons/ui) на кнопках: прыжок, присед, бег, использовать, карта, мир, настройки, рюкзак, молоток, пустая рука','Иконки здоровья, воды и еды из набора, цвета сохранены: красный, голубой, оранжевый','Кнопка действия показывает каменный топор из icons/gun_icons/Tools','Про запас оставлены только нужные иконки: дверь, замок, ключ, костёр, сундук, ящик, броня, палатка, дом, снег, солнце, температура, кирка, гаечный ключ'],f:['Иконки здоровья, воды и еды не налезают на цифры','Убрано лишнее из папок иконок: луки, арбалет, дубликаты картинок и пустые файлы']},
