@@ -555,7 +555,7 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 window.ico=function(n){return n==='axe'?'<img src="icons/gun_icons/Tools/stone_axe.png" draggable="false">':'<i class="ic i-'+(n==='fist'?'aim':'hammer')+'"></i>';};window.G=new Float64Array(32);   // input / event slots shared with the game (typed array: fast monomorphic access); G[12] = "generate a new world" request from the menu
 window.SU={walk_grass:"sounds/steps/walk_grass.mp3",run_grass:"sounds/steps/run_grass.mp3",walk_sand:"sounds/steps/walk_sand.mp3",run_sand:"sounds/steps/run_sand.mp3",walk_snow:"sounds/steps/walk_snow.mp3",run_snow:"sounds/steps/run_snow.mp3",jump_grass:"sounds/steps/jump_grass.mp3",bush:"sounds/ambient/bush.mp3",morning:"sounds/ambient/morning.mp3",evening:"sounds/ambient/evening.mp3",place:"sounds/build/place.m4a",up_wood:encodeURI("sounds/build/Улучшить до дерева.m4a"),up_stone:encodeURI("sounds/build/Улучшение до камня.m4a"),up_metal:encodeURI("sounds/build/Улучшение до железа.m4a"),up_hqm:encodeURI("sounds/build/Улучшение до мвк.m4a"),walk_concrete:"sounds/steps/concrete_walk.mp3",run_concrete:"sounds/steps/concrete_run.mp3",hit_stone:"sounds/Resource_smaking/Blow_stone.m4a",break_stone:"sounds/Resource_smaking/Destruction_stone.m4a",hit_cross:"sounds/Resource_smaking/Hit_cross.mp3",hit_star:"sounds/Resource_smaking/Udall_star.m4a",music:"sounds/menu/menu_music.m4a"};
 function palUV(i){return [.5+((i&3)*128+64)/1024,.5+((i>>2)*128+64)/1024,0];}   /* colour i of the palette: a 128x128 cell in the lower right quarter of the 1024x1024 atlas */
-function glbParse(buf,reg,base){
+function glbParse(buf,reg,base,only){
   var dv=new DataView(buf),off=12,js=null,bin=null;
   while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);
     if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));
@@ -569,9 +569,9 @@ function glbParse(buf,reg,base){
     return [(1-2*(y*y+z*z))*s[0],(2*(x*y+z*w))*s[0],(2*(x*z-y*w))*s[0],0,(2*(x*y-z*w))*s[1],(1-2*(x*x+z*z))*s[1],(2*(y*z+x*w))*s[1],0,(2*(x*z+y*w))*s[2],(2*(y*z-x*w))*s[2],(1-2*(x*x+y*y))*s[2],0,t[0],t[1],t[2],1];}
   function mm(a,b){var o=new Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
   var V=[],I=[],piv=[.9189,0,0],tex={};
-  function walk(ni,M){var nd=js.nodes[ni],W=mm(M,mat(nd));
-    if(/hinge/i.test(nd.name||''))piv=[W[12],W[13],W[14]];
-    if(nd.mesh!==undefined)js.meshes[nd.mesh].primitives.forEach(function(p){
+  function walk(ni,M,inc){var nd=js.nodes[ni],W=mm(M,mat(nd));inc=inc||!only||only.test(nd.name||'');   /* only: the name of a node whose subtree is wanted (one leaf of a double door) */
+    if(inc&&/hinge/i.test(nd.name||''))piv=[W[12],W[13],W[14]];
+    if(inc&&nd.mesh!==undefined)js.meshes[nd.mesh].primitives.forEach(function(p){
       var P=acc(p.attributes.POSITION),U=p.attributes.TEXCOORD_0!==undefined?acc(p.attributes.TEXCOORD_0):null,Ix=p.indices!==undefined?acc(p.indices):null,
           ma=js.materials[p.material||0],pm=ma.pbrMetallicRoughness||{},pb=pm.baseColorTexture,code,uo=null,vb=V.length/6,n=P.length/3;
       if(pb&&js.images[js.textures[pb.index].source].uri!==undefined){var key=new URL(js.images[js.textures[pb.index].source].uri,new URL(base||'',location.href)).href,sl=reg.h[key];   /* external texture: a repeating one gets one of the slots 0..4, a single-use one (UV inside 0..1) a tile of the atlas in slot 5, the rest its average colour from the palette */
@@ -585,8 +585,8 @@ function glbParse(buf,reg,base){
       for(var k=0;k<n;k++){var x=P[k*3],y=P[k*3+1],z=P[k*3+2];V.push(W[0]*x+W[4]*y+W[8]*z+W[12],W[1]*x+W[5]*y+W[9]*z+W[13],W[2]*x+W[6]*y+W[10]*z+W[14],uo?(uo[2]&&U?uo[0]+Math.min(1,Math.max(0,U[k*2]))*uo[2]:uo[0]):(U?U[k*2]:0),uo?(uo[2]&&U?uo[1]+Math.min(1,Math.max(0,U[k*2+1]))*uo[2]:uo[1]):(U?U[k*2+1]:0),code);}
       var c=Ix?Ix.length:n;for(var j=0;j<c;j++)I.push(vb+(Ix?Ix[j]:j));
     });
-    (nd.children||[]).forEach(function(c){walk(c,W);});}
-  js.scenes[js.scene||0].nodes.forEach(function(n){walk(n,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);});
+    (nd.children||[]).forEach(function(c){walk(c,W,inc);});}
+  js.scenes[js.scene||0].nodes.forEach(function(n){walk(n,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],false);});
   var mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],k,a;
   for(k=0;k<V.length;k+=6)for(a=0;a<3;a++){if(V[k+a]<mn[a])mn[a]=V[k+a];if(V[k+a]>mx[a])mx[a]=V[k+a];}
   var a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,ty=mx[1]-.6;   /* deck extent: only the top part (legs may splay out) */
@@ -598,9 +598,9 @@ function glbParse(buf,reg,base){
 /* Building models: models/Building/lv0..lv4 (thatch, wood, stone, metal, high-quality metal) + Subjects/door.glb. Every tier is a model set with its own textures
    (models/Building/textures). Texture slots of a tier: 0..4 = textures that repeat (UV outside 0..1: logs, planks, bricks ...), slot 5 = a 1024x1024 atlas: up to 3 single-use textures (UV inside 0..1, e.g. the front and the back of a brick wall)
    in the three upper quarters + the colour palette (untextured materials, textures that did not fit) in the lower right quarter; the game gets the models as window.GL3['<set>_<piece>'] */
-(function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway'],BASE='models/Building/',REG=[],jobs=[],s,m;
-window.GL3={};window.TSLOT=[];for(s=0;s<6;s++)REG[s]={n:0,h:{},atl:{},atc:{},pal:[],avg:{},order:[]};
-function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':null;if(m===7)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
+(function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway','leaf_r','leaf_l','leafw_r','leafw_l','item'],BASE='models/Building/',IT=['wardrobe','furnace','sleeping_bag'],NSET=9,REG=[],jobs=[],s,m;
+window.GL3={};window.TSLOT=[];for(s=0;s<NSET;s++)REG[s]={n:0,h:{},atl:{},atc:{},pal:[],avg:{},order:[]};
+function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':m===11||m===12?BASE+'Subjects/double_door_leaves_n.glb':m===13||m===14?BASE+'Subjects/double_door_leaves.glb':null;if(s>5)return m===15?BASE+'Subjects/'+IT[s-6]+'.glb':null;if(m===7||m>10)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
 function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));else if(ct===0x004E4942)bin=new DataView(buf,off+8,cl);off+=8+cl;}
   if(!js)return;
   function out(ai){var a=js.accessors[ai];if(a.componentType!==5126||!bin)return true;if(a.min&&a.max)return a.min[0]<-.02||a.min[1]<-.02||a.max[0]>1.02||a.max[1]>1.02;   /* do the UVs leave the 0..1 square (then the texture has to repeat) */
@@ -609,13 +609,13 @@ function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;whi
     var k=new URL(im.uri,new URL(base,location.href)).href,e=cnt[k]||(cnt[k]={n:0,rep:false});e.n+=(p.indices!==undefined?js.accessors[p.indices].count:js.accessors[p.attributes.POSITION].count);if(p.attributes.TEXCOORD_0===undefined||out(p.attributes.TEXCOORD_0))e.rep=true;});});}
 function img(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=512;var g=c.getContext('2d');g.drawImage(bm,0,0,512,512);
   var c1=document.createElement('canvas');c1.width=c1.height=1;var g1=c1.getContext('2d');g1.drawImage(bm,0,0,1,1);var d=g1.getImageData(0,0,1,1).data;return {c:c,avg:d[0]+','+d[1]+','+d[2]};});}
-for(s=0;s<6;s++)for(m=0;m<11;m++){var u=url(s,m);if(u)jobs.push({s:s,m:m,u:u});}
-Promise.all(jobs.map(function(j){return fetch(j.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
-  var cnt=[];for(var q=0;q<6;q++)cnt[q]={};
-  jobs.forEach(function(j){if(j.b)try{uris(j.b,j.u,cnt[j.s]);}catch(e){}});
-  for(var q=0;q<6;q++){var r=REG[q],ks=Object.keys(cnt[q]).sort(function(a,b){return cnt[q][b].n-cnt[q][a].n;}),ni=0,na=0;r.order=ks;
+var ON={11:/^LeafR/,12:/^LeafL/,13:/^LeafR/,14:/^LeafL/},seen={};for(s=0;s<NSET;s++)for(m=0;m<16;m++){var u=url(s,m);if(u){jobs.push({s:s,m:m,u:u,only:ON[m],dup:!!seen[s+u]});seen[s+u]=1;}}
+var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fetch(j.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}))).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
+  var cnt=[];for(var q=0;q<NSET;q++)cnt[q]={};
+  jobs.forEach(function(j){if(j.b&&!j.dup)try{uris(j.b,j.u,cnt[j.s]);}catch(e){}});
+  for(var q=0;q<NSET;q++){var r=REG[q],ks=Object.keys(cnt[q]).sort(function(a,b){return cnt[q][b].n-cnt[q][a].n;}),ni=0,na=0;r.order=ks;
     ks.forEach(function(k){var e=cnt[q][k];if(e.rep){if(ni<5)r.h[k]=ni++;}else if(na<3)r.atl[k]=na++;});}
-  jobs.forEach(function(j){if(!j.b)return;try{window.GL3[j.s+'_'+PN[j.m]]=glbParse(j.b,REG[j.s],j.u);}catch(e){console.warn('model',j.u,e);}});
+  jobs.forEach(function(j){if(!j.b)return;try{window.GL3[j.s+'_'+PN[j.m]]=glbParse(j.b,REG[j.s],j.u,j.only);}catch(e){console.warn('model',j.u,e);}});
   var all=[];REG.forEach(function(r,q){r.order.forEach(function(k){all.push(img(k).then(function(t){if(r.h[k]!==undefined)window.TSLOT[q*6+r.h[k]]=t.c;else if(r.atl[k]!==undefined)r.atc[k]=t.c;else r.avg[k]=t.avg;},function(){}));});});
   return Promise.all(all);}).then(function(){
   REG.forEach(function(r,q){var c=document.createElement('canvas');c.width=c.height=1024;var g=c.getContext('2d'),k;
@@ -629,14 +629,14 @@ Promise.all(jobs.map(function(j){return fetch(j.u).then(function(r){if(!r.ok)thr
    the game tells the page what the crosshair is on in window.HT = [piece kind, tier, plan price]. Upgrade price = plan price * TM[tier] (the same table is in main.cpp). */
 var BP=[['Фундамент','Основа дома',40,'foundation'],['Стена','Прочная стена',20,'wall'],['Дверной проём','Проём под дверь',20,'doorway'],['Стена с окном','Стена с окном',20,'window_wall'],['Полстены','Стена наполовину',12,'half_wall'],['Низкая стена','Низкая ограда',8,'low_wall'],['Потолок','Перекрытие этажа',25,'ceiling'],['Треугольный фундамент','Основа-треугольник',25,'foundation_tri'],['Треугольный потолок','Перекрытие-треугольник',12,'ceiling_tri'],['Двойной проём','Широкий проём',30,'double_doorway']],
 HM=[['Улучшить: дерево','Заменить на дерево',1,'axe'],['Улучшить: камень','Заменить на камень',2,'trowel'],['Улучшить: металл','Заменить на металл',3,'spanner'],['Улучшить: МВК','Заменить на высококачественный металл',4,'grinder'],['Повернуть','Развернуть деталь',5,'rotate'],['Снести','Убрать деталь',6,'wreck']],
-TM=[1,1,2,2,1],RN=['','дерева','камня','металла','МВК'],EM=['','🪵','🪨','⚙️','💠'],TURN=[1,2,3,4,5,10,7];
+TM=[1,1,2,2,1],RN=['','дерева','камня','металла','МВК'],EM=['','🪵','🪨','⚙️','💠'],TURN=[1,2,3,4,5,10,7,12,13,14];
 var bm=document.getElementById('bm'),ring=document.getElementById('ring'),sv=document.getElementById('rsv'),bn=document.getElementById('bn'),bdc=document.getElementById('bd'),bw=document.getElementById('bw'),ctl=document.getElementById('ctl'),bUp=document.getElementById('bUp'),bDn=document.getElementById('bDn'),bRot=document.getElementById('bRot'),bMenu=document.getElementById('bMenu'),bImg=bMenu.querySelector('img'),secs=[],icos=[],items=[],kind='plan',cur=-1;
 function pt(r,a){var t=(a-90)*Math.PI/180;return [100+r*Math.cos(t),100+r*Math.sin(t)];}
 function res(i){return +(window.RES||[])[i]||0;}
 function planItems(){var w=res(0);return BP.map(function(p){return {n:p[0],d:p[1],ic:'build/'+p[3],ok:w>=p[2],cost:'🪵 '+p[2],why:'Не хватает дерева'};});}
 function hmItems(){var t=window.HT;return HM.map(function(h){var a=h[2],o={n:h[0],d:h[1],ic:'ui/'+h[3],ok:false,cost:'',why:''};
-  if(a<=4){var c=(t?t[2]:8)*TM[a],have=a===4?0:res(a-1);o.cost=EM[a]+' '+c;
-    if(t&&t[0]===7)o.why='Дверь не улучшается';else if(t&&t[1]>=a)o.why='Уже улучшено';else if(have<c)o.why='Не хватает '+RN[a];else o.ok=true;return o;}
+  if(a<=4){var c=(t?t[2]:8)*TM[a],have=res(a===4?4:a-1);o.cost=EM[a]+' '+c;
+    if(t&&(t[0]===7||t[0]===11))o.why='Дверь не улучшается';else if(t&&t[0]>=12)o.why='Предмет не улучшается';else if(t&&t[1]>=a)o.why='Уже улучшено';else if(have<c)o.why='Не хватает '+RN[a];else o.ok=true;return o;}
   if(a===5){if(t&&TURN.indexOf(t[0])<0)o.why='Эту деталь не повернуть';else o.ok=true;return o;}
   o.ok=true;return o;});}
 function build(){sv.innerHTML='';icos.forEach(function(m){m.remove();});secs=[];icos=[];var N=items.length;
@@ -646,7 +646,7 @@ function build(){sv.innerHTML='';icos.forEach(function(m){m.remove();});secs=[];
 function hi(i){cur=i;items.forEach(function(p,k){secs[k].setAttribute('class','sec'+(p.ok?'':' off')+(k===i?' on':''));icos[k].className='ico'+(p.ok?'':' off')+(k===i?' on':'');});
   bw.style.color='';if(i>=0){var p=items[i];bn.textContent=p.n;bdc.textContent=p.ok?p.d:p.why;bw.textContent=p.cost;if(!p.ok)bw.style.color='#ff8d7a';}else{bn.textContent=kind==='plan'?'Постройки':'Киянка';bdc.textContent='Ведите пальцем и отпустите';bw.textContent='';}}
 function at(e){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2),N=items.length;if(d<.6)return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
-function upd(){var m=G[2],pl=m===1,dr=m===2,hm=m===4,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr)?'block':'none';}
+function upd(){var m=G[2],pl=m===1,dr=m===2,hm=m===4,im=m>=6&&m<=8,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm||im)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr||im)?'block':'none';}
 function closeM(){bm.classList.remove('on');upd();}
 ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
 ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
@@ -1042,7 +1042,7 @@ window.ASND={state:function(){return AC.state;},loaded:function(){return Object.
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
-window.RES=[a[3],a[4],a[5],a[6]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[7],z:+a[8],yaw:+a[9]/100};if(window.mapDraw)window.mapDraw();var m=a[10]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
+window.RES=[a[3],a[4],a[5],a[6],a[7],a[8],a[9],a[10]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[11],z:+a[12],yaw:+a[13]/100};if(window.mapDraw)window.mapDraw();var m=a[14]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
 (function(){try{
 /* controls: the sizes / opacity / places of the on-screen buttons (settings → «Управление»), the layout editor, and the buttons crouch / run / use */
 var KEY='fust.ctl.v1',D={bs:1,bo:1,js:1,sens:1,xs:1,fl:1},C={pos:{}},k,de=document.documentElement,bd=document.body,$=function(i){return document.getElementById(i);};
@@ -1228,7 +1228,7 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
 </script>
 <script>(function(){
 /* Slots + inventory screen. The player model (window.PLB = models/player.bin) is drawn by the game into the empty box #ipl, the rest is HTML.
-   Items live in 30 slots: 0..23 = inventory grid, 24..29 = hotbar. Amounts of the resources come from the game (window.RES), one stack per resource.
+   Items live in 42 slots: 0..35 = inventory grid (6 x 6), 36..41 = hotbar. Amounts of the resources come from the game (window.RES), one stack per resource.
    Items can be moved (drag, or tap the item and then the target slot) ONLY while the inventory is open; outside of it a tap on a hotbar slot
    just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
 var $=function(i){return document.getElementById(i);};
@@ -1239,36 +1239,38 @@ var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/p
   berdanka:{i:'icons/gun_icons/berdanka.png'},kalash:{i:'icons/gun_icons/kalash.png'},rocket_launcher:{i:'icons/gun_icons/rocket_launcher.png'},
   pistol_round:{i:'icons/gun_icons/Potrons/pistol_round.png'},shotgun_shell:{i:'icons/gun_icons/Potrons/shotgun_shell.png'},kalash_round:{i:'icons/gun_icons/Potrons/kalash_round.png'},rocket:{i:'icons/gun_icons/Potrons/rocket.png'},
   workbench:{i:'icons/gun_icons/Other/workbench.png'},satchel:{i:'icons/gun_icons/Other/satchel.png'},c4:{i:'icons/gun_icons/Other/c4.png'},bang:{i:'icons/gun_icons/Other/bang.png'},
-  wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/Iron_ore.png',r:2},sulfur:{i:'icons/resources/sulfur_ore.png',r:3}},
-  RID=['wood','stone','metal','sulfur'],hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
-for(i=0;i<24;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
+  wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/gland.png',r:2},sulfur:{i:'icons/resources/sulfur.png',r:3},hqm:{i:'icons/resources/nigh-qualitymetal.png',r:4},
+  metal_ore:{i:'icons/resources/Iron_ore.png',r:5},sulfur_ore:{i:'icons/resources/sulfur_ore.png',r:6},hqm_ore:{i:'icons/resources/nigh-qualitymetal_ore.png',r:7},
+  double_door:{i:'icons/items/double_door.png',m:5},wardrobe:{i:'icons/items/wardrobe.png',m:6},furnace:{i:'icons/items/furnace.png',m:7},sleeping_bag:{i:'icons/items/sleeping_bag.png',m:8}},
+  RID=['wood','stone','metal','sulfur','hqm','metal_ore','sulfur_ore','hqm_ore'],GN=36,hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
+for(i=0;i<GN;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
 for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChild(d);}
 for(i=0;i<6;i++)els.push(bt[i]);
-for(i=0;i<30;i++){S.push(null);sig.push('');}
-S[24]='axe';S[25]='plan';S[26]='door';S[27]='hammer';
+for(i=0;i<GN+6;i++){S.push(null);sig.push('');}
+S[GN]='axe';S[GN+1]='plan';S[GN+2]='door';S[GN+3]='hammer';
 /* every item icon the project has (tools, weapons, ammo, other) lies in the inventory grid, so it can be seen, moved and taken into the hands */
-['iron_axe','stone_pickaxe','iron_pickaxe','wooden_spear','stone_spear','peshka','revolver','dvushka','berdanka','kalash','rocket_launcher','pistol_round','shotgun_shell','kalash_round','rocket','workbench','satchel','c4','bang'].forEach(function(k,j){S[j]=k;});
+['iron_axe','stone_pickaxe','iron_pickaxe','wooden_spear','stone_spear','peshka','revolver','dvushka','berdanka','kalash','rocket_launcher','pistol_round','shotgun_shell','kalash_round','rocket','workbench','satchel','c4','bang','double_door','wardrobe','furnace','sleeping_bag'].forEach(function(k,j){S[j]=k;});
 function cnt(id){var t=IT[id];return t.r===undefined?0:(+(window.RES||[])[t.r]||0);}
 function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'+t.i+'">':'<span class="ii">'+t.e+'</span>';return n>0?h+'<i class="cn">x'+n+'</i>':h;}
-function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=24?'<em>'+(k-23)+'</em>':'')+(id?icon(id,n):'');}
+function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
-function applyMode(){var id=sel>=0?S[24+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item */
+function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag */
   var hk=m+':'+(id||'');
-  if(hk!==hbk){hbk=hk;var t=id&&IT[id];hb.innerHTML=t&&t.i&&(m===0||m===3||m===4)?'<img src="'+t.i+'" draggable="false">':window.ico(m===0?'axe':m===3?'fist':'hammer');}
+  if(hk!==hbk){hbk=hk;var t=id&&IT[id];hb.innerHTML=t&&t.i&&(m===0||m===3||m===4||m>=5)?'<img src="'+t.i+'" draggable="false">':window.ico(m===0?'axe':m===3?'fist':'hammer');}
   if(window.G[2]!==m){window.G[2]=m;if(window.slotChanged)window.slotChanged();}
   for(var k=0;k<6;k++)bt[k].classList.toggle('on',k===sel);}
-function marks(){for(var k=0;k<30;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
+function marks(){for(var k=0;k<GN+6;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
 function sync(){var r=window.RES||[],k,at,f,id,n;
-  for(k=0;k<4;k++){id=RID[k];n=+r[k]||0;at=S.indexOf(id);
-    if(n>0&&at<0){f=first(0,24);if(f<0)f=first(24,30);if(f>=0)S[f]=id;}
+  for(k=0;k<RID.length;k++){id=RID[k];n=+r[k]||0;at=S.indexOf(id);
+    if(n>0&&at<0){f=first(0,GN);if(f<0)f=first(GN,GN+6);if(f>=0)S[f]=id;}
     else if(n<=0&&at>=0){S[at]=null;if(held===at)held=-1;}}
-  for(k=0;k<30;k++)paint(k);applyMode();marks();}
+  for(k=0;k<GN+6;k++)paint(k);applyMode();marks();}
 function pick(k){sel=sel===k?-1:k;applyMode();}
 function mv(a,b){if(a===b||a<0||b<0)return;var t=S[a];S[a]=S[b];S[b]=t;sync();}
-function slotAt(x,y){var b=-1,bd=1e9,lim=0,k,r,q;for(k=0;k<30;k++){r=els[k].getBoundingClientRect();if(!r.width)continue;q=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(q<bd){bd=q;b=k;lim=r.width*.7;}}return bd<=lim?b:-1;}
+function slotAt(x,y){var b=-1,bd=1e9,lim=0,k,r,q;for(k=0;k<GN+6;k++){r=els[k].getBoundingClientRect();if(!r.width)continue;q=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(q<bd){bd=q;b=k;lim=r.width*.7;}}return bd<=lim?b:-1;}
 function gmove(x,y){var w=dg.offsetWidth;dg.style.transform='translate('+(x-w/2)+'px,'+(y-w/2)+'px)';}
 els.forEach(function(e,k){e.addEventListener('pointerdown',function(ev){ev.preventDefault();
-  if(!open){if(k>=24)pick(k-24);return;}
+  if(!open){if(k>=GN)pick(k-GN);return;}
   drag={i:k,x:ev.clientX,y:ev.clientY,on:false,mv:false,id:ev.pointerId};try{e.setPointerCapture(ev.pointerId);}catch(x){}},{passive:false});});
 window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
   if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(S[drag.i]){drag.on=true;held=-1;dg.innerHTML=icon(S[drag.i],cnt(S[drag.i]));dg.classList.add('on');}}
@@ -1546,6 +1548,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'41',d:'18 декабря',a:['Ресурсы разделены: металл, сера и МВК — это плавленые (иконки gland, sulfur, МВК-слитки), а металлическая, серная и МВК-руда стали отдельными предметами (добываются из камней, плавка будет позже)','Новые предметы: двойная дверь (в двойной проём, две створки на петлях), шкаф, печка и спальный мешок — пока лежат в инвентаре и ставятся на пол, меню добавим позже','Инвентарь стал больше: 36 ячеек','На полу- и низкую стену можно запрыгнуть и стоять сверху; потолок теперь можно ставить на них'],f:['Треугольный фундамент нельзя поставить поверх квадратного (и наоборот): проверяются контуры, а не расстояние между центрами','Стена ставится на ту сторону, куда смотришь, как в Rust, а не влево, вправо или назад','Киянка: в кольце улучшений для МВК считался не тот ресурс','Нельзя «провалиться» на крышу, прыгая снизу вверх сквозь потолок']},
 {v:'40',d:'17 декабря',a:['Дымок пыли как в Rust: при постановке, улучшении и сносе детали вокруг неё поднимается облачко пыли (цвет зависит от материала: солома, дерево, камень, металл, МВК)','4 новых звука улучшения: отдельный звук для улучшения до дерева, камня, металла и МВК; при сносе играет звук разрушения','Для постройки в начале (и после возрождения) выдаётся по 1000 каждого ресурса: дерево, камень, металл, сера, МВК'],f:['Внутренние стороны деревянных и каменных стен больше не тёмно-серые без текстуры: у дерева доски, у камня кирпич — с обеих сторон','У фундамента и перекрытий (дерево, камень) тоже появились текстуры на верхней и боковых сторонах — раньше они красились одним цветом','Текстуры уровней теперь раздаются по умному: повторяющиеся (брёвна, доски, камень) получают свои слоты, одиночные упаковываются в общий атлас, чтобы ни одна сторона не оставалась плоской']},
 {v:'39',d:'16 декабря',a:['Киянка — новый предмет в быстрой панели (слот 4) с красивой иконкой без фона. Наведи на постройку и выбери в меню киянки действие: улучшить до дерева (топор), камня (мастерок), металла (ключ), МВК (болгарка), повернуть (стрелка) или снести (шар)','Кольцо киянки и кольцо плана постройки в новом виде: тёмные сектора и белые иконки; если не хватает материалов (например 0 дерева) — сектор и иконка серые, под пальцем — красный, а в центре написано, чего не хватает','Постройки теперь по уровням: план ставит соломенную деталь (уровень 0), киянкой её можно улучшить до дерева (1), камня (2), металла (3) и МВК (4). Цена улучшения считается от цены плана; МВК пока не добыть, поэтому он всегда серый','Подключены все модели из models/Building (lv0–lv4) вместе с текстурами из папки models/Building/textures','Новые детали в плане с иконками: треугольный фундамент, треугольный потолок и двойной проём. Треугольники примыкают к рёбрам фундаментов и потолков, стены ставятся на любые их стороны','Снос детали киянкой: вместе с ней падают то, что на ней держалось (двери, стены, потолки)'],f:['Постройки снова видны: игра больше не ищет удалённые старые модели в корне папки models, а берёт новые из models/Building']},
 {v:'38',d:'15 декабря',a:['В инвентаре лежат все иконки из GitHub: инструменты (железный топор, кирки), оружие (копья, пистолет, револьвер, двустволка, берданка, калашников, ракетница), патроны, верстак, сумка, C4 и бомба','Предмет из панели быстрого доступа показывается на большой кнопке действия: возьми его — иконка на кнопке станет им'],f:['Иконки здоровья, воды и еды теперь белые, как остальные']},
