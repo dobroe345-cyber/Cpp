@@ -1926,7 +1926,8 @@ static void update(float dt) {
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, meshH(px, pz));
   bool jmp = false; if (gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
-  vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  float py0 = py; vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f) { py = gy; vy = 0; }   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
     float mg = hypotf(sx, sy); bool air = py > gy + .15f;
