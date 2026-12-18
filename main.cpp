@@ -143,6 +143,7 @@ EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length
 EM_JS(void, tpHist, (int* a, int n), { window.TPH = Array.from(HEAP32.subarray(a >> 2, (a >> 2) + n)); });
 EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
+EM_JS(void, pyInfo, (float y, float vy), { window.PY = [y, vy]; });   // test hook (only while window.PCD is set): the player's feet height and vertical speed
 EM_JS(void, aud, (int sf, int sp, int bu, float td, int jm), { if (window.audioState) window.audioState(sf, sp, bu, td, jm); });
 EM_JS(void, hud, (const char* s), { if (window.hudUpdate) window.hudUpdate(UTF8ToString(s)); });
 EM_JS(void, cmpNote, (float x, float z, float y), { var a = window.CMV || (window.CMV = new Float32Array(3)); a[0] = x; a[1] = z; a[2] = y; });   // every frame: player position and look direction for the compass at the top of the screen
@@ -1838,7 +1839,7 @@ static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes d
 static void update(float dt) {
   PROF_SCOPE(1);
   { int r[8]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; mOre = r[5]; sOre = r[6]; hOre = r[7]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } if (pcDbg()) dustInfo((int)dust.size()); 
-  if (pcDbg()) { static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0); } }
+  if (pcDbg()) { pyInfo(py, vy); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0); } }
   }
 
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
