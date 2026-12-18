@@ -136,7 +136,7 @@ EM_JS(int, rsGet, (int* o), { var t = window.RS; if (!t) return 0; window.RS = n
 EM_JS(void, pcInfo, (int n), { window.PCN = n; });
 EM_JS(void, dustInfo, (int n), { window.DN = n; });   // test hook: how many dust sprites are alive
 EM_JS(int, pcDbg, (), { return window.PCD ? 1 : 0; });   // test hook: window.PCD = 1 makes the game list every piece in window.PCS = [[type, x, y, z, yaw, tier], ...]
-EM_JS(void, pcDump, (int k, int ty, float x, float y, float z, float yaw, int tier), { if (k == 0) window.PCS = []; window.PCS.push([ty, x, y, z, yaw, tier]); });   // test hook: how many building pieces stand in the world
+EM_JS(void, pcDump, (int k, int ty, float x, float y, float z, float yaw, int tier, float op), { if (k == 0) window.PCS = []; window.PCS.push([ty, x, y, z, yaw, tier, op]); });   // test hook: how many building pieces stand in the world
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
 EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the first person body stands
 EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length > i ? +q[i] : d; });   // test hook: which bones / how high the first person body is cut away
@@ -1839,7 +1839,7 @@ static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes d
 static void update(float dt) {
   PROF_SCOPE(1);
   { int r[8]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; mOre = r[5]; sOre = r[6]; hOre = r[7]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } if (pcDbg()) dustInfo((int)dust.size()); 
-  if (pcDbg()) { pyInfo(py, vy); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0); } }
+  if (pcDbg()) { pyInfo(py, vy); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier, pcs[i].open); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0, 0); } }
   }
 
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
