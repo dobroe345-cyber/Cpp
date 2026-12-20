@@ -1298,7 +1298,7 @@ static float surfaceY(float x, float z, float feet, float base) {
     else if (p.type == 8) { float top = topOf(p); if (feet >= top - STEP && inTri(p, x, z, 0.f)) g = fmaxf(g, top); }
     else if (p.type == 9) { float top = topOf(p); if (inTri(p, x, z, 0.f) && feet >= top - (inTri(p, sfOx, sfOz, 0.f) ? .1f : STEP)) g = fmaxf(g, top); }
     else if (p.type == 12 || p.type == 13) { int it = p.type - 12; float lx, lz; w2lc(p, x, z, lx, lz); float top = p.y + IHT[it]; if (fabsf(lx) < IHX[it] + .3f && fabsf(lz) < IHZ[it] + .3f && feet >= top - STEP) g = fmaxf(g, top); }
-    else if (p.type == 4 || p.type == 5) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f && feet >= top - STEP) g = fmaxf(g, top); }   // the top of a half / low wall is a place to stand (the body counts, not just a point: .15 of the wall + .35 of the player)
+    else if (p.type == 4 || p.type == 5) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f && feet >= top - STEP && top + (crS ? BHC : BHS) <= headRoom(x, z, top) + .01f) g = fmaxf(g, top); }   // (a ceiling over the wall top: it can be stood on only crouched, so «jump and crouch» is the way over) the top of a half / low wall is a place to stand (the body counts, not just a point: .15 of the wall + .35 of the player)
   }
   return monSurface(x, z, feet, g);
 }
