@@ -625,7 +625,7 @@ var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fetch(j.u).
   window.G[11]=1;});})();
 (function(){
 /* The building plan ring and the mallet ring. An item is white when it can be used, grey when the materials are missing (or it does not fit), red under the finger.
-   Plan: a pick goes to the game through G[8] (index in BP, 1-based). Mallet: G[20] = 1..4 upgrade to wood / stone / metal / high-quality metal, 5 rotate, 6 demolish;
+   Plan: a pick goes to the game through G[8] (index in BP, 1-based). Mallet: G[20] = 1..4 upgrade to wood / stone / metal / high-quality metal, 5 rotate, 6 demolish (G[21] = the action under the finger while the ring is open: the piece glows green / red);
    the game tells the page what the crosshair is on in window.HT = [piece kind, tier, plan price]. Upgrade price = plan price * TM[tier] (the same table is in main.cpp). */
 var BP=[['Фундамент','Основа дома',40,'foundation'],['Стена','Прочная стена',20,'wall'],['Дверной проём','Проём под дверь',20,'doorway'],['Стена с окном','Стена с окном',20,'window_wall'],['Полстены','Стена наполовину',12,'half_wall'],['Низкая стена','Низкая ограда',8,'low_wall'],['Потолок','Перекрытие этажа',25,'ceiling'],['Треугольный фундамент','Основа-треугольник',25,'foundation_tri'],['Треугольный потолок','Перекрытие-треугольник',12,'ceiling_tri'],['Двойной проём','Широкий проём',30,'double_doorway']],
 HM=[['Улучшить: дерево','Заменить на дерево',1,'axe'],['Улучшить: камень','Заменить на камень',2,'trowel'],['Улучшить: металл','Заменить на металл',3,'spanner'],['Улучшить: МВК','Заменить на высококачественный металл',4,'grinder'],['Повернуть','Развернуть деталь',5,'rotate'],['Снести','Убрать деталь',6,'wreck']],
@@ -643,18 +643,18 @@ function build(){sv.innerHTML='';icos.forEach(function(m){m.remove();});secs=[];
   items.forEach(function(p,i){var a0=i*360/N+1.5,a1=(i+1)*360/N-1.5,o0=pt(100,a0),o1=pt(100,a1),i1=pt(60,a1),i0=pt(60,a0),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     path.setAttribute('d','M'+o0+' A100 100 0 0 1 '+o1+' L'+i1+' A60 60 0 0 0 '+i0+' Z');path.setAttribute('class','sec');sv.appendChild(path);secs.push(path);
     var m=pt(80,(a0+a1)/2),im=document.createElement('i');im.className='ico';im.style.setProperty('--ic','url(icons/'+p.ic+'.png)');im.style.left=(m[0]/2)+'%';im.style.top=(m[1]/2)+'%';ring.appendChild(im);icos.push(im);});}
-function hi(i){cur=i;items.forEach(function(p,k){secs[k].setAttribute('class','sec'+(p.ok?'':' off')+(k===i?' on':''));icos[k].className='ico'+(p.ok?'':' off')+(k===i?' on':'');});
+function hi(i){cur=i;G[21]=(kind==='hm'&&i>=0)?HM[i][2]:0;items.forEach(function(p,k){secs[k].setAttribute('class','sec'+(p.ok?'':' off')+(k===i?' on':''));icos[k].className='ico'+(p.ok?'':' off')+(k===i?' on':'');});
   bw.style.color='';if(i>=0){var p=items[i];bn.textContent=p.n;bdc.textContent=p.ok?p.d:p.why;bw.textContent=p.cost;if(!p.ok)bw.style.color='#ff8d7a';}else{bn.textContent=kind==='plan'?'Постройки':'Киянка';bdc.textContent='Ведите пальцем и отпустите';bw.textContent='';}}
 function at(e){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2),N=items.length;if(d<.6)return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
 function upd(){var m=G[2],pl=m===1,dr=m===2,hm=m===4,im=m>=6&&m<=8,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm||im)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr||im)?'block':'none';}
-function closeM(){bm.classList.remove('on');upd();}
+function closeM(){G[21]=0;bm.classList.remove('on');upd();}
 ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
 ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
 ring.addEventListener('pointerup',function(e){e.preventDefault();var i=at(e);if(i>=0&&items[i].ok){if(kind==='plan')G[8]=i+1;else G[20]=HM[i][2];}closeM();});
 ring.addEventListener('pointercancel',function(){closeM();});
 bm.addEventListener('pointerdown',function(e){if(e.target===bm){e.preventDefault();closeM();}});
 bMenu.addEventListener('pointerdown',function(e){e.preventDefault();kind=G[2]===4?'hm':'plan';items=kind==='hm'?hmItems():planItems();build();bm.classList.add('on');hi(kind==='plan'?(G[8]?G[8]-1:-1):(G[20]?G[20]-1:-1));});
-window.slotChanged=function(){bm.classList.remove('on');upd();};
+window.slotChanged=function(){G[21]=0;bm.classList.remove('on');upd();};
 bUp.addEventListener('pointerdown',function(e){e.preventDefault();G[9]+=1;});bDn.addEventListener('pointerdown',function(e){e.preventDefault();G[9]-=1;});bRot.addEventListener('pointerdown',function(e){e.preventDefault();G[10]+=1;});})();
 (function(){var AN=[['Махать рукой','Поздороваться'],['Макарена','Танец'],['Весёлый танец','Танец'],['Сесть','Отдохнуть']],IC=['wave','macarena','silly','sit'],N=AN.length,am=document.getElementById('am'),ring=document.getElementById('aring'),sv=document.getElementById('asv'),nm=document.getElementById('an'),ds=document.getElementById('ad'),secs=[],icos=[];
 /* emote menu: the same ring as the building plan. A pick is sent to the game through G[14] (1..4 = play, -1 = stop); the game calls window.emoteState(v) when an emote starts or ends:
@@ -1009,8 +1009,11 @@ else if(id===3){tn(t,.13,110*r,70*r,.35);nz(t,.07,'bandpass',2300*r,1700*r,2.2,.
 else if(id===4){var b=1320*r;tn(t,.7,b,b,.2);tn(t+.02,.55,b*1.5,b*1.5,.14);tn(t+.04,.4,b*2,b*2,.09);tn(t,.12,b*.5,b*1.1,.1);}   /* the weak spot: a bright ring on top of the hit */
 else if(id===5){nz(t,.22,'bandpass',450*r,1500*r,.9,.45);}   /* a swing that hit nothing */
 else if(id===6){tn(t,.45,95*r,40*r,.55);nz(t,.5,'lowpass',1400,200,.6,.5);nz(t+.05,.3,'bandpass',700,300,.8,.3);}   /* the tree / the rock is used up */
-else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}}   /* a gulp of water */
-/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal */
+else if(id===7){tn(t,.09,330*r,520*r,.25);tn(t+.1,.09,300*r,480*r,.22);nz(t,.18,'bandpass',1800,900,1.5,.12);}   /* a gulp of water */
+else if(id===15){tn(t,.8,120*r,86*r,.13);tn(t+.1,.7,205*r,140*r,.09);tn(t+.25,.5,310*r,230*r,.05);nz(t,.9,'bandpass',420*r,230*r,3,.2);nz(t+.2,.5,'bandpass',900,500,2.5,.1);}   /* the trunk creaks as the tree starts to go */
+else if(id===16){tn(t,.8,72*r,26*r,.95);nz(t,.55,'lowpass',520,70,.7,.75);nz(t+.02,.3,'bandpass',950,300,.9,.3);nz(t+.04,.12,'highpass',2400,2400,.7,.14);}   /* a big tree hits the ground: a deep thud */
+else if(id===17){tn(t,.28,125*r,58*r,.5);nz(t,.22,'bandpass',1150,480,1,.4);nz(t,.05,'highpass',2600,2600,.7,.18);}}   /* a light tree / a log knocks on the ground */
+/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a heavy tree hits the ground, 17 a light tree / a rolling log knocks */
 window.audioEvent=function(id){EV++;if(AC.state!=='running')return;var r=.95+Math.random()*.1;
 try{if(id===1)once('place',.9);
 else if(id===3){if(!once('hit_stone',.95,r))synth(3);}
@@ -1018,7 +1021,7 @@ else if(id===8){if(!once('hit_cross',.8,r))synth(4);}
 else if(id===9){if(!once('hit_star',.9,r))synth(4);}
 else if(id===10){if(!once('break_stone',1))synth(6);}
   else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}
-else if(id>=2&&id<=7)synth(id);}catch(e){}};
+else if((id>=2&&id<=7)||(id>=15&&id<=17))synth(id);}catch(e){}};
 var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
 var LS=[0,0];
 window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];

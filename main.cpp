@@ -160,7 +160,7 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
 #define NALU "float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=mix(f,f*f*(3.-2.*f),.5);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
 #define NTEX "uniform sampler2D nz;float ns(vec2 p){vec2 i=floor(p),f=p-i;f=mix(f,f*f*(3.-2.*f),.5);return texture2D(nz,(i+f+.5)*.001953125).r;}float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return texture2D(nz,(i+f+.5)*.001953125).r;}"
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform vec3 hcl;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   NALU
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
@@ -201,7 +201,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}vec2 mp=wp.xz*.6+wp.y*vec2(.9,.4);float m1=n(mp*.8),sk=n(vec2((wp.x+wp.z)*1.5,wp.y*.18));vec3 cb=mix(vec3(.26,.25,.24),vec3(.55,.51,.45),mix(vc.b,m1,.6));cb=mix(cb,vec3(.46,.36,.27),smoothstep(.6,.85,n(mp*.4+3.))*.4);al=cb*(.78+.4*st)*(.82+.3*gr)*(.85+.3*sk);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
-  "float g=0.;if(lfx||!(rk||pc)){g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;}c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<4.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
+  "float g=0.;if(lfx||!(rk||pc)){g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;}c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<4.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>2.5){float hk=clamp(gt-3.,0.,1.),hp=.5+.5*sin(tm*3.2),hw=.5+.5*sin(tm*2.1-(wp.x*.8+wp.z*1.1+wp.y*1.6)*2.6);hw*=hw;c=hcl*(.62+.5*dif+.2*hm)+vec3(.2)*hw;a=hk*(.2+.14*hp+.24*hw);}else if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=ns(p*.07),mid=ns(p*.6);vec2 pq=mat2(.8,.6,-.6,.8)*p,dpx=dFdx(p),dpy=dFdy(p);float pw=sqrt(max(dot(dpx,dpx),dot(dpy,dpy)));float f13=.5,f5=.5,f3=.5;if(pw<.0667)f13=mix(.5,ns(pq*9.+vec2(5.,2.)),1.-smoothstep(.2,.6,pw*9.));if(pw<.1463)f5=mix(.5,ns(pq*4.1+vec2(8.,3.)),1.-smoothstep(.2,.6,pw*4.1));if(pw<.2609)f3=mix(.5,ns(p*2.3),1.-smoothstep(.2,.6,pw*2.3));float fine=f3*.45+f5*.3+f13*.25;"
   "float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl));vec3 gr=mix(vec3(.2,.4,.12),vec3(.34,.5,.16),mid);if(rkm<.985){gr=mix(gr,vec3(.1,.26,.07),smoothstep(.55,.8,n(p*.05+vec2(21.,5.)))*.7);gr=mix(gr,gr*vec3(1.35,1.1,.55),smoothstep(.45,.8,big)*.8);gr=mix(gr,vec3(.58,.5,.25),smoothstep(.62,.82,n(p*.035+vec2(4.,17.)))*.6);float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);if(so>.01){float q9=.5;if(pw<.0667)q9=n(p*9.);vec3 sc=mix(vec3(.26,.18,.11),vec3(.43,.31,.2),n(p*2.5)*.6+q9*.4);sc=mix(sc,vec3(.12,.09,.06),smoothstep(.55,.75,n(p*.45+7.))*.55);gr=mix(gr,sc,so*.95);}}vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),ds=mix(vec3(.82,.6,.34),vec3(.92,.72,.44),mid),sw=mix(vec3(.93,.95,.99),vec3(1.),smoothstep(.3,.7,mid*.5+big*.5))*(.97+.06*fine),rkc=mix(vec3(.46,.44,.4),vec3(.6,.57,.52),fine)*(.78+.3*n(vec2(hh*1.3+n(p*.05)*4.,(p.x+p.y)*.015)))*(.9+.15*n(p*.9));"
   "float sf=0.;if(rkm<.985&&hh<3.4)sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6);float dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"   // above 3.4 m the sand is gone for sure: no noise fetch
@@ -242,9 +242,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_SLM, U_SMM, U_SINST, U_N };
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_SLM, U_SMM, U_SINST, U_HC, U_N };
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "lm", "mm", "inst", "hcl"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 16, 16, 1, 3};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -1044,6 +1044,7 @@ static Blk ghost() {
 struct Pc { int type; float x, y, z, yaw; int hinge; float open, tgt; int tier; };   // type: 0 foundation 1 wall 2 doorway 3 window 4 half 5 low 6 ceiling 7 door 8 triangle foundation 9 triangle ceiling 10 double doorway; tier: 0 thatch 1 wood 2 stone 3 metal 4 high-quality metal
 static vector<Pc> pcs;
 static const float SC = .5f;   // model scale
+static const float CSINK = .06f;   // a ceiling sits this much into the top of the walls: the round log of the wall top and the lifted rim of the thatch ceiling left a crack the sky showed through
 static float CELLW = 3.f, FT = 4.2f, CT = .12f, DOORHW = .46f, DOORH = 1.98f, DPIV = .9189f;   // re-measured from the loaded models
 static const int NT = 16, NS = 9, NK = NS*NT;   // model kinds; model sets (0..4 = the tiers thatch / wood / stone / metal / high-quality metal with the kinds 0..10, 5 = the doors: 7 the door, 11 / 12 the right / left leaf of a double door (narrow), 13 / 14 the same for thatch (wide), 6 / 7 / 8 = wardrobe / furnace / sleeping bag with the kind 15); (set, kind) = one model
 static float WHT[NT] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0, 0, 0, 2.72f, 0, 0, 0, 0, 0}, FIT[NT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, HW[NT] = {1.8f, 1.36f, 1.36f, 1.36f, 1.3f, 1.3f, 1.65f, .5f, 1.5f, 1.5f, 1.36f, 1.36f, .5f, .5f, .5f, 0};
@@ -1276,6 +1277,13 @@ static float monSurface(float x, float z, float feet, float g) {   // top of the
   }
   return g;
 }
+static const float BHS = 1.8f, BHC = 1.35f;   // body height standing / crouched (what the head needs under a ceiling)
+static bool crS = false;   // the player is crouching (button, or forced where a ceiling is too low to stand up)
+static float headRoom(float x, float z, float feet) {   // the underside of the lowest ceiling over (x, z) that is above the feet (1e9: none)
+  static vector<int> hl; pcNear(x, z, 4.f, hl); PcView nv = {&hl}; float best = 1e9f;
+  for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, 0.f)) best = p.y;
+  return best;
+}
 static float sfOx = 1e9f, sfOz = 1e9f;   // where the player was a frame ago: a ceiling can be climbed onto from the side, but one he is jumping up through from below does not catch him
 static float surfaceY(float x, float z, float feet, float base) {
   static vector<int> sl; pcNear(x, z, 4.f, sl); PcView nv = {&sl}; float g = base, hh = CELLW*.5f;
@@ -1307,6 +1315,8 @@ static const Sp SPC[NSP] = {
 static void trLoadStep();   // uploads the plant models, defined with the plant runtime further down
 static bool trDone();   // ... and whether all of them are uploaded
 static void monLoadStep();   // takes over the monument models, defined with the platform props
+static void fellStep(float dt);   // felled trees: defined with the plants
+static void fellCollide();
 static void streamWorld(bool force);   // defined with the streaming code further down
 EM_JS(void, ldSet, (int b), { window.LDB = b; });   // what the game has finished loading (bits, see loadReport): the start menu's loading screen waits for it
 static bool strBusy = true;   // streamWorld still had something to build this frame
@@ -1327,7 +1337,7 @@ static void nodeStep(float dt) {   // collision with the nodes around the player
       int ty = c->type[k];
       if (ty >= 20) { const Sp& sp = SPC[ty - 20]; float r = sp.rad*c->sc[k];
         if (sp.kind == 1) { float bx = px - nx, bz = pz - nz; if (bx*bx + bz*bz < r*r*.6f) inBush = true; }   // bushes are soft: walk through, the leaves rustle
-        else push(px, pz, nx - r, nz - r, nx + r, nz + r); }
+        else { float dx = px - nx, dz = pz - nz, d2 = dx*dx + dz*dz, rr = r + .4f; if (d2 < rr*rr && d2 > 1e-8f) { float d = sqrtf(d2); px = nx + dx/d*rr; pz = nz + dz/d*rr; } } }   // a round trunk: a round collider
       else { float dx = px - nx, dz = pz - nz, d2 = dx*dx + dz*dz;   // ore boulder: a round collider that matches the mesh
         if (d2 < ORR*ORR) { float d = sqrtf(d2); if (d > 1e-4f) { px = nx + dx/d*ORR; pz = nz + dz/d*ORR; } else px = nx + ORR; } }
     }
@@ -1386,24 +1396,44 @@ static int hammerPick(const Ray& rr) {   // the piece the crosshair is on (the n
   }
   return best;
 }
+// The piece under the mallet glows: grey while aimed, green when «improve» is hovered in the ring, red for «demolish»; a shimmering overlay that eases in and fades out (a few entries, so the old one can fade while a new one grows)
+struct Hl { Pc p; float k, col[3]; bool live; };
+static Hl hls[4];
+static const float HLG[3] = {.82f, .85f, .9f}, HLU[3] = {.2f, 1.f, .3f}, HLR[3] = {1.f, .15f, .1f};
+static bool hlSame(const Pc& a, const Pc& b) { return a.type == b.type && fabsf(a.x - b.x) < .02f && fabsf(a.y - b.y) < .02f && fabsf(a.z - b.z) < .02f; }
+static Hl* hlFree() { Hl* b = &hls[0]; for (auto& h : hls) { if (h.k <= .005f && !h.live) return &h; if (!h.live && (b->live || h.k < b->k)) b = &h; } b->live = false; return b; }
+static void hlFlash(const Pc& p, const float* col) {   // an action was done: the piece flashes once and fades away
+  Hl* h = nullptr; for (auto& e : hls) if (e.k > .005f && hlSame(e.p, p)) { h = &e; break; }
+  if (!h) h = hlFree();
+  h->p = p; h->k = 1.f; h->live = false; memcpy(h->col, col, 12);
+}
+static void hlStep(float dt) {
+  bool want = mode == 4 && hIdx >= 0 && hIdx < (int)pcs.size() && !invOpen;
+  Hl* cur = nullptr; for (auto& h : hls) if (h.live) cur = &h;
+  if (cur && (!want || !hlSame(cur->p, pcs[hIdx]))) { cur->live = false; cur = nullptr; }
+  if (want && !cur) { cur = hlFree(); cur->p = pcs[hIdx]; cur->k = 0.f; cur->live = true; memcpy(cur->col, HLG, 12); }
+  if (cur) {
+    const Pc& p = pcs[hIdx]; cur->p = p; int hv = gk(21); const float* tc = HLG;
+    if (hv == 6) tc = HLR; else if (hv >= 1 && hv <= 4 && !isDoorK(p.type) && !isItemK(p.type) && p.tier < hv) tc = HLU;
+    float f = fminf(1.f, dt*9.f); for (int i = 0; i < 3; i++) cur->col[i] += (tc[i] - cur->col[i])*f;
+  }
+  for (auto& h : hls) { if (h.live) h.k = fminf(1.f, h.k + dt*4.f); else if (h.k > 0.f) h.k = fmaxf(0.f, h.k - dt*1.5f); }
+}
 static void updHammer() {
   float cp = cosf(pitch); Ray rr = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
   hIdx = hammerPick(rr); hOk = false; hWhy[0] = 0; int a = gk(20), ht = -1, htier = 0, hc = 0;
   if (hIdx >= 0) {
     const Pc& p = pcs[hIdx]; ht = p.type; htier = p.tier; hc = COST[p.type];
-    gh.on = true; gh.hm = true; gh.ok = true; gh.type = p.type; gh.x = p.x; gh.y = p.y; gh.z = p.z; gh.yaw = p.yaw; gh.hinge = p.hinge; gh.tier = p.tier; gh.open = p.open;
     if (a >= 1 && a <= 4) {
       if (isDoorK(p.type)) snprintf(hWhy, sizeof hWhy, "Дверь не улучшается");
       else if (isItemK(p.type)) snprintf(hWhy, sizeof hWhy, "Предмет не улучшается");
       else if (p.tier >= a) snprintf(hWhy, sizeof hWhy, "Уже улучшено");
-      else { gh.tier = a; if (upHave(a) < COST[p.type]*TMUL[a]) snprintf(hWhy, sizeof hWhy, "Не хватает %s", RESG[a]); else hOk = true; }
-      gh.ok = hOk;
+      else { if (upHave(a) < COST[p.type]*TMUL[a]) snprintf(hWhy, sizeof hWhy, "Не хватает %s", RESG[a]); else hOk = true; }
     } else if (a == 5) {
-      if (isWallK(p.type)) { hOk = true; gh.yaw = p.yaw + 3.14159265f; } else if (p.type == 7) { hOk = true; gh.hinge = -p.hinge; } else if (isItemK(p.type)) { hOk = true; gh.yaw = p.yaw + 1.5707963f; } else snprintf(hWhy, sizeof hWhy, "Эту деталь не повернуть");
-      gh.ok = hOk;
-    } else if (a == 6) { hOk = true; gh.ok = false; }   // shown red: it will go away
+      if (isWallK(p.type) || p.type == 7 || isItemK(p.type)) hOk = true; else snprintf(hWhy, sizeof hWhy, "Эту деталь не повернуть");
+    } else if (a == 6) hOk = true;
     else snprintf(hWhy, sizeof hWhy, "Выберите действие в меню киянки");
-  } else { gh.on = false; snprintf(hWhy, sizeof hWhy, "Наведите на постройку"); }
+  } else snprintf(hWhy, sizeof hWhy, "Наведите на постройку");
   static int last[3] = {-9, 0, 0}; if (ht != last[0] || htier != last[1] || hc != last[2]) { last[0] = ht; last[1] = htier; last[2] = hc; htSet(ht, htier, hc); }
 }
 static void updGhost() {
@@ -1462,18 +1492,23 @@ static void updGhost() {
     if (!found) WHY("Наведите на край фундамента");
     else { bool occ = false; for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - gh.x) < .4f && fabsf(q.z - gh.z) < .4f && fabsf(q.y - gh.y) < .5f) occ = true; if (occ) WHY("Здесь уже стена"); else okp = true; }
   } else if (isCeilK(sel)) {
-    float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false;
+    float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false, hang = false;
     for (const auto& w : nearPcs) {
       if (hypotf(w.x - px, w.z - pz) > 16.f) continue;
-      if ((w.type >= 1 && w.type <= 5) || w.type == 10) {
-        float s_ = sinf(w.yaw), c_ = cosf(w.yaw), y0 = w.y + WHT[w.type]; int ps = ((px - w.x)*s_ + (pz - w.z)*c_ > 0) ? 1 : -1;
-        for (int sg = -1; sg <= 1; sg += 2) { float x = w.x + sg*s_*inr, z = w.z + sg*c_*inr, yw = sel == 9 ? edgeYaw(sg*s_, sg*c_) : w.yaw, d = rayArea(rr, x, z, yw, y0) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = yw; gh.y = y0; } }
+      if ((w.type >= 1 && w.type <= 5) || w.type == 10) {   // a wall socket: the ceiling always goes to the full height of a wall (over a half / low wall it leaves a hole of the rest), and only over a floor that exists (no ceiling hanging in the air outside the house)
+        float s_ = sinf(w.yaw), c_ = cosf(w.yaw), y0 = w.y + WHT[1] - CSINK; int ps = ((px - w.x)*s_ + (pz - w.z)*c_ > 0) ? 1 : -1;
+        for (int sg = -1; sg <= 1; sg += 2) {
+          float x = w.x + sg*s_*inr, z = w.z + sg*c_*inr, yw = sel == 9 ? edgeYaw(sg*s_, sg*c_) : w.yaw; bool sup = false;
+          for (const auto& q : nearPcs) if ((isFloorK(q.type) || isCeilK(q.type)) && fabsf(topOf(q) - w.y) < .3f && onFloorPc(q, x, z, 0.f)) { sup = true; break; }
+          if (!sup) { hang = true; continue; }
+          float d = rayArea(rr, x, z, yw, y0) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = yw; gh.y = y0; }
+        }
       } else if (isCeilK(w.type)) {
         float e[4][4]; int ne = pcEdges(w, e);
         for (int k = 0; k < ne; k++) { float wx = e[k][0] + e[k][2]*inr, wz = e[k][1] + e[k][3]*inr, yw = edgeYaw(e[k][2], e[k][3]), d = rayArea(rr, wx, wz, yw, w.y + CT); if (d < bd) { bd = d; found = true; gh.x = wx; gh.z = wz; gh.yaw = yw; gh.y = w.y; } }
       }
     }
-    if (!found) WHY("Наведите на верх стены или потолка");
+    if (!found) WHY(hang ? "Потолок ставится над комнатой" : "Наведите на верх стены или потолка");
     else { bool occ = false; for (const auto& q : nearPcs) if (isCeilK(q.type) && fabsf(q.y - gh.y) < .5f && ((sel == 9 || q.type == 9) ? hypotf(q.x - gh.x, q.z - gh.z) < .9f : (fabsf(q.x - gh.x) < CELLW*.3f && fabsf(q.z - gh.z) < CELLW*.3f))) occ = true; if (occ) WHY("Здесь уже потолок"); else okp = true; }
   } else if (isItemK(sel)) {   // a wardrobe / a furnace / a sleeping bag: on the floor of a foundation or a ceiling, where the crosshair is; kept inside the cell, its front to the player
     int it = sel - 12; float hx = IHX[it], hz = IHZ[it], ht = IHT[it]; const Pc* fl = 0;
@@ -1558,7 +1593,7 @@ static void demolish(int idx) {   // removes the piece and everything that no lo
           float e[4][4]; int ne = pcEdges(r, e); for (int k = 0; k < ne; k++) if (hypotf(e[k][0] - q.x, e[k][1] - q.z) < .6f) sup = true; } }
       else if (isCeilK(q.type)) { sup = false;
         for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || j == i) continue;
-          if (isWallK(r.type) && fabsf(r.y + WHT[r.type] - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f) sup = true;
+          if (isWallK(r.type) && fabsf(r.y + WHT[1] - CSINK - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f) sup = true;
           else if (isCeilK(r.type) && fabsf(r.y - q.y) < .3f && hypotf(r.x - q.x, r.z - q.z) < CELLW*1.2f) sup = true; } }
       if (!sup) { dead[i] = 1; ch = true; } } }
   { int nd = 0; for (size_t i = 0; i < n && nd < 8; i++) if (dead[i]) { dustPiece(pcs[i], 2); nd++; } }
@@ -1571,7 +1606,7 @@ static void hammerAct() {
   Pc& p = pcs[hIdx];
   if (a >= 1 && a <= 4) {
     static const char* NM[5] = {"", "Улучшено: дерево", "Улучшено: камень", "Улучшено: металл", "Улучшено: МВК"};
-    upPay(a, COST[p.type]*TMUL[a]); p.tier = a; shDirty = true; sfx(10 + a); say(NM[a]); dustPiece(p, 1);
+    upPay(a, COST[p.type]*TMUL[a]); p.tier = a; shDirty = true; sfx(10 + a); say(NM[a]); dustPiece(p, 1); hlFlash(p, HLU);
     if (p.type == 10) for (int j : pdoor) { Pc& d = pcs[j]; if (d.type == 11 && fabsf(d.x - p.x) < .3f && fabsf(d.z - p.z) < .3f && fabsf(d.y - p.y) < .5f) { d.tier = a; pcMat(pcx[j].M, d, pcx[j].M2); } }   // the leaves of a double door fit the opening of its doorway
   } else if (a == 5) {
     auto turn = [&](int i, float dy, int dh) { Pc& q = pcs[i]; q.yaw += dy; q.hinge *= dh; pcx[i].c = cosf(q.yaw); pcx[i].s = sinf(q.yaw); pcMat(pcx[i].M, q, pcx[i].M2); };
@@ -1580,7 +1615,7 @@ static void hammerAct() {
     else { turn(hIdx, 3.14159265f, 1); float ox = p.x, oy = p.y, oz = p.z;
       if (p.type == 2 || p.type == 10) for (int j : pdoor) { const Pc& d = pcs[j]; if (fabsf(d.x - ox) < .3f && fabsf(d.z - oz) < .3f && fabsf(d.y - oy) < .5f) turn(j, 3.14159265f, 1); } }
     shDirty = true; sfx(1); say("Повёрнуто");
-  } else if (a == 6) { demolish(hIdx); hIdx = -1; sfx(10); say("Снесено"); }
+  } else if (a == 6) { hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(10); say("Снесено"); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void useAct();   // the «Использовать» button: a door, a drink
@@ -1911,7 +1946,8 @@ static void update(float dt) {
   invOpen = slp != 0 ? false : gk(13);
   float sx = invOpen ? 0.f : gf(3), sy = invOpen ? 0.f : gf(4), lkx = gf(5), lky = gf(6);
   if (slp == 1 && (hypotf(sx, sy) > .3f || fabsf(lkx) + fabsf(lky) > 10.f || gpk(0) || gpk(1))) { slp = 2; slWake = 0.f; sleepInfo(0); }   // the stick, a swipe, jump or strike also wake him (an old cached page has no «tap to wake up» screen)
-  { bool cr = gk(17) && slp == 0 && !invOpen; crK += ((cr ? 1.f : 0.f) - crK)*fminf(dt*9.f, 1.f); if (crK < .002f && !cr) crK = 0.f;
+  { bool cr = gk(17) && slp == 0 && !invOpen; if (!cr && slp == 0 && headRoom(px, pz, py) - py < BHS + .02f) cr = true; crS = cr;   // under a ceiling too low to stand: he stays crouched
+    crK += ((cr ? 1.f : 0.f) - crK)*fminf(dt*9.f, 1.f); if (crK < .002f && !cr) crK = 0.f;
     float cm = hypotf(sx, sy);
     if (cr && cm > .5f) { sx *= .5f/cm; sy *= .5f/cm; }   // crouched: a slow walk
     runOn = !cr && gk(18) && cm > .12f && slp == 0 && !invOpen;
@@ -1920,14 +1956,15 @@ static void update(float dt) {
   if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(runOn ? 1.4f : 1.f);
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
-  { PROF_SCOPE(20); nodeStep(dt); } { PROF_SCOPE(21); cragStep(); }
+  { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); fellCollide(); } { PROF_SCOPE(21); cragStep(); }
   { PROF_SCOPE(22); for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
   collidePcs(); monCollide(); }
   if (hgt(px, pz) < -.5f) { px = ox; pz = oz; }
   sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, meshH(px, pz));
   bool jmp = false; if (gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
-  float py0 = py; vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
-  else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f) { py = gy; vy = 0; }   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
+  float py0 = py, Hc = crS ? BHC : BHS; vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f && gy + Hc <= headRoom(px, pz, gy) + .01f) { py = gy; vy = 0; }   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
+  { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
     float mg = hypotf(sx, sy); bool air = py > gy + .15f;
@@ -1943,7 +1980,7 @@ static void update(float dt) {
     int a0 = (rt0 > 150 || rt2 > 150) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
-  { PROF_SCOPE(25); mode = gk(2); updGhost(); }
+  { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
   { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
 }
@@ -2507,6 +2544,41 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
   t.ok = true; shDirty = true;
 }
 static bool trDone() { return trStage == 1 && trNext >= NSP; }
+// ---- felled trees: a weight from the size of the tree, a fall that depends on it, a stump with roots that stays, and a log (the whole tree) that rolls down any slope ----
+struct Fell {
+  NChunk* c; int ci, s;                           // the node (the tree comes back when it respawns) and its species
+  float x, y, z, sc, rt, sn, ax, az;              // where the tree stood (ax, az: the trunk axle)
+  float bx, by, bz;                               // the foot of the trunk: the hinge while the tree falls, then the low end of the log
+  float th, om, psi, rho, phi;                    // tilt from the vertical and its rate, heading of the lean, roll about the trunk, pitch of the log (0: lying level)
+  float L, rb, rc, cs, mass, w;                   // trunk length, radius at the foot / under the crown, where the crown starts (0..1), mass in kg, weight 0..1
+  float age, vp, va, mx, mz, grow, seed, snd;     // log: speed across / along the trunk, its middle on the ground; roots growth; random seed; rolling sound timer
+  int st, bounce; bool hit, hurt, sgOk; vector<V> sg;   // st: 0 falls, 1 log
+};
+static vector<Fell> fells;
+static void rotAA(float* R, float ux, float uy, float uz, float a) {   // rotation about a unit axis, row-major 3x3
+  float c = cosf(a), s = sinf(a), t = 1.f - c;
+  R[0] = t*ux*ux + c; R[1] = t*ux*uy - s*uz; R[2] = t*ux*uz + s*uy; R[3] = t*ux*uy + s*uz; R[4] = t*uy*uy + c; R[5] = t*uy*uz - s*ux; R[6] = t*ux*uz - s*uy; R[7] = t*uy*uz + s*ux; R[8] = t*uz*uz + c;
+}
+static void mul3(float* o, const float* a, const float* b) { float t[9]; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) t[i*3 + j] = a[i*3]*b[j] + a[i*3 + 1]*b[3 + j] + a[i*3 + 2]*b[6 + j]; for (int i = 0; i < 9; i++) o[i] = t[i]; }
+static void fellRot(const Fell& f, float* R) {   // R = roll about the trunk * lean towards psi by th * the yaw the tree stood with
+  float dx = cosf(f.psi), dz = sinf(f.psi), Rt[9], Rr[9], Ry[9], T1[9];
+  rotAA(Rt, dz, 0.f, -dx, f.th); rotAA(Rr, Rt[1], Rt[4], Rt[7], f.rho); rotAA(Ry, 0.f, 1.f, 0.f, f.rt);
+  mul3(T1, Rt, Ry); mul3(R, Rr, T1);
+}
+static float fellR(const Fell& f, float s) {   // the radius the log rests on at distance s from its foot: the trunk, wider under the crown
+  float t = (s/f.L - f.cs)/.35f; t = fminf(fmaxf(t, 0.f), 1.f); t = t*t*(3.f - 2.f*t); return f.rb + (f.rc - f.rb)*t;
+}
+static float fg(float x, float z) { return fmaxf(meshH(x, z), -.02f); }
+static float fellSink(const Fell& f) {   // the last seconds before the tree grows back the log sinks into the ground
+  float t = f.c->t[f.ci]; if (t >= 4.f) return 0.f; float u = 1.f - t/4.f; return u*u*(3.f - 2.f*u)*(f.rc*2.f + f.rb + .9f);
+}
+static void fellMat(const Fell& f, float* M) {   // the instance matrix of the tree in its current pose: p -> foot + R*sc*(p - axle)
+  float R[9]; fellRot(f, R); const TrSp& ts = TS[f.s]; float qx = ts.hok ? ts.tcx : 0.f, qz = ts.hok ? ts.tcz : 0.f, sc = f.sc;
+  M[0] = R[0]*sc; M[1] = R[3]*sc; M[2] = R[6]*sc; M[3] = f.sn;
+  M[4] = R[1]*sc; M[5] = R[4]*sc; M[6] = R[7]*sc; M[7] = 0.f;
+  M[8] = R[2]*sc; M[9] = R[5]*sc; M[10] = R[8]*sc; M[11] = 0.f;
+  M[12] = f.bx - sc*(R[0]*qx + R[2]*qz); M[13] = f.by - fellSink(f) - sc*(R[3]*qx + R[5]*qz); M[14] = f.bz - sc*(R[6]*qx + R[8]*qz); M[15] = 1.f;
+}
 static void trDraw(const Frus& f, bool shadow) {   // all plants near the player: culled, sorted into (species, detail level) lists, one instanced draw call per list and part
   if (trStage < 1) return;
   for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) tinst[s][l].clear();
@@ -2523,6 +2595,12 @@ static void trDraw(const Frus& f, bool shadow) {   // all plants near the player
       float a = c->rt[k], ca = cosf(a)*sc, sa = sinf(a)*sc, M[16] = {ca, 0, -sa, c->sn[k],  0, sc, 0, 0,  sa, 0, ca, 0,  x, y, z, 1};
       vector<float>& L = tinst[s][d2 < D0 ? 0 : d2 < D1 ? 1 : 2]; L.insert(L.end(), M, M + 16); any = true;
     }
+  }
+  for (const Fell& fl : fells) {   // the trees that are falling / lying (a log can roll anywhere, so the cull is by the box around the whole trunk)
+    const TrSp& t = TS[fl.s]; if (!t.ok) continue;
+    float dx = fl.bx - px, dz = fl.bz - pz, d2 = dx*dx + dz*dz; if (d2 > DF) continue;
+    float R = fl.L + t.R*fl.sc; if (!inFrus(f, fl.bx - R, fl.by - R, fl.bz - R, fl.bx + R, fl.by + R, fl.bz + R)) continue;
+    float M[16]; fellMat(fl, M); vector<float>& L = tinst[fl.s][d2 < D0 ? 0 : d2 < D1 ? 1 : 2]; L.insert(L.end(), M, M + 16); any = true;
   }
   if (!any) return;
   int ui = shadow ? U_SINST : U_INST, um = shadow ? U_SMM : U_MM; int tris = 0, insts = 0, v0 = curV;
@@ -2583,6 +2661,180 @@ static void rockMesh(NChunk* c, int k) {
 static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk axle in the world
   int s = c->type[k] - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), tx = ts.hok ? ts.tcx : 0.f, tz = ts.hok ? ts.tcz : 0.f;
   ax = c->x[k] + sc*(ca*tx + sa*tz); az = c->z[k] + sc*(-sa*tx + ca*tz);
+}
+// ---- felled trees, part 2: start of the fall, the fall, the log, collisions, the stump and the roots ----
+static void fellStart(NChunk* c, int k) {
+  int s = c->type[k] - 20; if (s < 0 || s >= NSP) return; const TrSp& ts = TS[s]; if (!ts.ok) return;
+  if (fells.size() > 40) return;
+  Fell f = Fell();
+  f.c = c; f.ci = k; f.s = s; f.sc = c->sc[k]; f.rt = c->rt[k]; f.sn = c->sn[k]; f.x = c->x[k]; f.y = c->y[k]; f.z = c->z[k];
+  treeAxle(c, k, f.ax, f.az); f.bx = f.ax; f.by = f.y; f.bz = f.az;
+  float H = ts.bb[4]*f.sc; f.L = fmaxf(H*.92f, 1.2f); f.rb = fmaxf((ts.hok ? ts.tr : SPC[s].rad*.6f)*f.sc, .07f);
+  int kd = SPC[s].kind; f.cs = kd == 3 ? 0.f : s <= 2 ? .38f : s <= 5 ? .42f : .12f;
+  f.rc = fminf(fmaxf(ts.R*f.sc*.3f, f.rb), 1.9f);
+  f.mass = 700.f*3.14159f*f.rb*f.rb*f.L*.45f;   // kg: a trunk of the real size (a tapering cylinder of wood); only really big trees are heavy
+  { float u = fminf(fmaxf((f.mass - 150.f)/3350.f, 0.f), 1.f); f.w = u*u*(3.f - 2.f*u); }
+  float dx = f.ax - px, dz = f.az - pz, dl = hypotf(dx, dz); if (dl < .01f) { dx = -sinf(yaw); dz = -cosf(yaw); dl = 1.f; } dx /= dl; dz /= dl;   // away from the player ...
+  float e = .6f, gx = (fg(f.ax + e, f.az) - fg(f.ax - e, f.az))/(2.f*e), gz = (fg(f.ax, f.az + e) - fg(f.ax, f.az - e))/(2.f*e), gm = hypotf(gx, gz);
+  if (gm > .12f) { float m = fminf(.85f, (gm - .12f)*2.2f); dx = dx*(1.f - m) - gx/gm*m; dz = dz*(1.f - m) - gz/gm*m; }   // ... and downhill on a slope
+  f.psi = atan2f(dz, dx); f.th = .05f; f.om = .1f + .2f*(1.f - f.w); f.seed = rnd()*100.f + 1.f; f.phi = 0.f;
+  fells.push_back(f); sfx(15);
+}
+static bool fellTouch(const Fell& f, float* ox, float* oz) {   // does the falling trunk touch the ground (six points along it, the crown makes it thicker towards the top)
+  float dx = cosf(f.psi), dz = sinf(f.psi), sn = sinf(f.th), cs = cosf(f.th);
+  for (int i = 0; i < 6; i++) { float s = f.L*(.12f + .176f*i), x = f.bx + dx*s*sn, z = f.bz + dz*s*sn, y = f.by + s*cs;
+    if (y - fellR(f, s)*sn - fg(x, z) < .03f) { if (ox) { *ox = x; *oz = z; } return true; } }
+  return false;
+}
+static void logFit(Fell& f, float dt) {   // the log lies on the ground: its axis is the line that rests on the highest of the points under it
+  float cp = cosf(f.phi), ca = cosf(f.psi), sa = sinf(f.psi), hs[6], qs[6], hm = 0.f, qm = 0.f;
+  for (int i = 0; i < 6; i++) { float s = f.L*i/5.f, h = (s - f.L*.5f)*cp; hs[i] = h; qs[i] = fg(f.mx + ca*h, f.mz + sa*h) + fellR(f, s)*cp; hm += h/6.f; qm += qs[i]/6.f; }
+  float num = 0.f, den = 1e-4f; for (int i = 0; i < 6; i++) { num += (hs[i] - hm)*(qs[i] - qm); den += (hs[i] - hm)*(hs[i] - hm); }
+  float ph = atanf(fminf(fmaxf(num/den, -1.2f), 1.2f)); f.phi += (ph - f.phi)*fminf(1.f, dt*12.f);
+  float ks = tanf(f.phi), b = -1e9f; for (int i = 0; i < 6; i++) b = fmaxf(b, qs[i] - ks*hs[i]);
+  f.bx = f.mx - ca*f.L*.5f*cp; f.bz = f.mz - sa*f.L*.5f*cp; f.by = b - ks*f.L*.5f*cp; f.th = 1.5708f - f.phi;
+}
+static void logHitPcs(Fell& f) {   // a rolling log stops at buildings
+  static vector<int> nl; pcNear(f.mx, f.mz, f.L*.5f + 4.f, nl); if (nl.empty()) return; PcView nv = {&nl};
+  float cp = cosf(f.phi), sp = sinf(f.phi), ax = cosf(f.psi), az = sinf(f.psi), pxx = -az, pzz = ax;
+  for (const auto& p : nv) {
+    if (isItemK(p.type)) continue;
+    float hh = (isFloorK(p.type) || isCeilK(p.type)) ? CELLW*.5f : fmaxf(HW[p.type], .3f)*.75f;
+    float y0 = p.y, y1 = (isFloorK(p.type) || isCeilK(p.type)) ? topOf(p) : p.y + (isWallK(p.type) ? WHT[p.type] : 2.f);
+    for (int i = 0; i < 3; i++) { float s = f.L*(.2f + .3f*i), x = f.mx + ax*(s - f.L*.5f)*cp, z = f.mz + az*(s - f.L*.5f)*cp, y = f.by + s*sp, r = f.rb*(1.f - .4f*s/f.L) + .15f;
+      float ex = x - p.x, ez = z - p.z, d = hypotf(ex, ez); if (d >= hh + r || y + r < y0 || y - r > y1) continue;
+      if (d < 1e-4f) { ex = 1.f; ez = 0.f; d = 1.f; } ex /= d; ez /= d; float o = hh + r - d; f.mx += ex*o; f.mz += ez*o;
+      float vx = pxx*f.vp + ax*f.va, vz = pzz*f.vp + az*f.va, vn = vx*ex + vz*ez; if (vn < 0.f) { vx -= 1.25f*vn*ex; vz -= 1.25f*vn*ez; f.vp = vx*pxx + vz*pzz; f.va = vx*ax + vz*az; }
+    }
+  }
+}
+static void logStep(Fell& f, float dt) {
+  const float G = 9.8f; int n = (int)ceilf(dt/.03f); if (n < 1) n = 1; float h = dt/n, rm = fmaxf(.5f*(f.rb + f.rc), .1f);
+  for (int q = 0; q < n; q++) {
+    float ca = cosf(f.psi), sa = sinf(f.psi), pxx = -sa, pzz = ca, e = .5f;   // A = along the trunk (foot to crown), P = across it (the way it rolls)
+    float gx = (fg(f.mx + e, f.mz) - fg(f.mx - e, f.mz))/(2.f*e), gz = (fg(f.mx, f.mz + e) - fg(f.mx, f.mz - e))/(2.f*e), gm = hypotf(gx, gz);
+    float sP = gx*pxx + gz*pzz, sA = gx*ca + gz*sa; bool wet = meshH(f.mx, f.mz) < -.05f;
+    f.vp += -G*(2.f/3.f)*sP/sqrtf(1.f + sP*sP)*h;   // a cylinder rolling down: 2/3 of the slope pull
+    float mur = .035f + .075f*f.w, fr = mur*G*h;      // a light tree rolls on a gentle slope, a heavy one needs a steeper one; on a real hillside both keep going
+    if (fabsf(f.vp) <= fr) f.vp = 0.f; else f.vp -= (f.vp > 0.f ? fr : -fr);
+    f.vp *= 1.f - (.1f + (wet ? 2.5f : 0.f))*h; f.vp = fminf(fmaxf(f.vp, -11.f), 11.f);
+    float over = fabsf(sA) - .5f;   // along the trunk it only slides on a steep slope
+    if (over > 0.f) f.va += (sA > 0.f ? -1.f : 1.f)*G*over*.8f*h; else f.va -= f.va*fminf(1.f, 7.f*h);
+    if (wet) f.va -= f.va*fminf(1.f, 2.5f*h); f.va = fminf(fmaxf(f.va, -8.f), 8.f);
+    float dl = gm > 1e-3f ? 1.f/gm : 0.f, dA = -gx*dl*ca - gz*dl*sa, dP = -gx*dl*pxx - gz*dl*pzz, gn = fminf(1.f, gm*2.5f);
+    f.psi += (-3.2f*gn*dA*dP + f.vp*(f.rc - f.rb)/(f.L*rm))*h;   // it turns across the slope, and a crown at one end makes it roll in a curve like a cone
+    f.mx += (pxx*f.vp + ca*f.va)*h; f.mz += (pzz*f.vp + sa*f.va)*h; f.rho += f.vp/rm*h;
+  }
+  if (fabsf(f.vp) + fabsf(f.va) > .25f) logHitPcs(f);
+  logFit(f, dt);
+  if (fabsf(f.vp) > 2.5f) { f.snd -= dt; if (f.snd <= 0.f) { f.snd = .5f; float d2 = (f.mx - px)*(f.mx - px) + (f.mz - pz)*(f.mz - pz); if (d2 < 3600.f) sfx(17); } }
+}
+static void fallStep(Fell& f, float dt) {
+  int n = (int)ceilf(dt/.016f); if (n < 1) n = 1; float h = dt/n, kf = 1.f + .45f*(1.f - f.w);   // a light tree falls quicker, a big one tips slowly and then comes down hard
+  for (int q = 0; q < n && f.st == 0; q++) {
+    f.om += kf*14.7f/f.L*sinf(f.th)*h; f.om -= f.om*.06f*h; float t0 = f.th; f.th += f.om*h; float ox = 0.f, oz = 0.f;
+    if (f.om > 0.f && ((f.th > .2f && fellTouch(f, &ox, &oz)) || f.th > 1.9f)) {
+      f.th = t0; float vt = f.om*f.L;
+      if (f.th > 1.85f) { ox = f.bx + cosf(f.psi)*f.L*sinf(f.th)*.8f; oz = f.bz + sinf(f.psi)*f.L*sinf(f.th)*.8f; }
+      if (vt > 1.5f) { sfx(f.w > .3f ? 16 : 17); int nd = (int)((4.f + 30.f*f.w)*fminf(1.f, vt/6.f)); float dx = cosf(f.psi), dz = sinf(f.psi);
+        for (int i = 0; i < nd; i++) dustOne(ox + (rnd() - .5f)*f.rc*2.f, fg(ox, oz) + .1f, oz + (rnd() - .5f)*f.rc*2.f, dx, dz, 1.2f + 1.4f*f.w, .8f, 1); }
+      if (vt > 2.2f && f.bounce < 2) { f.om = -f.om*(.5f - .45f*f.w); f.bounce++; }
+      else { f.st = 1; float sn = sinf(f.th); f.mx = f.bx + cosf(f.psi)*f.L*.5f*sn; f.mz = f.bz + sinf(f.psi)*f.L*.5f*sn; f.phi = 1.5708f - f.th;
+        f.vp = (rnd()*2.f - 1.f)*(.2f + .25f*vt)*(1.f - .7f*f.w); f.va = 0.f; }
+    }
+  }
+}
+static void fellStep(float dt) {
+  if (dt > .05f) dt = .05f;
+  for (size_t i = 0; i < fells.size();) {
+    Fell& f = fells[i];
+    if (f.c->hp[f.ci] > 0) { fells[i] = fells.back(); fells.pop_back(); continue; }   // the tree has grown back
+    f.age += dt; f.grow = fminf(1.f, f.grow + dt*1.3f);
+    if (hypotf(f.bx - px, f.bz - pz) < 260.f) { if (f.st == 0) fallStep(f, dt); else logStep(f, dt); }
+    i++;
+  }
+}
+static void fellCollide() {   // the player against stumps, falling trunks and logs
+  for (auto& f : fells) {
+    if (hypotf(f.ax - px, f.az - pz) > f.L + 8.f && hypotf(f.bx - px, f.bz - pz) > f.L + 8.f) continue;
+    float sink = fellSink(f); if (sink > f.rc + f.rb) continue;
+    { float rs = f.rb*1.2f + .08f + .4f, dx = px - f.ax, dz = pz - f.az, d = hypotf(dx, dz); if (d < rs && d > 1e-4f && py < f.y + .9f) { px = f.ax + dx/d*rs; pz = f.az + dz/d*rs; } }   // the stump
+    float dx = cosf(f.psi), dz = sinf(f.psi);
+    if (f.st == 0) {
+      if (!f.hurt && f.om > .35f && hp > 0.f) {
+        float sn = sinf(f.th), cs = cosf(f.th);
+        for (int i = 0; i < 8; i++) { float s = f.L*(.15f + .12f*i), x = f.bx + dx*s*sn, z = f.bz + dz*s*sn, y = f.by + s*cs, r = fellR(f, s) + .5f;
+          if (hypotf(px - x, pz - z) < r && py < y + r && py + 1.8f > y - r) { f.hurt = true; if (!immOn()) hp -= 8.f + 30.f*f.w; px += dx*1.3f; pz += dz*1.3f; vy = fmaxf(vy, 3.f); say("Дерево задело!"); break; } }
+      }
+    } else {
+      float cp = cosf(f.phi), sp = sinf(f.phi); int ns = (int)fmaxf(2.f, f.L/.8f);
+      for (int i = 0; i <= ns; i++) { float s = f.L*i/ns, x = f.bx + dx*s*cp, z = f.bz + dz*s*cp, y = f.by - sink + s*sp, r = f.rb*(1.f - .45f*s/f.L) + .02f;
+        if (py > y + r*cp - .35f || py + 1.8f < y - r) continue;
+        float ex = px - x, ez = pz - z, d = hypotf(ex, ez), rr = r + .42f; if (d < rr && d > 1e-4f) { px = x + ex/d*rr; pz = z + ez/d*rr; } }
+    }
+  }
+}
+// the stump and the roots (plain coloured triangles); the roots grow out of the ground in the first second after the tree falls
+static float fh(float s, int i) { float x = sinf(s*127.1f + i*311.7f)*43758.5453f; return x - floorf(x); }
+static void barkCol(int s, float* c) {
+  if (s <= 2) { c[0] = .30f; c[1] = .24f; c[2] = .18f; } else if (s <= 5) { c[0] = .80f; c[1] = .78f; c[2] = .72f; } else if (s <= 8) { c[0] = .36f; c[1] = .25f; c[2] = .17f; }
+  else if (s >= 13 && s <= 14) { c[0] = .30f; c[1] = .46f; c[2] = .24f; } else { c[0] = .40f; c[1] = .33f; c[2] = .24f; }
+}
+static void tube(const float (*P)[3], const float* Rd, int n, const float* col, float sd, float shade) {   // a tapered tube along a polyline (6 sides), open at both ends
+  const int NS = 6; float ring[8][NS][3];
+  for (int j = 0; j < n; j++) {
+    int a = j > 0 ? j - 1 : 0, b = j < n - 1 ? j + 1 : n - 1; float t[3] = {P[b][0] - P[a][0], P[b][1] - P[a][1], P[b][2] - P[a][2]}, l = sqrtf(t[0]*t[0] + t[1]*t[1] + t[2]*t[2]) + 1e-6f; for (int i = 0; i < 3; i++) t[i] /= l;
+    float v0[3] = {0.f, 1.f, 0.f}; if (fabsf(t[1]) > .9f) { v0[0] = 1.f; v0[1] = 0.f; }
+    float n1[3] = {t[1]*v0[2] - t[2]*v0[1], t[2]*v0[0] - t[0]*v0[2], t[0]*v0[1] - t[1]*v0[0]}; float l1 = sqrtf(n1[0]*n1[0] + n1[1]*n1[1] + n1[2]*n1[2]) + 1e-6f; for (int i = 0; i < 3; i++) n1[i] /= l1;
+    float n2[3] = {t[1]*n1[2] - t[2]*n1[1], t[2]*n1[0] - t[0]*n1[2], t[0]*n1[1] - t[1]*n1[0]};
+    for (int i = 0; i < NS; i++) { float an = i*6.2832f/NS, cs = cosf(an)*Rd[j], sn = sinf(an)*Rd[j]; for (int k = 0; k < 3; k++) ring[j][i][k] = P[j][k] + n1[k]*cs + n2[k]*sn; }
+  }
+  for (int j = 0; j < n - 1; j++) for (int i = 0; i < NS; i++) { int i2 = (i + 1) % NS; float k = shade*(.86f + .28f*fh(sd, j*7 + i));
+    const float* a = ring[j][i]; const float* b = ring[j][i2]; const float* c = ring[j + 1][i2]; const float* d = ring[j + 1][i];
+    tv(a[0], a[1], a[2], col[0]*k, col[1]*k, col[2]*k); tv(b[0], b[1], b[2], col[0]*k, col[1]*k, col[2]*k); tv(c[0], c[1], c[2], col[0]*k, col[1]*k, col[2]*k);
+    tv(a[0], a[1], a[2], col[0]*k, col[1]*k, col[2]*k); tv(c[0], c[1], c[2], col[0]*k, col[1]*k, col[2]*k); tv(d[0], d[1], d[2], col[0]*k, col[1]*k, col[2]*k); }
+}
+static void fellGeo(Fell& f) {   // the stump with jagged top + roots creeping over the ground, in world coordinates
+  size_t n0 = vb.size(); float bc[3]; barkCol(f.s, bc); float r0 = f.rb, hs = fminf(fmaxf(.35f + 1.4f*r0, .4f), 1.05f), ox = f.ax, oy = f.y, oz = f.az; const int N = 12;
+  float ry[3] = {-.4f, .2f*hs, .65f*hs}, rr[4] = {r0*1.35f, r0*1.12f, r0*1.f, r0*.93f}, topY[N]; float avg = 0.f;
+  for (int i = 0; i < N; i++) { topY[i] = hs*(.82f + .3f*fh(f.seed, i)) + ((i % 3) == 0 ? .22f*hs*fh(f.seed, i + 40) : 0.f); avg += topY[i]/N; }
+  auto RV = [&](int j, int i, float* o) { float a = (i % N)*6.2832f/N; o[0] = ox + cosf(a)*rr[j]; o[1] = oy + (j < 3 ? ry[j] : topY[i % N]); o[2] = oz + sinf(a)*rr[j]; };
+  static const float SH[4] = {.7f, .85f, .95f, 1.f};
+  for (int j = 0; j < 3; j++) for (int i = 0; i < N; i++) { float a[3], b[3], c[3], d[3]; RV(j, i, a); RV(j, i + 1, b); RV(j + 1, i + 1, c); RV(j + 1, i, d); float k = (.9f + .2f*fh(f.seed, i + j*13))*SH[j];
+    tv(a[0], a[1], a[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(b[0], b[1], b[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(c[0], c[1], c[2], bc[0]*k, bc[1]*k, bc[2]*k);
+    tv(a[0], a[1], a[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(c[0], c[1], c[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(d[0], d[1], d[2], bc[0]*k, bc[1]*k, bc[2]*k); }
+  for (int i = 0; i < N; i++) { float a[3], b[3]; RV(3, i, a); RV(3, i + 1, b); float k = .9f + .16f*fh(f.seed, i + 70);
+    tv(ox, oy + avg + .05f, oz, .84f*k, .69f*k, .46f*k); tv(a[0], a[1], a[2], .74f*k, .58f*k, .38f*k); tv(b[0], b[1], b[2], .74f*k, .58f*k, .38f*k); }
+  int nr = 6 + (int)(fh(f.seed, 99)*3.f); float kg = f.grow*f.grow*(3.f - 2.f*f.grow);
+  for (int j = 0; j < nr; j++) {
+    float ang = j*6.2832f/nr + (fh(f.seed, 120 + j) - .5f)*.5f, len = (r0*(1.8f + 2.2f*fh(f.seed, 140 + j)) + .5f)*kg, rs = r0*.4f*(.5f + .5f*kg), P[5][3], Rd[5];
+    for (int t = 0; t < 5; t++) { float u = t/4.f, a2 = ang + sinf(u*3.f + j)*.12f, d = r0*.7f + len*u, x = ox + cosf(a2)*d, z = oz + sinf(a2)*d;
+      float up = .45f*hs*powf(1.f - u, 1.3f) - .14f*u - (1.f - kg)*.35f*u; P[t][0] = x; P[t][1] = fg(x, z) + up + (t == 0 ? .0f : -.02f); P[t][2] = z; Rd[t] = fmaxf(rs*(1.f - .8f*u), .012f); }
+    tube(P, Rd, 5, bc, f.seed + j, .9f); }
+  f.sg.assign(vb.begin() + n0, vb.end()); vb.resize(n0); f.sgOk = f.grow >= 1.f;
+}
+static void fellButt(const Fell& f, float dy) {   // the cut foot of the log with a few broken roots, in the log's own frame
+  float R[9], bc[3]; fellRot(f, R); float B[3] = {f.bx, f.by - dy, f.bz}; barkCol(f.s, bc);
+  auto W = [&](float lx, float ly, float lz, float r, float g, float b) { tv(B[0] + R[0]*lx + R[1]*ly + R[2]*lz, B[1] + R[3]*lx + R[4]*ly + R[5]*lz, B[2] + R[6]*lx + R[7]*ly + R[8]*lz, r, g, b); };
+  float rd = f.rb*1.12f; const int N = 12;
+  for (int i = 0; i < N; i++) { float a0 = i*6.2832f/N, a1 = (i + 1)*6.2832f/N, k = .9f + .16f*fh(f.seed, i + 200);
+    W(0.f, -.03f, 0.f, .84f*k, .69f*k, .46f*k); W(cosf(a0)*rd, 0.f, sinf(a0)*rd, .70f*k, .54f*k, .35f*k); W(cosf(a1)*rd, 0.f, sinf(a1)*rd, .70f*k, .54f*k, .35f*k); }
+  int nr = 5 + (int)(fh(f.seed, 98)*3.f);
+  for (int j = 0; j < nr; j++) {
+    float ang = j*6.2832f/nr + (fh(f.seed, 160 + j) - .5f)*.6f, ca = cosf(ang), sa = sinf(ang), len = f.rb*(1.2f + 1.4f*fh(f.seed, 180 + j)), P[4][3], Rd[4], w[3];
+    for (int t = 0; t < 4; t++) { float u = t/3.f, d = f.rb*(.8f + 1.5f*u*len/f.rb*.5f), ly = .1f - u*len*.55f*(1.f + .5f*fh(f.seed, 190 + j));
+      w[0] = ca*d; w[1] = ly; w[2] = sa*d; for (int k = 0; k < 3; k++) { P[t][k] = w[k]; } Rd[t] = fmaxf(f.rb*.3f*(1.f - .75f*u), .012f); }
+    float WP[4][3]; for (int t = 0; t < 4; t++) { float lx = P[t][0], ly = P[t][1], lz = P[t][2]; WP[t][0] = B[0] + R[0]*lx + R[1]*ly + R[2]*lz; WP[t][1] = B[1] + R[3]*lx + R[4]*ly + R[5]*lz; WP[t][2] = B[2] + R[6]*lx + R[7]*ly + R[8]*lz; }
+    tube(WP, Rd, 4, bc, f.seed + 50 + j, .85f); }
+}
+static void fellDraw() {
+  for (Fell& f : fells) {
+    float dx = f.ax - px, dz = f.az - pz; if (dx*dx + dz*dz > 14400.f) continue;
+    float R = f.L + 4.f, sink = fellSink(f), dyS = sink; if (!inFrus(fr, f.ax - R, f.y - R, f.az - R, f.ax + R, f.y + R, f.az + R)) continue;
+    if (!f.sgOk) fellGeo(f);
+    for (const V& v : f.sg) { V q = v; q.y -= dyS; vb.push_back(q); }
+    if (sink < f.rc + f.rb) fellButt(f, dyS);
+  }
 }
 static bool nodeRay(NChunk* c, int k, const float* o, const float* d, float tmax, float& t) {   // the ray against one tree / boulder
   int ty = c->type[k];
@@ -2724,14 +2976,14 @@ static void act() {
   }
   int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
   bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, o, d, bt), last = false;
-  if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); }
+  if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); if (kd == 0 || kd == 3) fellStart(bc, bi); }
   int m = bonus ? 2 : 1; char b[64];
   if (kd == 0 || kd == 3) { wood += 10*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d дерева" : "+%d дерева", 10*m); say(b); }
   else if (kd == 2) { thirst = fminf(100.f, thirst + 22); say("+22 воды"); }
   else if (ty == 1) { stone += 8*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d камня" : "+%d камня", 8*m); say(b); }
   else if (ty == 5) { mOre += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d металлической руды" : "+%d металлической руды", 6*m); say(b); }
   else if (ty == 6) { sOre += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d серной руды" : "+%d серной руды", 6*m); say(b); }
-  sfx(last ? (ty >= 20 ? 6 : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
+  sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
 }
 static void useAct() {   // «Использовать»: opens / closes the door in front of the player, drinks from the water in front of him, whatever he holds
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
@@ -2742,7 +2994,7 @@ static void useAct() {   // «Использовать»: opens / closes the doo
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
 static void resetWorldCaches() {
   for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
-  for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear();
+  for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear(); fells.clear();
   if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
@@ -2950,12 +3202,17 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   setU(A, sky, lt, 8.f); if (!(dbgF & 2)) drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
   setU(A, sky, lt, 1.f); if (!(dbgF & 4)) for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
   setU(A, sky, lo, 0.f); if (!(dbgF & 8)) trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
+  if (!fells.empty() && !(dbgF & 8)) { setU(A, sky, lo, 0.f); fellDraw(); if (!vb.empty()) flush(A, sky, lo); }   // 5b. the stumps and the roots of the felled trees, the cut ends of the logs
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
   if (mReady && gh.on) { Pc g = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, gh.open, 0.f, gh.tier}; float M[16], M2[16]; pcMat(M, g, M2); uF(U_GT, gh.ok ? 1.f : 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); bindSet(setOf(g)); if (gh.hm) glDepthFunc(GL_LEQUAL);
     if (g.type == 11) { int lk = leafKind(g); drawModel(KI(5, lk), M, false); drawModel(KI(5, lk + 1), M2, false); } else drawModel(KI(setOf(g), kindOf(g)), M, false);
     if (gh.hm) glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
+  if (mReady) for (auto& h : hls) if (h.k > .01f) {   // the mallet glow (grey / green / red)
+    Pc g = h.p; float M[16], M2[16]; pcMat(M, g, M2); uF(U_GT, 3.f + h.k); uV3(U_HC, h.col); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); bindSet(setOf(g)); glDepthFunc(GL_LEQUAL);
+    if (g.type == 11) { int lk = leafKind(g); drawModel(KI(5, lk), M, false); drawModel(KI(5, lk + 1), M2, false); } else drawModel(KI(setOf(g), kindOf(g)), M, false);
+    glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
 }
 static void quadUV(float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz, float e) {
