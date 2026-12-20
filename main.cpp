@@ -1284,7 +1284,7 @@ static const float BHS = 1.8f, BHC = 1.35f;   // body height standing / crouched
 static bool crS = false;   // the player is crouching (button, or forced where a ceiling is too low to stand up)
 static float headRoom(float x, float z, float feet) {   // the underside of the lowest ceiling over (x, z) that is above the feet (1e9: none)
   static vector<int> hl; pcNear(x, z, 4.f, hl); PcView nv = {&hl}; float best = 1e9f;
-  for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, 0.f)) best = p.y;
+  for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, .3f)) best = p.y;   // (the head is round: .3 beyond the edge of the slab it already touches it, so on the top of a wall under the edge of a ceiling he has to crouch too)
   return best;
 }
 static float sfOx = 1e9f, sfOz = 1e9f;   // where the player was a frame ago: a ceiling can be climbed onto from the side, but one he is jumping up through from below does not catch him
