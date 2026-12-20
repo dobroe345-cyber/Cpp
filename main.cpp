@@ -1222,6 +1222,9 @@ static void pushTri(float& x, float& z, const Pc& p) {   // push the player out 
   if (best >= .4f) return;
   x += e[bk][2]*(.4f - best); z += e[bk][3]*(.4f - best);
 }
+static const float BHS = 1.8f, BHC = 1.35f;   // body height standing / crouched (what the head needs under a ceiling)
+static bool crS = false;   // the player is crouching (button, or forced where a ceiling is too low to stand up)
+static float headRoom(float x, float z, float feet);
 static void collidePcs() {
   pcNear(px, pz, 4.f, pnl); PcView nv = {&pnl}; float hh = CELLW*.5f;
   for (const auto& p : nv) {
@@ -1229,7 +1232,9 @@ static void collidePcs() {
     if (p.type == 0) { float lx, lz; w2lc(p, px, pz, lx, lz); if (py < top - STEP && fabsf(lx) < hh + .6f && fabsf(lz) < hh + .6f) pushOBB(px, pz, p.x, p.z, p.yaw, hh, hh); }
     else if (p.type == 8) { if (py < top - STEP && inTri(p, px, pz, .6f)) pushTri(px, pz, p); }
     else if (isWallK(p.type)) {
-      if (!(py < top - ((p.type == 4 || p.type == 5) ? STEP : .1f) && py + 1.8f > p.y + .1f)) continue;   // half / low walls can be climbed: from STEP below the top the player is no longer pushed away
+      { bool over = py >= top - ((p.type == 4 || p.type == 5) ? STEP : .1f);
+        if (over && (p.type == 4 || p.type == 5) && top + (crS ? BHC : BHS) > headRoom(px, pz, top) + .01f) over = false;   // a ceiling over the half / low wall: standing he does not fit over it, only crouched (jump and crouch)
+        if (over || !(py + 1.8f > p.y + .1f)) continue; }   // half / low walls can be climbed: from STEP below the top the player is no longer pushed away
       if (p.type == 10) { float ow = dblHW(p.tier), ph = (HW[10] - ow)*.5f, pc = ow + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
       else if (p.type == 2) { float ph = (HW[2] - DOORHW)*.5f, pc = DOORHW + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
       else pushOBB(px, pz, p.x, p.z, p.yaw, HW[p.type], .15f);
@@ -1280,8 +1285,6 @@ static float monSurface(float x, float z, float feet, float g) {   // top of the
   }
   return g;
 }
-static const float BHS = 1.8f, BHC = 1.35f;   // body height standing / crouched (what the head needs under a ceiling)
-static bool crS = false;   // the player is crouching (button, or forced where a ceiling is too low to stand up)
 static float headRoom(float x, float z, float feet) {   // the underside of the lowest ceiling over (x, z) that is above the feet (1e9: none)
   static vector<int> hl; pcNear(x, z, 4.f, hl); PcView nv = {&hl}; float best = 1e9f;
   for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, .3f)) best = p.y;   // (the head is round: .3 beyond the edge of the slab it already touches it, so on the top of a wall under the edge of a ceiling he has to crouch too)
