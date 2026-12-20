@@ -143,7 +143,10 @@ EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length
 EM_JS(void, tpHist, (int* a, int n), { window.TPH = Array.from(HEAP32.subarray(a >> 2, (a >> 2) + n)); });
 EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
-EM_JS(void, pyInfo, (float y, float vy), { window.PY = [y, vy]; });   // test hook (only while window.PCD is set): the player's feet height and vertical speed
+EM_JS(void, hlInfo, (float a, float b, float c, float d, float e), { window.HL = [a, b, c, d, e]; });   // test hook (only while window.PCD is set): the mallet glow [live, strength, r, g, b]
+EM_JS(void, pyInfo, (float y, float vy), { window.PY = [y, vy]; });
+EM_JS(int, rdGet, (int* o), { var t = window.RD; if (!t) return 0; window.RD = null; for (var i = 0; i < 8; i++) HEAP32[(o >> 2) + i] = t[i] | 0; return 1; });   // the page spends resources (crafting): window.RD = [wood, stone, metal, sulfur, hqm, metal ore, sulfur ore, hqm ore] is ADDED once (negative = spent)
+EM_JS(void, flInfo, (float* f, int n, float* t, int m), { window.FL = Array.from(HEAPF32.subarray(f >> 2, (f >> 2) + n)); window.TN = Array.from(HEAPF32.subarray(t >> 2, (t >> 2) + m)); });   // test hook (only while window.PCD is set): window.FL = felled trees [state, foot x y z, tilt, middle x z, speed across, speed along, pitch, kg, weight] x n, window.TN = trees around [x y z type scale dist] x n   // test hook (only while window.PCD is set): the player's feet height and vertical speed
 EM_JS(void, aud, (int sf, int sp, int bu, float td, int jm), { if (window.audioState) window.audioState(sf, sp, bu, td, jm); });
 EM_JS(void, hud, (const char* s), { if (window.hudUpdate) window.hudUpdate(UTF8ToString(s)); });
 EM_JS(void, cmpNote, (float x, float z, float y), { var a = window.CMV || (window.CMV = new Float32Array(3)); a[0] = x; a[1] = z; a[2] = y; });   // every frame: player position and look direction for the compass at the top of the screen
@@ -1418,6 +1421,7 @@ static void hlStep(float dt) {
     float f = fminf(1.f, dt*9.f); for (int i = 0; i < 3; i++) cur->col[i] += (tc[i] - cur->col[i])*f;
   }
   for (auto& h : hls) { if (h.live) h.k = fminf(1.f, h.k + dt*4.f); else if (h.k > 0.f) h.k = fmaxf(0.f, h.k - dt*1.5f); }
+  if (pcDbg()) { float k = 0.f; Hl* c2 = nullptr; for (auto& h : hls) if (h.live) c2 = &h; if (c2) { k = c2->k; hlInfo(1.f, k, c2->col[0], c2->col[1], c2->col[2]); } else hlInfo(0.f, (float)hIdx, (float)mode, (float)want, 0.f); }
 }
 static void updHammer() {
   float cp = cosf(pitch); Ray rr = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}};
@@ -1873,6 +1877,7 @@ static void dmFell(float x, float z, bool tree) {   // a tree (or cactus) goes d
 }
 static void update(float dt) {
   PROF_SCOPE(1);
+  { int d[8]; if (rdGet(d)) { wood = max(0, wood + d[0]); stone = max(0, stone + d[1]); metal = max(0, metal + d[2]); sulfur = max(0, sulfur + d[3]); hqm = max(0, hqm + d[4]); mOre = max(0, mOre + d[5]); sOre = max(0, sOre + d[6]); hOre = max(0, hOre + d[7]); } }
   { int r[8]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; mOre = r[5]; sOre = r[6]; hOre = r[7]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } if (pcDbg()) dustInfo((int)dust.size()); 
   if (pcDbg()) { pyInfo(py, vy); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier, pcs[i].open); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0, 0); } }
   }
@@ -2753,6 +2758,16 @@ static void fellStep(float dt) {
     if (hypotf(f.bx - px, f.bz - pz) < 260.f) { if (f.st == 0) fallStep(f, dt); else logStep(f, dt); }
     i++;
   }
+  if (pcDbg()) {   // test hook: what is falling / lying, and the trees around
+    static float fl[12*24], tn[6*10]; int nf = 0, nt = 0;
+    for (const Fell& f : fells) if (nf < 24) { float* o = fl + nf*12; o[0] = (float)f.st; o[1] = f.bx; o[2] = f.by; o[3] = f.bz; o[4] = f.th; o[5] = f.mx; o[6] = f.mz; o[7] = f.vp; o[8] = f.va; o[9] = f.phi; o[10] = f.mass; o[11] = f.w; nf++; }
+    int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
+    for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
+      for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 0) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d > 45.f) continue;
+        int at = nt < 10 ? nt++ : -1; if (at < 0) { int w = 0; for (int q = 1; q < 10; q++) if (tn[q*6 + 5] > tn[w*6 + 5]) w = q; if (tn[w*6 + 5] > d) at = w; }
+        if (at >= 0) { float* o = tn + at*6; o[0] = c->x[k]; o[1] = c->y[k]; o[2] = c->z[k]; o[3] = (float)ty; o[4] = c->sc[k]; o[5] = d; } } }
+    flInfo(fl, nf*12, tn, nt*6);
+  }
 }
 static void fellCollide() {   // the player against stumps, falling trunks and logs
   for (auto& f : fells) {
@@ -3210,9 +3225,9 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
     if (g.type == 11) { int lk = leafKind(g); drawModel(KI(5, lk), M, false); drawModel(KI(5, lk + 1), M2, false); } else drawModel(KI(setOf(g), kindOf(g)), M, false);
     if (gh.hm) glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   if (mReady) for (auto& h : hls) if (h.k > .01f) {   // the mallet glow (grey / green / red)
-    Pc g = h.p; float M[16], M2[16]; pcMat(M, g, M2); uF(U_GT, 3.f + h.k); uV3(U_HC, h.col); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); bindSet(setOf(g)); glDepthFunc(GL_LEQUAL);
+    Pc g = h.p; float M[16], M2[16]; pcMat(M, g, M2); uF(U_GT, 3.f + h.k); uV3(U_HC, h.col); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); bindSet(setOf(g)); glDepthFunc(GL_LEQUAL); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.f, -2.f);   // on top of the piece itself (drawn instanced: the depth differs by rounding)
     if (g.type == 11) { int lk = leafKind(g); drawModel(KI(5, lk), M, false); drawModel(KI(5, lk + 1), M2, false); } else drawModel(KI(setOf(g), kindOf(g)), M, false);
-    glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
+    glDisable(GL_POLYGON_OFFSET_FILL); glDepthFunc(GL_LESS); glDisable(GL_BLEND); uF(U_GT, 0.f); uMat(U_MM, ID4); }
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0;
 }
 static void quadUV(float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz, float e) {
