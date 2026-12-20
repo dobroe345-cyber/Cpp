@@ -244,6 +244,46 @@ body.inv #anb,body.inv #anx,body.inv #am,body.inv #hit,body.inv #jump,body.inv #
 #iqc{position:absolute;left:calc(50% + var(--s)*3 + 40px);bottom:calc(14px + var(--s) + 12px + 52px + env(safe-area-inset-bottom));font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #iqc .isl{margin-top:6px;width:calc(var(--s)*.75);height:calc(var(--s)*.75)}
 #iqc img{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
+
+/* crafting screen (button "Крафт" at the top of the inventory) */
+#icr{position:absolute;left:calc(3vw + env(safe-area-inset-left));right:calc(3vw + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:calc(14px + var(--s) + 14px + env(safe-area-inset-bottom));display:none;background:rgba(16,22,26,.84);padding:12px 14px;box-sizing:border-box;flex-direction:column;gap:10px;touch-action:manipulation}
+#inv.cr #icr{display:flex}
+#inv.cr #ibd,#inv.cr #ilc,#inv.cr #itm,#inv.cr #iqc{display:none}
+#icrtb{display:flex;gap:6px;flex-wrap:wrap}
+#icrtb button{font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:rgba(150,160,165,.3);border:0;padding:9px 13px;border-radius:0}
+#icrtb button.on{background:rgba(150,160,165,.75);color:#101418}
+#icrm{display:flex;gap:14px;flex:1;min-height:0}
+#icrg{display:grid;grid-template-columns:repeat(auto-fill,calc(var(--s) + 4px));grid-auto-rows:calc(var(--s) + 4px);gap:6px;align-content:start;flex:1;min-width:0;overflow-y:auto;touch-action:pan-y}
+.cc{position:relative;width:calc(var(--s) + 4px);height:calc(var(--s) + 4px);box-sizing:border-box;background:rgba(150,160,165,.36);border:2px solid transparent}
+.cc.on{border-color:#fff;background:rgba(150,160,165,.6)}
+.cc.no{opacity:.5}
+.cc img{position:absolute;left:50%;top:44%;width:66%;height:66%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
+.cc span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 9px/1.1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.cc i{position:absolute;right:3px;top:2px;font:700 11px/1 -apple-system,system-ui,sans-serif;font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#icrd{width:min(300px,38vw);display:flex;flex-direction:column;gap:9px;background:rgba(150,160,165,.2);padding:12px;box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
+#icrd .dh{display:flex;gap:12px;align-items:center}
+#icrd .di{width:72px;height:72px;flex:none;background:rgba(150,160,165,.36);position:relative}
+#icrd .di img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+#icrd .dn{font-size:15px;letter-spacing:.5px}
+#icrd .dd{display:block;margin-top:4px;font:500 12px/1.25 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
+#icrd .dr{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.3px}
+#icrd .dr img{width:24px;height:24px;object-fit:contain}
+#icrd .dr b{margin-left:auto;font-weight:700}
+#icrd .dr.lack b{color:#ff7a6b}
+#icrd .dt{font-size:12px;opacity:.85}
+#icrd .da{display:flex;align-items:center;gap:10px}
+#icrd .da button{width:38px;height:34px;font:700 18px/1 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(150,160,165,.45);border:0;border-radius:0}
+#icrd .da b{min-width:28px;text-align:center;font-size:16px}
+#crgo{margin-top:auto;padding:13px 10px;font:700 14px/1 -apple-system,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#fff;background:rgba(88,150,52,.92);border:0;border-radius:0}
+#crgo.off{background:rgba(150,160,165,.35);color:rgba(255,255,255,.55)}
+#icrq{display:flex;align-items:center;gap:8px;min-height:calc(var(--s)*.75 + 6px);font-size:12px}
+#icrq .ql{opacity:.8;margin-right:4px}
+.qj{position:relative;width:calc(var(--s)*.75);height:calc(var(--s)*.75);background:rgba(150,160,165,.42);overflow:hidden}
+.qj img{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
+.qj i{position:absolute;right:3px;bottom:2px;font:700 11px/1 -apple-system,system-ui,sans-serif;font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.qj u{position:absolute;left:0;bottom:0;height:5px;background:#9be05a;text-decoration:none}
+.qj.w u{background:#ffcd1e}
+#icrm .nil{opacity:.7;font:500 13px/1.3 -apple-system,system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:8px}
 /* hp / thirst / hunger in the top-right corner; the map and world buttons are small squares under them; the inventory button is a slot at the right of the hotbar */
 #stats{top:calc(6px + env(safe-area-inset-top));bottom:auto;right:calc(12px + env(safe-area-inset-right))}
 #mapb,#wmb,#gfxb{top:calc(6px + env(safe-area-inset-top) + var(--sh) + 6px);width:var(--q);height:var(--q);border-radius:0;border:0;gap:0;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -519,7 +559,8 @@ function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=
 <button id="invb" class="mv" data-k="invb"><b><i class="ic i-bag"></i></b></button>
 <div id="inv"><div id="ict">Крафт <i>➜</i></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
-<div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div></div>
+<div id="iqc">Быстрый крафт<div class="isl"><span class="ii">📜</span></div></div>
+<div id="icr"><div id="icrtb"></div><div id="icrm"><div id="icrg"></div><div id="icrd"></div></div><div id="icrq"></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div>
@@ -1231,7 +1272,7 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
 </script>
 <script>(function(){
 /* Slots + inventory screen. The player model (window.PLB = models/player.bin) is drawn by the game into the empty box #ipl, the rest is HTML.
-   Items live in 42 slots: 0..35 = inventory grid (6 x 6), 36..41 = hotbar. Amounts of the resources come from the game (window.RES), one stack per resource.
+   Items live in 30 slots: 0..23 = inventory grid (6 x 4), 24..29 = hotbar. Amounts of the resources come from the game (window.RES), one stack per resource.
    Items can be moved (drag, or tap the item and then the target slot) ONLY while the inventory is open; outside of it a tap on a hotbar slot
    just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
 var $=function(i){return document.getElementById(i);};
@@ -1245,17 +1286,16 @@ var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/p
   wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/gland.png',r:2},sulfur:{i:'icons/resources/sulfur.png',r:3},hqm:{i:'icons/resources/nigh-qualitymetal.png',r:4},
   metal_ore:{i:'icons/resources/Iron_ore.png',r:5},sulfur_ore:{i:'icons/resources/sulfur_ore.png',r:6},hqm_ore:{i:'icons/resources/nigh-qualitymetal_ore.png',r:7},
   double_door:{i:'icons/items/double_door.png',m:5},wardrobe:{i:'icons/items/wardrobe.png',m:6},furnace:{i:'icons/items/furnace.png',m:7},sleeping_bag:{i:'icons/items/sleeping_bag.png',m:8}},
-  RID=['wood','stone','metal','sulfur','hqm','metal_ore','sulfur_ore','hqm_ore'],GN=36,hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
+  RID=['wood','stone','metal','sulfur','hqm','metal_ore','sulfur_ore','hqm_ore'],GN=24,Q=[],hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
 for(i=0;i<GN;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
 for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChild(d);}
 for(i=0;i<6;i++)els.push(bt[i]);
-for(i=0;i<GN+6;i++){S.push(null);sig.push('');}
+for(i=0;i<GN+6;i++){S.push(null);Q.push(0);sig.push('');}
 S[GN]='axe';S[GN+1]='plan';S[GN+2]='door';S[GN+3]='hammer';
-/* every item icon the project has (tools, weapons, ammo, other) lies in the inventory grid, so it can be seen, moved and taken into the hands */
-['iron_axe','stone_pickaxe','iron_pickaxe','wooden_spear','stone_spear','peshka','revolver','dvushka','berdanka','kalash','rocket_launcher','pistol_round','shotgun_shell','kalash_round','rocket','workbench','satchel','c4','bang','double_door','wardrobe','furnace','sleeping_bag'].forEach(function(k,j){S[j]=k;});
 function cnt(id){var t=IT[id];return t.r===undefined?0:(+(window.RES||[])[t.r]||0);}
 function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'+t.i+'">':'<span class="ii">'+t.e+'</span>';return n>0?h+'<i class="cn">x'+n+'</i>':h;}
-function paint(k){var id=S[k],n=id?cnt(id):0,g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
+function cntk(k){var id=S[k];if(!id)return 0;return IT[id].r!==undefined?cnt(id):(Q[k]>1?Q[k]:0);}
+function paint(k){var id=S[k],n=cntk(k),g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
 function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag */
   var hk=m+':'+(id||'');
@@ -1266,17 +1306,19 @@ function marks(){for(var k=0;k<GN+6;k++){var c=els[k].classList,on=!!(drag&&drag
 function sync(){var r=window.RES||[],k,at,f,id,n;
   for(k=0;k<RID.length;k++){id=RID[k];n=+r[k]||0;at=S.indexOf(id);
     if(n>0&&at<0){f=first(0,GN);if(f<0)f=first(GN,GN+6);if(f>=0)S[f]=id;}
-    else if(n<=0&&at>=0){S[at]=null;if(held===at)held=-1;}}
+    else if(n<=0&&at>=0){S[at]=null;Q[at]=0;if(held===at)held=-1;}}
   for(k=0;k<GN+6;k++)paint(k);applyMode();marks();}
 function pick(k){sel=sel===k?-1:k;applyMode();}
-function mv(a,b){if(a===b||a<0||b<0)return;var t=S[a];S[a]=S[b];S[b]=t;sync();}
+function mv(a,b){if(a===b||a<0||b<0)return;
+  if(S[a]&&S[a]===S[b]&&STK[S[a]]){Q[b]=(Q[b]||1)+(Q[a]||1);S[a]=null;Q[a]=0;if(held===a)held=-1;sync();return;}   /* two stacks of the same ammo join */
+  var t=S[a],q=Q[a];S[a]=S[b];Q[a]=Q[b];S[b]=t;Q[b]=q;sync();}
 function slotAt(x,y){var b=-1,bd=1e9,lim=0,k,r,q;for(k=0;k<GN+6;k++){r=els[k].getBoundingClientRect();if(!r.width)continue;q=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(q<bd){bd=q;b=k;lim=r.width*.7;}}return bd<=lim?b:-1;}
 function gmove(x,y){var w=dg.offsetWidth;dg.style.transform='translate('+(x-w/2)+'px,'+(y-w/2)+'px)';}
 els.forEach(function(e,k){e.addEventListener('pointerdown',function(ev){ev.preventDefault();
   if(!open){if(k>=GN)pick(k-GN);return;}
   drag={i:k,x:ev.clientX,y:ev.clientY,on:false,mv:false,id:ev.pointerId};try{e.setPointerCapture(ev.pointerId);}catch(x){}},{passive:false});});
 window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
-  if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(S[drag.i]){drag.on=true;held=-1;dg.innerHTML=icon(S[drag.i],cnt(S[drag.i]));dg.classList.add('on');}}
+  if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(S[drag.i]){drag.on=true;held=-1;dg.innerHTML=icon(S[drag.i],cntk(drag.i));dg.classList.add('on');}}
   if(drag.on){var y=e.clientY-26;gmove(e.clientX,y);tg=slotAt(e.clientX,y);marks();}});
 function end(e,cancel){if(!drag||e.pointerId!==drag.id)return;var dr=drag;drag=null;
   if(dr.on){dg.classList.remove('on');if(!cancel){var t=slotAt(e.clientX,e.clientY-26);if(t>=0)mv(dr.i,t);}}
@@ -1286,6 +1328,7 @@ window.addEventListener('pointerup',function(e){end(e,false);});
 window.addEventListener('pointercancel',function(e){end(e,true);});
 function rect(){var r=pl.getBoundingClientRect(),c=cv.getBoundingClientRect();window.PLR=[(r.left-c.left)/c.width,(r.top-c.top)/c.height,r.width/c.width,r.height/c.height];}
 function set(o){open=o;inv.classList.toggle('on',o);document.body.classList.toggle('inv',o);window.G[13]=o?1:0;
+  if(!o)setCraft(false);
   if(o)rect();else{window.PLR=null;dg.classList.remove('on');drag=null;held=-1;tg=-1;}
   sync();}
 window.invRefresh=sync;
@@ -1293,7 +1336,89 @@ ib.addEventListener('pointerdown',function(e){e.preventDefault();set(!open);},{p
 inv.addEventListener('pointerdown',function(e){if(e.target===inv||e.target===pl){e.preventDefault();set(false);}},{passive:false});
 window.addEventListener('keydown',function(e){if(e.key==='Tab'||e.key==='i'||e.key==='I'){e.preventDefault();set(!open);}else if(e.key==='Escape'&&open)set(false);else if(!open&&e.key>='1'&&e.key<='6')pick(+e.key-1);});
 window.addEventListener('resize',function(){if(open)rect();});
-window.INV={slots:S,pick:pick,mv:mv,open:function(){return open;}};   /* for tests */
+/* ---- crafting: every weapon / tool / item that can be made (resources and the things that are neither crafted nor researched are not in the list) ----
+   r = what it costs [wood, stone, metal, sulfur, high-quality metal] per cycle, t = seconds per cycle, q = how many pieces one cycle gives (ammo) */
+var STK={pistol_round:1,shotgun_shell:1,kalash_round:1,rocket:1},RN=['Дерево','Камень','Металл','Сера','МВК'],RI=['wood','stone','metal','sulfur','hqm'],
+CT=['Инструменты','Оружие','Боеприпасы','Предметы','Взрывчатка'],
+CR=[
+ {id:'axe',c:0,n:'Каменный топор',d:'Рубит деревья. Лучше всего для добычи дерева.',r:[100,50,0,0,0],t:5},
+ {id:'stone_pickaxe',c:0,n:'Каменная кирка',d:'Добывает камень и руду.',r:[100,50,0,0,0],t:5},
+ {id:'iron_axe',c:0,n:'Железный топор',d:'Быстро рубит деревья.',r:[100,0,75,0,0],t:10},
+ {id:'iron_pickaxe',c:0,n:'Железная кирка',d:'Быстро добывает камень и руду.',r:[100,0,75,0,0],t:10},
+ {id:'hammer',c:0,n:'Киянка',d:'Улучшает, поворачивает и ломает постройки.',r:[100,25,0,0,0],t:5},
+ {id:'plan',c:0,n:'Строительный план',d:'Позволяет ставить фундамент, стены и потолки.',r:[20,0,0,0,0],t:3},
+ {id:'workbench',c:0,n:'Верстак',d:'Рабочее место для сложных предметов.',r:[500,0,100,0,0],t:30},
+ {id:'wooden_spear',c:1,n:'Деревянное копьё',d:'Простое оружие ближнего боя.',r:[200,0,0,0,0],t:8},
+ {id:'stone_spear',c:1,n:'Каменное копьё',d:'Копьё с каменным наконечником.',r:[200,100,0,0,0],t:10},
+ {id:'peshka',c:1,n:'Пистолет',d:'Лёгкий пистолет. Патроны: пистолетные.',r:[50,0,100,0,0],t:20},
+ {id:'revolver',c:1,n:'Револьвер',d:'Надёжный барабанный револьвер.',r:[25,0,125,0,0],t:20},
+ {id:'dvushka',c:1,n:'Двустволка',d:'Мощный дробовик на два выстрела.',r:[100,0,150,0,0],t:25},
+ {id:'berdanka',c:1,n:'Берданка',d:'Дальнобойная винтовка.',r:[150,0,200,0,0],t:30},
+ {id:'kalash',c:1,n:'Автомат Калашникова',d:'Автоматическое оружие.',r:[100,0,150,0,50],t:45},
+ {id:'rocket_launcher',c:1,n:'Ракетница',d:'Стреляет ракетами по постройкам.',r:[150,0,300,0,100],t:60},
+ {id:'pistol_round',c:2,n:'Пистолетные патроны',d:'16 патронов для пистолета и револьвера.',r:[0,0,20,10,0],t:4,q:16},
+ {id:'shotgun_shell',c:2,n:'Патроны 12 калибра',d:'8 патронов для двустволки.',r:[0,0,20,15,0],t:4,q:8},
+ {id:'kalash_round',c:2,n:'Автоматные патроны',d:'16 патронов для автомата и берданки.',r:[0,0,30,20,0],t:6,q:16},
+ {id:'rocket',c:2,n:'Ракета',d:'Заряд для ракетницы.',r:[20,0,100,150,0],t:15},
+ {id:'door',c:3,n:'Дверь',d:'Деревянная дверь для проёма.',r:[100,0,0,0,0],t:8},
+ {id:'double_door',c:3,n:'Двойная дверь',d:'Широкая дверь для двойного проёма.',r:[200,0,0,0,0],t:12},
+ {id:'wardrobe',c:3,n:'Шкаф',d:'Ставится внутри дома.',r:[250,0,0,0,0],t:15},
+ {id:'furnace',c:3,n:'Печь',d:'Плавит руду в металл.',r:[100,200,0,0,0],t:15},
+ {id:'sleeping_bag',c:3,n:'Спальный мешок',d:'Место, где можно поспать и возродиться.',r:[100,0,0,0,0],t:10},
+ {id:'bang',c:4,n:'Бомба',d:'Небольшой взрывной заряд.',r:[0,0,20,60,0],t:8},
+ {id:'satchel',c:4,n:'Сумка с зарядом',d:'Взрывает деревянные и каменные стены.',r:[30,0,40,120,0],t:15},
+ {id:'c4',c:4,n:'C4',d:'Мощная взрывчатка для крепких стен.',r:[0,0,100,300,5],t:40}],
+CRB={},crOpen=false,crSel='axe',crN=1,crTab=0,jobs=[],lastSp=0,LR=[0,0,0,0,0,0,0,0],crSig='';
+CR.forEach(function(x){CRB[x.id]=x;});
+var icr=$('icr'),ict=$('ict');
+function avail(k){return Date.now()-lastSp>500?(+(window.RES||[])[k]||0):LR[k];}
+function room(id){if(STK[id]&&S.indexOf(id)>=0)return true;return first(0,GN)>=0||first(GN,GN+6)>=0;}
+function give(id,n){var k;
+  if(STK[id]){for(k=0;k<GN+6;k++)if(S[k]===id){Q[k]=(Q[k]||1)+n;sync();return true;}}
+  k=first(0,GN);if(k<0)k=first(GN,GN+6);if(k<0)return false;
+  S[k]=id;Q[k]=STK[id]?n:1;sync();return true;}
+function spend(v,sg){   /* sg = -1 spend, +1 give back: the amounts go to the game once (window.RD is added to the resources) */
+  var d=[0,0,0,0,0,0,0,0],k;for(k=0;k<5;k++){LR[k]=avail(k)+sg*v[k];d[k]=sg*v[k];}
+  for(k=5;k<8;k++)LR[k]=avail(k);lastSp=Date.now();
+  var o=window.RD||[0,0,0,0,0,0,0,0];window.RD=o.map(function(x,i){return x+d[i];});}
+function canMake(x,n){for(var k=0;k<5;k++)if(avail(k)<x.r[k]*n)return false;return true;}
+function craftQueue(id,n){var x=CRB[id];if(!x||n<1)return false;
+  if(!canMake(x,n)){return false;}
+  if(!room(id)){say2('Нет места в инвентаре');return false;}
+  spend(x.r.map(function(v){return v*n;}),-1);
+  var j=jobs[jobs.length-1];if(j&&j.id===id){j.left+=n;j.all+=n;}else jobs.push({id:id,left:n,all:n,t0:0,wait:false});
+  crDraw(true);return true;}
+function craftCancel(i){var j=jobs[i];if(!j)return;var x=CRB[j.id];spend(x.r.map(function(v){return v*j.left;}),1);jobs.splice(i,1);crDraw(true);}
+function say2(m){var e=document.querySelector('#icrd .dt');if(e){e.textContent=m;e.style.color='#ffb4a8';}}
+function crTick(){var now=Date.now();
+  if(jobs.length){var j=jobs[0],x=CRB[j.id];if(!j.t0)j.t0=now;
+    if(now-j.t0>=x.t*1000){if(room(j.id)){give(j.id,x.q||1);j.left--;j.t0=j.left>0?now:0;j.wait=false;try{window.audioEvent&&window.audioEvent(11);}catch(e){}if(j.left<=0)jobs.shift();crDraw(true);}else{j.wait=true;j.t0=now-x.t*1000;}}}
+  if(crOpen)crDraw(false);}
+setInterval(crTick,100);
+function crBtn(t,cls,f){var b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.addEventListener('click',function(e){e.preventDefault();f();});return b;}
+function crDraw(full){
+  if(!crOpen)return;
+  var x=CRB[crSel],g=$('icrg'),d=$('icrd'),q=$('icrq'),k,sig=[crTab,crSel,crN,jobs.map(function(j){return j.id+':'+j.left;}).join(','),[0,1,2,3,4].map(avail).join(',')].join('|');
+  if(full||sig!==crSig){crSig=sig;
+    var tb=$('icrtb');tb.innerHTML='';CT.forEach(function(n,i){var b=crBtn(n,i===crTab?'on':'',function(){crTab=i;var f=CR.filter(function(y){return y.c===i;})[0];if(f&&CRB[crSel].c!==i)crSel=f.id;crN=1;crDraw(true);});tb.appendChild(b);});
+    g.innerHTML='';CR.filter(function(y){return y.c===crTab;}).forEach(function(y){var c=document.createElement('div');c.className='cc'+(y.id===crSel?' on':'')+(canMake(y,1)?'':' no');
+      c.innerHTML='<img draggable="false" src="'+IT[y.id].i+'"><span>'+y.n+'</span>'+(y.q>1?'<i>x'+y.q+'</i>':'');c.addEventListener('click',function(){crSel=y.id;crN=1;crDraw(true);});g.appendChild(c);});
+    x=CRB[crSel];var ok=canMake(x,crN),h='<div class="dh"><div class="di"><img draggable="false" src="'+IT[x.id].i+'"></div><div><b class="dn">'+x.n+(x.q>1?' x'+x.q:'')+'</b><span class="dd">'+x.d+'</span></div></div>';
+    for(k=0;k<5;k++)if(x.r[k]>0){var need=x.r[k]*crN,have=avail(k);h+='<div class="dr'+(have<need?' lack':'')+'"><img draggable="false" src="'+IT[RI[k]].i+'"><span>'+RN[k]+'</span><b>'+need+' / '+have+'</b></div>';}
+    h+='<div class="dt">Время: '+(x.t*crN)+' с</div><div class="da"><button type="button" id="crm">−</button><b>'+crN+'</b><button type="button" id="crp">+</button></div><button type="button" id="crgo" class="'+(ok?'':'off')+'">Создать</button>';
+    d.innerHTML=h;
+    $('crm').addEventListener('click',function(){if(crN>1){crN--;crDraw(true);}});$('crp').addEventListener('click',function(){if(crN<20){crN++;crDraw(true);}});
+    $('crgo').addEventListener('click',function(){if(craftQueue(crSel,crN))crN=1;crDraw(true);});
+    q.innerHTML='<span class="ql">Очередь</span>';
+    if(!jobs.length){var e=document.createElement('span');e.style.opacity='.55';e.textContent='пусто';q.appendChild(e);}
+    jobs.forEach(function(j,i){var c=document.createElement('div');c.className='qj';c.dataset.i=i;c.innerHTML='<img draggable="false" src="'+IT[j.id].i+'">'+(j.left>1?'<i>x'+j.left+'</i>':'')+'<u></u>';c.addEventListener('click',function(){craftCancel(i);});q.appendChild(c);});}
+  var us=q.querySelectorAll('.qj u');for(k=0;k<us.length;k++){var j2=jobs[k],xx=j2&&CRB[j2.id];if(!j2){continue;}var pr=k===0&&j2.t0?Math.min(1,(Date.now()-j2.t0)/(xx.t*1000)):0;us[k].style.width=(pr*100)+'%';us[k].parentNode.classList.toggle('w',!!j2.wait);}
+}
+function setCraft(b){crOpen=!!b;inv.classList.toggle('cr',crOpen);ict.innerHTML=crOpen?'Инвентарь <i>➜</i>':'Крафт <i>➜</i>';if(crOpen){crSig='';crDraw(true);}}
+ict.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();});
+ict.addEventListener('click',function(e){e.preventDefault();setCraft(!crOpen);});
+window.INV={slots:S,qty:Q,pick:pick,mv:mv,give:give,open:function(){return open;}};   /* for tests */
+window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();
 if(/[?&]tp=1/.test(location.search))window.TPV=1;   /* third person camera: the player model is visible in the world */
 fetch('models/player.bin?v='+BV).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)window.PLB=b;}).catch(function(){});
