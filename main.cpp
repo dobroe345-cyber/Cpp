@@ -155,7 +155,7 @@ EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.wo
 EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), { if (y0 === 0) { window.mapTmp = document.createElement('canvas'); window.mapTmp.width = window.mapTmp.height = m; } var c = window.mapTmp, g = c.getContext('2d'), d = g.createImageData(m, n); d.data.set(HEAPU8.subarray(p + y0*m*4, p + (y0 + n)*m*4)); g.putImageData(d, 0, y0); if (y0 + n >= m) { window.mapCanvas = c; window.MAPE = e; window.MAPM = m; window.mapTmp = null; } });   // the 2048 x 2048 picture goes to the page in strips of 128 rows, one per frame (one big putImageData froze the game for a moment)
 
 static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
-  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){o=.034*sin(dot(p.xz,vec2(1.6,2.3))+tm*1.7)+.019*sin(p.x*2.8-p.z*1.7+tm*2.1);q.y+=o;}"
+  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){}"
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float R=(j<1||j>6)?2.2:1.3,r=length(dj),u=1.-smoothstep(.2,R,r),f=gp[j].w*u*(.4+.6*u);ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 // value noise n(): the lattice values come from the hash h() (ALU: 4 hashes + 3 mixes, ~45 operations per call, and the ground shader calls it 15+ times per pixel).
@@ -217,7 +217,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float snc=sz*(1.-rdm),imk=smoothstep(.62,.92,sz*(1.-.5*sf)*(1.-rkm))*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.6+ns(pq*.9+vec2(1.,5.))*.34+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.06;float Hh=(hs-.5)*.2,dep=0.;vec2 gd=vec2(0.);@DMF@dep*=imk;gd*=imk;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));Ns=normalize(Ns+vec3(.1*gd.x,0.,.1*gd.y));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.5))*(1.-bm*(.15*dd+.04*hol))*mix(vec3(1.),vec3(.88,.93,1.04),bm*(dd*.5+.1*hol))*(1.+.06*bm);}"
   "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt);c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
   "else if(tx<2.5){vec2 aa=wp.xz;float dp=vc.r+wo,wv0=rpw(aa),sw0=swell(aa),hh2=sw0+wv0*2.;vec2 e1=aa+vec2(.04,0.),e2=aa+vec2(0.,.04);"   // the ocean of the "Дикий берег" project: normals from the swell texture and the wave grid, planar mirror, depth colour, foam
-  "vec2 gd=vec2(hh2-swell(e1)-2.*rpw(e1),hh2-swell(e2)-2.*rpw(e2));"
+  "vec2 gd=vec2(hh2-swell(e1)-2.*rpw(e1),hh2-swell(e2)-2.*rpw(e2));gd*=1.-.55*smoothstep(25.,120.,d);"
   "vec3 N=normalize(vec3(gd.x,.53,gd.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),fres=pow(1.-max(0.,dot(V,N)),3.),sh=ss>.5?shw1(.004):1.;"
   "vec3 dl=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);"
   "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float m2=max(dot(R,normalize(sd)),0.),q2=m2*m2;q2*=q2;skr=mix(skr,vec3(1.,.5,.22),clamp(q2*tw*.85*exp(-abs(R.y)*2.2),0.,.9));skr=mix(skr,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(m2,12.)),clamp(tw*pow(m2,2.5)*exp(-max(R.y,0.)*1.5)*.8,0.,.85));}"   // the sky where the mirror picture has no ground (the sky is not drawn into it)
@@ -323,6 +323,23 @@ static inline float rdg(float v) { v = 1.f - fabsf(2.f*v - 1.f); return v*v; }  
 // Layers: irregular coast -> plains / hill regions -> carved lowland valleys -> separate mountain massifs (ridged, domain warped,
 // varying height) cut by passes and gorges -> broken rock ledges and cliffs -> sea cliffs -> fine surface roughness.
 static float cliffAt(float x, float z) { float ang = atan2f(z, x); return fminf(1.f, fmaxf(0.f, (pn(cosf(ang)*2.3f + 11, sinf(ang)*2.3f + 11) - .48f)*7.f)); }   // 0..1: how much of a sea cliff the coast has at this bearing (same field as hgtB)
+// The mountains of the island project (terrain.cpp): its cliffs and towers are "mesas" - flat-topped blocks with steep walls and squarish, sheared footprints whose edge is wobbled by noise - laid over smooth
+// relief noise: rock = max over the blocks, height = base + rock + smooth(rock) * (.44 m + .15 k + .7 n). Our massifs (where they stand, how high, the passes between them) are unchanged: inside them
+// the old ridged multifractal, buttresses and jagged shove are replaced by such blocks (a jittered lattice of 100 unit cells, towers 35..80 half-width), ten times the size of the project's.
+static inline float mesaH(float x, float z, float w, float d, float hh, float rough) {
+  x = fabsf(x/w); z = fabsf(z/d); float r = fmaxf(x, z) + .23f*(x + z - fmaxf(x, z)); return hh*sst(0.f, 1.f, (1.f - r + rough*.085f)*3.8f);
+}
+static float mesaRock(float wx, float wz, float x, float z, float amp) {
+  const float CS = 100.f; int ci = (int)floorf(wx/CS), cj = (int)floorf(wz/CS);
+  float n = pn(x*.013f, z*.013f) - .5f, m = pn(x*.053f + 4, z*.053f) - .5f, k = pn(x*.17f, z*.17f + 6) - .5f, rough = n*.6f + m + .44f*k, rock = 0.f;
+  for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) {
+    int a = ci + di, b = cj + dj; if (vn(a*19 + 3, b*23 + 7) < .1f) continue;
+    float X = (a + .12f + .76f*vn(a*7 + 1, b*13 + 5))*CS, Z = (b + .12f + .76f*vn(a*11 + 5, b*3 + 9))*CS, W = (.35f + .45f*vn(a*5 + 2, b*17 + 1))*CS, D = (.35f + .45f*vn(a*13 + 6, b*7 + 2))*CS;
+    float Hm = amp*(.3f + .7f*vn(a*3 + 8, b*29 + 4)), skew = (vn(a*31 + 2, b*5 + 6) - .5f)*.9f;
+    rock = fmaxf(rock, mesaH(wx - X + (wz - Z)*skew, wz - Z, W, D, Hm, rough));
+  }
+  return rock;
+}
 static float hgtB(float x, float z) {
   float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // cl: sea cliffs
  
@@ -333,7 +350,7 @@ static float hgtB(float x, float z) {
   float reg = pn(wx*.0022f + 17, wz*.0022f - 5)*.55f + pn(wz*.0031f - 3, wx*.0031f + 29)*.3f + pn(wx*.013f, wz*.013f + 21)*.15f;   // where the massifs are: a few big ranges (low frequency), not a mountain every 300 units
   float mt = sst(.58f, .74f, reg)*inland*centre, m2 = mt*mt;   // mountain massifs: a few separate ranges with wide plains between them (about a tenth of the land)
   {   // steep rock is shoved sideways, a different amount at every mesh vertex (the noise is finer than the 5 unit mesh): on a steep face that makes ribs, grooves and ledges 5..10 units tall, not one smooth plane
-    float J = 3.f*m2, Jc = 3.2f*cl*sst(4.f, 14.f, dc);
+    float J = 0.f, Jc = 3.2f*cl*sst(4.f, 14.f, dc);
     if (J > .02f) { float jx = (pn(x*.23f + 2, z*.19f - 7) - .5f)*2.f*J, jz = (pn(x*.21f - 6, z*.27f + 3) - .5f)*2.f*J; x += jx; z += jz; wx += jx; wz += jz; }
     if (Jc > .02f) dc += (pn(x*.25f + 4, z*.23f) - .5f)*2.f*Jc;
   }
@@ -348,25 +365,21 @@ static float hgtB(float x, float z) {
   float pass = .03f + .97f*sst(.16f, .5f, pv)*sst(.13f, .4f, pv2);   // two crossing networks of passes / gorges
   // mountains: ridged multifractal, each massif with its own height; passes and gorges cut through them
   if (mt > 0.f) {
-    float r1 = rdg(pn(wx*.011f, wz*.011f)), r2 = rdg(pn(wx*.027f + 5, wz*.027f)), r3 = rdg(pn(x*.062f, z*.062f + 2));
-    float r4 = rdg(pn(x*.11f + 7, z*.11f - 3)), ridge = r1*.62f + r2*(.25f + .3f*r1)*.55f + r3*r1*.2f + r4*r1*r2*.07f;   // r4: 9 unit teeth on the high crests
-    float amp = 38.f + 62.f*pn(x*.0042f + 70, z*.0042f);
-    h += (ridge*amp*m2*(.55f + .45f*mt) + 7.f*m2)*pass;
+    float amp = 38.f + 62.f*pn(x*.0042f + 70, z*.0042f), r1 = rdg(pn(wx*.011f, wz*.011f));
+    float rock = mesaRock(wx, wz, x, z, amp)*sst(.12f, .5f, mt), body = r1*amp*.3f*m2*(.55f + .45f*mt);   // the towers stand on a broad swell of our own massif
+    h += (body + 7.f*m2 + rock)*pass;
+    h += sst(0.f, 10.f, rock)*((pn(x*.053f + 4, z*.053f) - .5f)*.44f + (pn(x*.17f, z*.17f + 6) - .5f)*.15f + (pn(x*.013f, z*.013f) - .5f)*.7f)*12.f*pass;   // the project's relief on the rock
   }
   // cliffs and broken ledges: stepped risers with irregular edges, strongest in the mountains and in rocky hill patches
-  float rk = pass*(1.f - val)*fminf(1.f, sst(.6f, .76f, pn(x*.017f + 3, z*.017f))*(.3f + .7f*hil) + m2*.55f*sst(.3f, .65f, pn(x*.021f - 4, z*.021f + 1)));
+  float rk = pass*(1.f - val)*fminf(1.f, sst(.6f, .76f, pn(x*.017f + 3, z*.017f))*(.3f + .7f*hil));
   if (h > 3.5f && rk > 0.f) {
     float jt = (pn(x*.045f, z*.045f + 9) - .5f)*.9f + (pn(x*.08f, z*.08f) - .5f)*.35f, st = (3.f + 5.f*pn(x*.011f - 12, z*.011f + 6))*(1.f + .9f*m2), t = (h - 3.5f)/st + jt, f0 = floorf(t), f = t - f0;   // mountains: thick strata, 6..14 units per step
     float hs = 3.5f + (f0 + f*.22f + sst(.5f, .8f, f)*.78f - jt)*st;
     h += (hs - h)*rk*.75f*sst(5.f, 10.f, h);
   }
   {   // crags: ridged lumps of 8..14 units on the mountains, rocky hills and sea cliffs - sharp ribs and notches instead of smooth slopes
-    float cg = rdg(pn(x*.085f + 3, z*.085f))*.6f + rdg(pn(x*.13f, z*.13f + 9))*.4f, cm = 2.4f*rk + 5.f*m2*pass + 4.4f*cl*sst(8.f, 20.f, dc)*(1.f - sst(45.f, 90.f, dc));
+    float cg = rdg(pn(x*.085f + 3, z*.085f))*.6f + rdg(pn(x*.13f, z*.13f + 9))*.4f, cm = 2.4f*rk + 4.4f*cl*sst(8.f, 20.f, dc)*(1.f - sst(45.f, 90.f, dc));
     h += (cg - .35f)*cm*sst(3.f, 9.f, h);
-  }
-  if (m2*pass > .02f) {   // buttresses and crests: sharp spurs of 10..25 units across the mountain flanks, so a massif is not one smooth cone
-    float b1 = rdg(pn(x*.045f + 13, z*.045f - 7)), b2 = rdg(pn(x*.11f - 3, z*.11f + 17)), bt = b1*.7f + b2*.3f;
-    h += (bt*bt*1.6f - .5f)*22.f*m2*pass*sst(8.f, 30.f, h);
   }
   if (cl > 0.f) {   // the wall: ragged edge, one lower ledge, then a steep face up to the plateau (6 units wide instead of the old 18 unit ramp)
     float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f;
@@ -376,7 +389,7 @@ static float hgtB(float x, float z) {
   }
   h += ((pn(x*.075f + 1, z*.075f) - .5f)*1.1f + (pn(x*.095f, z*.095f + 5) - .5f)*(.45f + 1.2f*rk))*sst(2.5f, 6.f, h);   // surface roughness
   {   // jagged rock: a random shove per mesh vertex (the noise is finer than the 5 unit mesh), so the faces of mountains, rocky hills and sea cliffs are broken planes, not smooth slopes
-    float jg = (2.f*m2*pass*sst(6.f, 22.f, h) + 1.1f*rk + 1.6f*cl*sst(5.f, 12.f, dc))*sst(3.f, 7.f, h);
+    float jg = (1.1f*rk + 1.6f*cl*sst(5.f, 12.f, dc))*sst(3.f, 7.f, h);
     if (jg > .01f) h += (pn(x*.21f + 2, z*.23f - 5)*.6f + pn(x*.37f - 9, z*.41f + 4)*.4f - .5f)*2.f*jg;
   }
   {   // no ponds: away from the shore the ground never dips down to the water, so the only water is the sea. The floor rises from the sea bed over the beach to dry land
@@ -1596,7 +1609,7 @@ static void rpDisturb(float x, float z, float pw) {   // disturb(): an 11 x 11 b
 }
 static void splashDrop(float x, float z, float vx, float vy, float vz) {   // a drop of spray (the archive: size .025, colour 0xdbffff, opacity .72, gravity 9)
   if (dust.size() > 400) return;
-  Dust d; d.x = x; d.y = WL; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.g = 9.f; d.age = 0.f; d.d0 = .03f; d.d1 = .026f; d.a0 = .78f; d.cr = .86f; d.cg = 1.f; d.cb = 1.f;
+  Dust d; d.x = x; d.y = WL; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.g = 9.f; d.age = 0.f; d.d0 = .03f; d.d1 = .026f; d.a0 = 1.f; d.cr = .86f; d.cg = 1.f; d.cb = 1.f;
   d.life = fmaxf(.08f, 2.f*vy/9.f); dust.push_back(d);
 }
 static void stepSplash(float x, float z, bool big, bool run) {   // the ring and the spray of a step (15 + 14 * run drops) or of a fall into the water (72 drops)
@@ -2089,7 +2102,7 @@ static void rtri(const RB& o, const float* a, const float* b, const float* c, in
   }
   const float* v[3] = {a, b, c};
   for (int i = 0; i < 3; i++) {
-    int win = -1; float d = o.np ? rockP(v[i], o, &win)*(1.f + .055f*sinf(v[i][0]*9.f + v[i][2]*3.f + v[i][1]*6.f + o.seed*.7f)) : rockD(v[i][0], v[i][1], v[i][2], o.seed, o.rough);   // the flat faces are slightly swollen and wavy (the pebbles of the island project), not ruler-straight
+    int win = -1; float wv = sinf(v[i][0]*12.f + v[i][2]*3.f + v[i][1]*6.f), d = o.np ? rockP(v[i], o, &win)*(1.f + .055f*wv) : 1.f + .17f*wv;   // a stone of the island project: a dodecahedron, every corner pushed out or in by up to 17%
     float ox = (v[i][0]*d + o.shx)*o.rx, oy = fmaxf((v[i][1]*d + o.shy)*o.ry, -.48f*o.ry), oz = (v[i][2]*d + o.shz)*o.rz;
     float y1 = oy*o.ct - oz*o.st, z1 = oy*o.st + oz*o.ct;   // tilt about x, then yaw about y
     float wx = o.x + ox*o.cy + z1*o.sy, wy = o.y + y1, wz = o.z - ox*o.sy + z1*o.cy;
@@ -2097,20 +2110,20 @@ static void rtri(const RB& o, const float* a, const float* b, const float* c, in
     else tv(wx, wy, wz, 10.f*(o.mat + 1) + .9f, (o.cut >= 0 && win == o.cut) ? 2.f : o.g, o.b);   // g = 2: inside a crack (dark)
   }
 }
-static const float T_ = 1.618f, IV[12][3] = {{-1,T_,0},{1,T_,0},{-1,-T_,0},{1,-T_,0},{0,-1,T_},{0,1,T_},{0,-1,-T_},{0,1,-T_},{T_,0,-1},{T_,0,1},{-T_,0,-1},{-T_,0,1}};
-static const int IF[20][3] = {{0,11,5},{0,5,1},{0,1,7},{0,7,10},{0,10,11},{1,5,9},{5,11,4},{11,10,2},{10,7,6},{7,1,8},{3,9,4},{3,4,2},{3,2,6},{3,6,8},{3,8,9},{4,9,5},{2,4,11},{6,2,10},{8,6,7},{9,8,1}};
+static const float T_ = 1.618034f, R_ = .618034f, DV[20][3] = {{-1,-1,-1},{-1,-1,1},{-1,1,-1},{-1,1,1},{1,-1,-1},{1,-1,1},{1,1,-1},{1,1,1},{0,-R_,-T_},{0,-R_,T_},{0,R_,-T_},{0,R_,T_},{-R_,-T_,0},{-R_,T_,0},{R_,-T_,0},{R_,T_,0},{-T_,0,-R_},{T_,0,-R_},{-T_,0,R_},{T_,0,R_}};   // the dodecahedron of three.js (DodecahedronGeometry(1, 0)): 20 corners, 12 pentagons = 36 triangles
+static const int DF[36][3] = {{3,11,7},{3,7,15},{3,15,13},{7,19,17},{7,17,6},{7,6,15},{17,4,8},{17,8,10},{17,10,6},{8,0,16},{8,16,2},{8,2,10},{0,12,1},{0,1,18},{0,18,16},{6,10,2},{6,2,13},{6,13,15},{2,16,18},{2,18,3},{2,3,13},{18,1,9},{18,9,11},{18,11,3},{4,14,12},{4,12,0},{4,0,8},{11,9,5},{11,5,19},{11,19,7},{19,5,14},{19,14,4},{19,4,17},{1,12,14},{1,14,5},{1,5,9}};
 static void blobR(const RB& o0, int lev) {
-  float U[12][3];
-  for (int i = 0; i < 12; i++) { float l = sqrtf(IV[i][0]*IV[i][0] + IV[i][1]*IV[i][1] + IV[i][2]*IV[i][2]); for (int k = 0; k < 3; k++) U[i][k] = IV[i][k]/l; }
+  float U[20][3];
+  for (int i = 0; i < 20; i++) { float l = sqrtf(DV[i][0]*DV[i][0] + DV[i][1]*DV[i][1] + DV[i][2]*DV[i][2]); for (int k = 0; k < 3; k++) U[i][k] = DV[i][k]/l; }
   RB o = o0; o.y += .4f*o.ry;
-  for (int f = 0; f < 20; f++) rtri(o, U[IF[f][0]], U[IF[f][1]], U[IF[f][2]], lev);
+  for (int f = 0; f < 36; f++) rtri(o, U[DF[f][0]], U[DF[f][1]], U[DF[f][2]], lev);
 }
 static void blob(float x, float y, float z, float rx, float ry, float rz, int seed, int mat, float rough, int lev) {   // one fused displaced icosphere
-  RB o = {x, y, z, rx, ry, rz, rough, seed, mat, 1.f, 0.f, 1.f, 0.f, 0.f, 0.f, 0, 0, 0.f, 0.f, 0.f, -1}; blobR(o, lev);
+  float yw = (float)(seed & 1023)*2.399f; RB o = {x, y, z, rx*1.16f, ry, rz*.84f, rough, seed, mat, cosf(yw), sinf(yw), 1.f, 0.f, 0.f, 0.f, 0, 0, 0.f, 0.f, 0.f, -1}; blobR(o, lev);   // a stone is turned at random and squashed 1.16 x .84 in plan, as in the island project
 }
 static void ore(float x, float y, float z, int t, int seed, int lod) {   // 0 stone, 1 metal, 2 sulfur: one fused boulder (+8 = snow-capped)
   if (biomeAt(x, z) > 1.3f) t += 8;
-  blob(x, y - .25f, z, ORX, ORY, ORZ, seed, t, .36f, lod == 0 ? 2 : 1);   // about the size of the player (1.8 high): ~2.3 wide, ~1.3 high
+  blob(x, y - .25f, z, ORX, ORY, ORZ, seed, t, .36f, 0);   // about the size of the player (1.8 high): ~2.3 wide, ~1.3 high
 }
 // ---- decorative angular rocks: big chunks (solid, many are split by a real crack) on the mountain flanks, boulders standing in the shallows under the sea cliffs, a few on
 // rocky hills, plus a fine scree of small stones on the slopes. Jittered lattices, pure functions of the seed (the plants of ncGen keep off the big ones, cellBuild bakes
@@ -2747,7 +2760,7 @@ static float hsh(int a, int b, int c) { unsigned h = a*374761393u + b*668265263u
 static vector<float> rkTri; static float rkX = 1e30f, rkZ = 1e30f;   // the triangles of the last ore boulder that was asked for (world space, the same mesh the cell batch draws)
 static void rockMesh(NChunk* c, int k) {
   float nx = c->x[k], ny = c->y[k], nz = c->z[k]; if (rkX == nx && rkZ == nz) return;
-  rkTri.clear(); rcol = &rkTri; blob(nx, ny - .25f, nz, ORX, ORY, ORZ, (int)(nx*7) ^ (int)(nz*13), 0, .36f, 2); rcol = 0; rkX = nx; rkZ = nz;
+  rkTri.clear(); rcol = &rkTri; blob(nx, ny - .25f, nz, ORX, ORY, ORZ, (int)(nx*7) ^ (int)(nz*13), 0, .36f, 0); rcol = 0; rkX = nx; rkZ = nz;
 }
 static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk axle in the world
   int s = c->type[k] - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), tx = ts.hok ? ts.tcx : 0.f, tz = ts.hok ? ts.tcz : 0.f;
