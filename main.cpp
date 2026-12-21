@@ -220,7 +220,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "k=vec2(.62,-.45);ph=dot(k,p)-tm*1.6;hw+=.08*sin(ph);g+=.08*k*cos(ph);k=vec2(-.9,-.7);ph=dot(k,p)-tm*2.1;hw+=.04*sin(ph);g+=.04*k*cos(ph);"
   "k=vec2(1.7,.6);ph=dot(k,p)-tm*2.9;g+=.02*k*cos(ph)*fd;k=vec2(-.5,2.1);ph=dot(k,p)-tm*3.4;g+=.015*k*cos(ph)*fd;"
   "vec2 rq=p*1.3+vec2(tm*.3,tm*.2);float r0=n(rq),rx=n(rq+vec2(.2,0.)),rz=n(rq+vec2(0.,.2));g+=vec2(rx-r0,rz-r0)*.9*fd;"
-  "if(d<70.){vec2 cq=p*3.1-vec2(tm*.45,-tm*.33);float c0=n(cq),cx=n(cq+vec2(.12,0.)),cy=n(cq+vec2(0.,.12));g+=vec2(cx-c0,cy-c0)*.55*(1.-smoothstep(25.,70.,d));}"   // fine chop near the eye
+  "if(d<50.){vec2 cq=p*3.1-vec2(tm*.45,-tm*.33);float c0=n(cq),cx=n(cq+vec2(.12,0.)),cy=n(cq+vec2(0.,.12));g+=vec2(cx-c0,cy-c0)*.55*(1.-smoothstep(15.,50.,d));}"   // fine chop near the eye
   "float rw=0.;vec2 rgv=vec2(0.);{float rf=1.-smoothstep(5.,7.2,length(p-ey.xz));if(rf>.001){rw=rpw(p);rgv=vec2(rpw(p+vec2(.07,0.))-rw,rpw(p+vec2(0.,.07))-rw)*(24.*rf);g+=rgv;rw*=rf;}}"   // the ripples of the wave grid (steps, splashes): their slope tilts the normal, their height makes foam
   "vec3 N=normalize(vec3(-g.x,1.,-g.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),nv=max(dot(N,V),0.),fr=.03+.97*pow(1.-nv,4.);"
   "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float m2=max(dot(R,normalize(sd)),0.),q2=m2*m2;q2*=q2;skr=mix(skr,vec3(1.,.5,.22),clamp(q2*tw*.85*exp(-abs(R.y)*2.2),0.,.9));skr=mix(skr,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(m2,12.)),clamp(tw*pow(m2,2.5)*exp(-max(R.y,0.)*1.5)*.8,0.,.85));}"
@@ -231,7 +231,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "c=mix(bd,skr,fr);c*=(1.+clamp(dot(rgv,vec2(.6,.8))*.9+rw*2.5,-.3,.4))*mix(.5+.5*lit,.5,nt)*mix(vec3(1.),vec3(.6,.75,1.2),nt);c+=sp*sgc*slv;"
   "float sn=n(p*.3+vec2(7.,3.))-.5,dq=dp-.03+sn*.05+(n(p*1.7)-.5)*.03,ew=fwidth(dq)+.004,lc=smoothstep(.45,.55,n(p*2.2+vec2(tm*.15,-tm*.1))*.65+n(p*7.3-tm*.2)*.35);"
   "float wc=smoothstep(.62,.66,hw+(r0-.5)*.35)*lc*smoothstep(1.5,4.,dp)*fd*.7;"
-  "float band=1.-smoothstep(-.04,.4,dq+.1*(r0-.5)+.07*sin(tm*2.1+p.x*.9)),fo=n(p*.54+g*.046+tm*.014)*.65+n(p*1.67-vec2(tm*.024,0.))*.35,bub=n(p*3.48+tm*.052+g*.09),foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+abs(rw)*1.1)*clamp(band*1.6+abs(rw)*4.-.1,0.,1.);"   // foam from the noise of the swell, bubbles, the shore band and the height of the ripples
+  "float band=1.-smoothstep(-.04,.4,dq+.1*(r0-.5)+.07*sin(tm*2.1+p.x*.9)),foam=0.;if(band>.02||abs(rw)>.012){float fo=n(p*.54+g*.046+tm*.014)*.65+n(p*1.67-vec2(tm*.024,0.))*.35,bub=n(p*3.48+tm*.052+g*.09);foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+abs(rw)*1.1)*clamp(band*1.6+abs(rw)*4.-.1,0.,1.);}"   // foam from the noise of the swell, bubbles, the shore band and the height of the ripples
   "c=mix(c,vec3(.66,.91,.89)*mix(.6+.4*lit,.5,nt),.36*band);"
   "float ef=1.-smoothstep(.07,.07+ew*1.5,dq),sw=fract(dq*1.6+tm*.18+sn*.6),bn=smoothstep(0.,ew*1.6+.02,sw)*(1.-smoothstep(.1,.12+ew*1.6,sw))*(1.-smoothstep(.25,1.,dq));"   // edge line + surf lines rolling in, broken into lace
   "float fm=max(max(max(ef*(.75+.25*lc),bn*lc*.9),wc),foam*.95);c=mix(c,vec3(.95,.98,1.)*mix(.6+.4*lit,.55,nt),fm);a=max(max(clamp(.135+.72*dpn+.15*smoothstep(4.,20.,dp)+fr*.75,.16,.99),fm),clamp(sp*slv*.8,0.,1.))*smoothstep(-.01,.01,dp);}"
@@ -3403,7 +3403,7 @@ static void dustInit() { dsProg = cProg(DSVS, DSFS); dsM = glGetUniformLocation(
 static void drawDust(const float* A, float lt) {   // after the opaque world: depth tested, no depth write, premultiplied alpha
   if (!dsProg || dust.empty()) return;
   static vector<float> b; b.clear(); float c = .3f + .7f*lt;
-  for (const Dust& d : dust) { float t = d.age/d.life, o = 1.f - t, sz = d.d0 + (d.d1 - d.d0)*(1.f - o*o), a = d.a0*o*o*fminf(1.f, t*9.f);
+  for (const Dust& d : dust) { float t = d.age/d.life, o = 1.f - t, sz = d.d0 + (d.d1 - d.d0)*(1.f - o*o), a = d.g > 0.f ? d.a0*fminf(1.f, o*3.f)*fminf(1.f, t*20.f) : d.a0*o*o*fminf(1.f, t*9.f);
     b.push_back(d.x); b.push_back(d.y); b.push_back(d.z); b.push_back(sz); b.push_back(d.cr*c); b.push_back(d.cg*c); b.push_back(d.cb*c); b.push_back(a); }
   glUseProgram(dsProg); curV = -1; glUniformMatrix4fv(dsM, 1, 0, A); glUniform1f(dsP, H*.72f);
   glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
