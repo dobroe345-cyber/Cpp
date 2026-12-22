@@ -224,7 +224,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "c=mix(base,refl,.15+.8*fres);"
   "vec3 Ls=L.y>0.?L:-L;float spc=max(dot(R,Ls),0.),slv=L.y>0.?si:.3*clamp(-L.y*3.,0.,1.);vec3 sgc=L.y>0.?mix(sc3(L.y),vec3(1.,.955,.8),smoothstep(.12,.55,L.y)):vec3(.7,.8,1.1);c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);"
   "float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
-  "float band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x)),bub=swn(aa*3.48+tm*.052+gd*.09),wsl=length(vec2(rpw(e1)-wv0,rpw(e2)-wv0)),wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);"
+  "float band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x)),bub=swn(aa*3.48+tm*.052+gd*.09),wsl=length(vec2(rpw(e1)-wv0,rpw(e2)-wv0)),wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);foam*=1.-.6*clamp(wf*1.6-band*2.,0.,1.)*(1.-smoothstep(.36,.66,swn(aa*6.3+gd*.3+tm*.08)));"
   "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
@@ -1630,8 +1630,8 @@ static void oceanInit() {   // the textures of the sea: the baked swell (the arc
   glGenTextures(1, &swTex); glActiveTexture(GL_TEXTURE12); glBindTexture(GL_TEXTURE_2D, swTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, 512, 512, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, sw); glGenerateMipmap(GL_TEXTURE_2D);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-  static unsigned char z0[RN*RN]; memset(z0, 128, sizeof z0);
-  glGenTextures(1, &rpTex); glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_2D, rpTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, RN, RN, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, z0);   // 160 is not a power of two: clamped (the shader wraps the coordinate itself; the grid is zero at its edge)
+  static unsigned char z0[(RN+2)*(RN+2)]; memset(z0, 128, sizeof z0);
+  glGenTextures(1, &rpTex); glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_2D, rpTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, RN+2, RN+2, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, z0);   // not a power of two: clamped; the shader wraps the coordinate itself and a border of one texel repeats the far side
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -1640,7 +1640,10 @@ static void oceanInit() {   // the textures of the sea: the baked swell (the arc
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glActiveTexture(GL_TEXTURE0);
 }
-static void rpUpload() { glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_2D, rpTex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RN, RN, GL_LUMINANCE, GL_UNSIGNED_BYTE, rpB); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); }
+static void rpUpload() {   // the grid with a border of one texel copied from the opposite side, so that filtering has no seam where the window wraps
+  static unsigned char t[(RN+2)*(RN+2)];
+  for (int j = 0; j < RN+2; j++) { const unsigned char* row = rpB + ((j + RN - 1) % RN)*RN; unsigned char* o = t + j*(RN+2); memcpy(o + 1, row, RN); o[0] = row[RN-1]; o[RN+1] = row[0]; }
+  glActiveTexture(GL_TEXTURE10); glBindTexture(GL_TEXTURE_2D, rpTex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RN+2, RN+2, GL_LUMINANCE, GL_UNSIGNED_BYTE, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); }
 static void rpTick(float dt) {   // wave(): 45 steps a second, the grid is cleared beyond 73 cells from the player
   if (!rpOn) return;
   if (rpAct <= 0.f) { if (rpClr) { rpClr = false; memset(rpB, 128, sizeof rpB); rpUpload(); } return; }
@@ -3668,7 +3671,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glActiveTexture(GL_TEXTURE0); } } }
   fs0 = strRep(fs0, "@DMU@", dmOn ? "uniform sampler2D dm;float dmf(vec2 w){vec2 u=w*33.3333,ui=floor(u),uf=u-ui;uf=uf*uf*(3.-2.*uf);return (texture2D(dm,(ui+uf+.5)*.0009765625).r*255.-128.)*.007874;}" : "");
-  fs0 = strRep(fs0, "@OCN@", string(rpOn ? "uniform sampler2D rp;uniform sampler2D mr;uniform sampler2D sw;uniform mat4 mvp;float rpw(vec2 a){return texture2D(rp,fract(a*.0625)).r-.502;}float swn(vec2 a){return texture2D(sw,a).r;}float afb(vec2 v){return texture2D(sw,v*.0625).a;}vec4 mir(vec2 u){return texture2D(mr,u);}"
+  fs0 = strRep(fs0, "@OCN@", string(rpOn ? "uniform sampler2D rp;uniform sampler2D mr;uniform sampler2D sw;uniform mat4 mvp;float rpw(vec2 a){return texture2D(rp,fract(a*.0625)*.987654+.006173).r-.502;}float swn(vec2 a){return texture2D(sw,a).r;}float afb(vec2 v){return texture2D(sw,v*.0625).a;}vec4 mir(vec2 u){return texture2D(mr,u);}"
     : "uniform mat4 mvp;float rpw(vec2 a){return 0.;}float swn(vec2 a){return n(a*3.)*.55+n(a*7.)*.3+.1;}float afb(vec2 v){return n(v)*.62+n(v*3.7)*.38;}vec4 mir(vec2 u){return vec4(0.);}")
     + "float swell(vec2 a){vec2 t=vec2(.021,-.014)*tm;return swn(a*vec2(.115,.204)+t)+.49*swn(a*vec2(.28,.51)-t*1.31)+.21*swn(a*.86+t*2.)+.15*sin(a.x*1.6+a.y*2.3+tm*1.7);}");   // the sea of the "Дикий берег" project: the swell is a baked fractal noise texture (unit 12), the wave grid (unit 10) holds the rings of steps and splashes, the mirror picture (unit 11) the reflection
   if (rpOn && !rpTex) oceanInit();
