@@ -167,7 +167,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   NALU
   "vec3 wk(vec2 p){vec2 ip=floor(p),fp=p-ip;float f1=9.,f2=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),c=ip+g,o=vec2(h(c),h(c+vec2(17.3,5.1)));vec2 r=g+.12+.76*o-fp;float dd=dot(r,r);if(dd<f1){f2=f1;f1=dd;id=h(c+vec2(3.7,9.1));}else if(dd<f2)f2=dd;}return vec3(sqrt(f1),sqrt(f2)-sqrt(f1),id);}"   // Worley cells: x = distance to the nearest point, y = F2-F1 (0 on the borders between cells), z = random id of the cell
-  "float ck(vec2 p){p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float e1=wk(p*.55).y/.55,e2=wk(p*.15+vec2(7.,3.)).y/.15,m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),w1=.014+.03*n(p*3.1+vec2(5.,1.)),w2=.02+.035*n(p*1.7+vec2(2.,6.));return max((1.-smoothstep(0.,w1*2.,e1))*m1,(1.-smoothstep(0.,w2*2.,e2))*m2);}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
+  "float ck(vec2 p){if(d>=70.)return 0.;p+=vec2(n(p*5.3+vec2(3.,8.)),n(p*4.7+vec2(9.,2.)))*.2-.1;float m1=smoothstep(.3,.52,n(p*.17+vec2(2.,9.))),m2=smoothstep(.22,.45,n(p*.09+vec2(31.,4.))),c=0.;if(m1>0.){float e1=wk(p*.55).y/.55,w1=.014+.03*n(p*3.1+vec2(5.,1.));c=(1.-smoothstep(0.,w1*2.,e1))*m1;}if(m2>0.){float e2=wk(p*.15+vec2(7.,3.)).y/.15,w2=.02+.035*n(p*1.7+vec2(2.,6.));c=max(c,(1.-smoothstep(0.,w2*2.,e2))*m2);}return c;}"   // asphalt cracks: a net of small plates in some patches + long cracks around big slabs
   "float sv(float y){return smoothstep(-.02,.3,y);}vec3 sc3(float y){return mix(vec3(1.,.52,.26),vec3(1.,.87,.63),smoothstep(.04,.4,y));}"
   "vec3 fgc(){vec3 f=fog;if(tw>.001){vec3 r=normalize(wp-ey);float q=max(dot(r,normalize(sd)),0.);q*=q;q*=q;f=mix(f,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(r.y)*2.2),0.,.9));}return f;}"   // the sky colour at the horizon in this direction (the sky shader uses the same function, so far ground melts into it): towards the sun it glows at sunrise / sunset
   "float hf(vec3 w){return n(w.xz*1.1+w.y*.7)*.65+n(w.xz*2.9-w.y*1.7)*.35;}"   // rock relief field: its gradient tilts the normal, so the faces are chipped and pitted, not smooth planes
@@ -178,14 +178,14 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float shw1(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return (q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;}"   // one tap: for the grass blades (thin, many layers on top of each other when looking down)
   "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
   "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"   // the 4 texels around the point are compared and blended by the position inside the texel: no stair steps at the texel size
-  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o1=vec2(cos(r),sin(r))*.0011,o2=vec2(-o1.y,o1.x);float c0=shb(q.xy,z),s;"
-  "if(d>70.||((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0))s=c0;else s=(c0*2.+sc1(q.xy+o1,z)+sc1(q.xy-o1,z)+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;"   // inside a lit / shadowed area 6 fetches, on an edge the 4 more (turned at random per pixel: the edge is soft and grainy instead of square)
+  "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,s;if(d>70.)s=shb(q.xy,z);else{float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o1=vec2(cos(r),sin(r))*.0011;float c1=sc1(q.xy,z),a1=sc1(q.xy+o1,z),b1=sc1(q.xy-o1,z);"
+  "if(a1==c1&&b1==c1)s=c1;else{vec2 o2=vec2(-o1.y,o1.x);s=(shb(q.xy,z)*2.+a1+b1+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;}}"   // inside a lit / shadowed area 3 fetches, on an edge 9 (turned at random per pixel: the edge is soft and grainy instead of square)
   "float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"
   "float vray(){vec3 L=normalize(sd),r=wp-ey;float dist=length(r);r/=max(dist,.01);float c=dot(r,L),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)/18.;if(ss<.5||ph<.03||dist<1.5)return 0.;"
   "float te=min(1.,38./dist),jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 d=(ls.xyz/ls.w-lse)*te;float s=0.;"
-  "for(int i=0;i<8;i++){vec3 q=(lse+d*((float(i)+jt)*.125))*.5+.5;float ins=1.-smoothstep(.78,.95,max(abs(q.x-.5),abs(q.y-.5))*2.);s+=mix(1.,(q.z-.004>up(texture2D(sm,q.xy)))?0.:1.,ins);}"
-  "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);s*=.125;float v=ph*s*s*1.4*(1.-exp(-dist*te*@D@))*hd;"
-  "if(dist>38.){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));vec2 q=vec2(dot(r,u),dot(r,cross(L,u)));q/=max(length(q),1e-4);float st=n(q*4.+vec2(3.,9.))*.55+n(q*9.+vec2(1.,4.))*.45;v+=ph*1.4*exp(-max(wp.y-ey.y,0.)*.03)*(1.-exp(-(dist-38.)*.07))*smoothstep(.3,.7,st)*2.2;}return v;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 8 jittered steps; scattered mostly forwards, so they show when looking towards the sun. Beyond the shadow box (the far forest seen from outside) there is no shadow data: there the shafts are radial streaks around the sun axis (a ring of noise over the angle round the sun)
+  "for(int i=0;i<6;i++){vec3 q=(lse+d*((float(i)+jt)*.1666667))*.5+.5;float ins=1.-smoothstep(.78,.95,max(abs(q.x-.5),abs(q.y-.5))*2.);s+=mix(1.,(q.z-.004>up(texture2D(sm,q.xy)))?0.:1.,ins);}"
+  "float hd=exp(-max(.5*(ey.y+wp.y)-ey.y+1.7,0.)*.16);s*=.1666667;float v=ph*s*s*1.4*(1.-exp(-dist*te*@D@))*hd;"
+  "if(dist>38.){vec3 ax=abs(L.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),u=normalize(cross(L,ax));vec2 q=vec2(dot(r,u),dot(r,cross(L,u)));q/=max(length(q),1e-4);float st=n(q*4.+vec2(3.,9.))*.55+n(q*9.+vec2(1.,4.))*.45;v+=ph*1.4*exp(-max(wp.y-ey.y,0.)*.03)*(1.-exp(-(dist-38.)*.07))*smoothstep(.3,.7,st)*2.2;}return v;}"   // sun shafts: the share of the air along the view ray (first 38 m) that the sun reaches, looked up in the shadow map in 6 jittered steps; scattered mostly forwards, so they show when looking towards the sun. Beyond the shadow box (the far forest seen from outside) there is no shadow data: there the shafts are radial streaks around the sun axis (a ring of noise over the angle round the sun)
   "float cap(vec3 A,vec3 B,float r,vec3 L){vec3 u=B-A,w=wp-A;float a=dot(u,u),b=dot(u,L),dd=dot(u,w),e=dot(L,w),s=clamp((dd-b*e)/max(a-b*b,1e-4),0.,1.),t=max(b*s-e,0.);return smoothstep(r*.6,r+.03+.035*t,length(w+L*t-u*s));}"   // the ray from the point to the sun against a capsule (a bone of the player): 0 inside, 1 outside, a soft edge that widens with the distance
   "float psh(){if(ss<.5||pj[0].w<.5)return 1.;vec3 q=wp-pj[0].xyz;if(dot(q.xz,q.xz)>900.)return 1.;vec3 L=normalize(sd);if(cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.9,L)>.999)return 1.;"
   "return cap(pj[0].xyz,pj[1].xyz,.17,L)*cap(pj[2].xyz,pj[3].xyz,.1,L)*cap(pj[4].xyz,pj[5].xyz,.1,L)*cap(pj[5].xyz,pj[6].xyz,.065,L)*cap(pj[7].xyz,pj[8].xyz,.1,L)*cap(pj[8].xyz,pj[9].xyz,.065,L)"
@@ -251,12 +251,13 @@ static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
-static Prog PV[V_N]; static int curV = -1; static float uVal[U_N][64]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
+static const int V_LEAFZ = V_N, PV_N = V_N + 1;   // one program beside the variants: depth only with the alpha test (the pre-pass of the near leaf cards)
+static Prog PV[PV_N]; static int curV = -1; static float uVal[U_N][64]; static float txU = 1;   // txU: the tx of the last flush / setU (the program the world was drawn with)
 static void uPut(const Prog& P, int id) { GLint l = P.loc[id]; if (l < 0) return; const float* v = uVal[id];
   switch (UKIND[id]) { case 16: glUniformMatrix4fv(l, 1, 0, v); break; case 4: glUniform4fv(l, 16, v); break; case 3: glUniform3fv(l, 1, v); break; case 1: glUniform1f(l, v[0]); break; default: glUniform1i(l, (int)v[0]); } }
 static void uSet(int id, const float* v, int n) {
   if (!memcmp(uVal[id], v, n*4)) return;   // same value: every program already has it or will get it when bound
-  memcpy(uVal[id], v, n*4); for (int k = 0; k < V_N; k++) PV[k].dirty |= 1u << id;
+  memcpy(uVal[id], v, n*4); for (int k = 0; k < PV_N; k++) PV[k].dirty |= 1u << id;
   if (curV >= 0) { uPut(PV[curV], id); PV[curV].dirty &= ~(1u << id); }
 }
 static void uMat(int id, const float* m) { uSet(id, m, 16); }
@@ -2620,13 +2621,23 @@ static void trDraw(const Frus& f, bool shadow) {   // all plants near the player
     for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribDivisorANGLE(2 + k, 1); }
     uF(ui, 1.f);
   }
-  for (int part = 0; part < 2; part++) for (int s = 0; s < NSP; s++) {   // opaque trunks first, then the alpha-tested leaves
-    const TrSp& t = TS[s]; if (!t.ok || (tinst[s][0].empty() && tinst[s][1].empty() && tinst[s][2].empty())) continue;
-    bool bound = false;
-    for (int l = 0; l < 3; l++) { int n = (int)tinst[s][l].size()/16; const TrPart& q = t.p[l][part]; if (!n || !q.n) continue;
-      tris += n*q.n/3; if (part == 0) insts += n;
-      if (part == 1) useV(shadow ? V_SHLEAF : V_LEAF);   // only the leaf cards need the alpha test
-      if (!bound) { for (int k = 0; k < 4; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, t.tex[k]); } glActiveTexture(GL_TEXTURE0); bound = true; }
+  // Opaque trunks first, then the leaves. In the main view the NEAREST leaf cards (a bush around the camera, the crowns overhead: that is where
+  // cards pile up on each other) are drawn twice: first only their depth (a tiny shader with the alpha test), then shaded with "equal depth", so
+  // every screen pixel of them runs the heavy world shader once. Farther plants cover little of the screen: one pass, or their vertices would
+  // cost more than the shading saved. The near lists go first: what they cover is rejected early further back.
+  const bool lz = !shadow; const int nz = (dbgF & 512) ? 0 : 1;   // detail levels below nz get the depth pass; dbg bit 512 turns it off (autotest)
+  for (int pass = 0; pass < (lz ? 4 : 2); pass++) {
+    const int part = pass ? 1 : 0;
+    if (lz && pass == 1) { useV(V_LEAFZ); glColorMask(0, 0, 0, 0); }
+    if (lz && pass == 2) { useV(v0); glColorMask(1, 1, 1, 1); glDepthFunc(GL_EQUAL); glDepthMask(GL_FALSE); }
+    if (lz && pass == 3) { glDepthFunc(GL_LESS); glDepthMask(GL_TRUE); useV(V_LEAF); }
+    int bound = -1;
+    for (int l = 0; l < 3; l++) for (int s = 0; s < NSP; s++) {
+      const TrSp& t = TS[s]; int n = (int)tinst[s][l].size()/16; const TrPart& q = t.p[l][part]; if (!t.ok || !n || !q.n) continue;
+      if (lz && pass && (pass < 3) != (l < nz)) continue;
+      if (pass != 2) tris += n*q.n/3; if (pass == 0) insts += n;
+      if (shadow && part == 1) useV(V_SHLEAF);   // only the leaf cards need the alpha test
+      if (bound != s) { for (int k = 0; k < 4; k++) { glActiveTexture(GL_TEXTURE2 + k); glBindTexture(GL_TEXTURE_2D, t.tex[k]); } glActiveTexture(GL_TEXTURE0); bound = s; }
       glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo);
       if (instOk) {
         glBindBuffer(GL_ARRAY_BUFFER, ib); for (int k = 0; k < 4; k++) glVertexAttribPointer(2 + k, 4, GL_FLOAT, 0, 64, (void*)(size_t)(off[s][l]*64 + k*16));
@@ -2634,6 +2645,7 @@ static void trDraw(const Frus& f, bool shadow) {   // all plants near the player
       } else for (int m = 0; m < n; m++) { uMat(um, &tinst[s][l][m*16]); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
     }
   }
+  if (lz) { glDepthFunc(GL_LESS); glDepthMask(GL_TRUE); }
   if (instOk) { uF(ui, 0.f); for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); } }
   useV(v0); restoreModelTex(); uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
   static int fcnt = 0; if (!shadow && (++fcnt & 15) == 0) trStat(tris, insts);   // for the test page: what the plants cost this frame
@@ -3089,6 +3101,7 @@ static float plyCastAng = 0.f;   // the angle the player model faces
 // the ground streams in), so the map is cut into SH_G x SH_G tiles and a couple of tiles are drawn per frame into a second texture; when the last one is done the two textures swap.
 // Every tile has its own culling frustum, so a tile only draws what touches it (vertex work is about the same as one full redraw, the fill work is spread over the frames).
 static const int SH_G = 4, SH_PER = 2;
+static int shPer = SH_PER;   // tiles per frame now
 static float shBLM[16]; static int shTi = -1; static bool shFirst = true;   // the matrix of the map being built; its next tile (-1 = nothing is being built); the very first map is drawn at once
 static void shadowTiles(int a, int b) {   // tiles a..b-1 of the map being built (into shTexB through shFbo)
   PROF_SCOPE(3);
@@ -3118,7 +3131,7 @@ static void shadowUpdate(const float* L0) {   // the shadow map is cached: a new
     shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
     lightMat(shBLM, L0[0], L0[1], L0[2]); shTi = 0;
   }
-  int n = shFirst ? NT : SH_PER; shadowTiles(shTi, shTi + n < NT ? shTi + n : NT); shTi += n;
+  int n = shFirst ? NT : shPer; shadowTiles(shTi, shTi + n < NT ? shTi + n : NT); shTi += n;
   if (shTi >= NT) { swap(shTex, shTexB); swap(shFbo, shFboD); memcpy(shLM, shBLM, sizeof shLM); shTi = -1; shFirst = false; }   // done: the new map (and its matrix) goes to the screen shaders
 }
 static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); txOn = tx; txU = tx; useTx(); }
@@ -3472,20 +3485,21 @@ static void newWorld() {   // (re)generate everything from the menu settings
 static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
 static int snowMax() { return SFN - (gqSh ? 800 : 0) - (gqCl ? 800 : 0); }   // fewer flakes on the lighter quality levels
 static void autoReset() { autoS = 1; aPrevS = 0; aWait = 4; aBack = 30; aN = 0; aGood = 0; aT0 = 0; aRaise = -1e9; aHold = emscripten_get_now() + 3000; }
-static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 40 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
+static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 52 frames were drawn, render fewer pixels (the target is a steady 60); raise again after a run of full-rate seconds
   aN++; if (aT0 == 0) { aT0 = now; aN = 0; return; }
   if (now - aT0 < 1000) return;
   float fps = aN*1000.f/(float)(now - aT0); aT0 = now; aN = 0;
   if (now < aHold) return;
   float sMin = fminf(1.f, .75f/kMax);
   if (aPrevS > 0) {   // judge the last step down
-    if (fps < aPrevFps + 2.f) { autoS = aPrevS; aHold = now + aBack*1000.0; aBack = fminf(aBack*2, 600.f); }   // fewer pixels did not help (Low Power Mode cap, processor bound): undo; each retry waits twice as long (30 s .. 10 min)
+    if (fps < aPrevFps + 2.f) { if (autoS > sMin + .001f) { autoS = sMin; return; }   // a screen locked to whole frame times may not show a small step: try the lowest one first
+      autoS = aPrevS; aHold = now + aBack*1000.0; aBack = fminf(aBack*2, 600.f); }   // fewer pixels did not help (Low Power Mode cap, processor bound): undo; each retry waits twice as long (30 s .. 10 min)
     else aBack = 30;
     aPrevS = 0; return; }
-  if (fps < 40.f) { if (now - aRaise < 3500) aWait = fminf(aWait*2, 600.f);   // a step up that cost frames: wait twice as long before the next one (up to 10 min)
-    float ns = fmaxf(floorf(autoS*sqrtf(fps/43.f)*20.f)/20.f, sMin); if (ns >= autoS) ns = fmaxf(autoS - .05f, sMin);
+  if (fps < 52.f) { if (now - aRaise < 3500) { aWait = fminf(aWait*2, 600.f); autoS = fmaxf(autoS - .05f, sMin); aRaise = -1e9; aGood = 0; return; }   // a step up that did not fit: take back just that step, and wait twice as long before the next one (up to 10 min)
+    float ns = fmaxf(floorf(autoS*sqrtf(fps/58.f)*20.f)/20.f, sMin); if (ns >= autoS) ns = fmaxf(autoS - .05f, sMin);
     if (ns < autoS) { aPrevS = autoS; aPrevFps = fps; autoS = ns; } aGood = 0; }
-  else if (fps > 46.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
+  else if (fps > 57.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
   else aGood = 0;
 }
 static void cloudCfg() { cloudDv = kCap > 1.9f ? 3 : 4; cloudNs = gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
@@ -3503,7 +3517,8 @@ static void loop() {
   gqPoll();
   meter = meterOn(); float pc[3] = {0, 1, 0}; if (meter) perfCtl(pc);
   K = fminf((float)emscripten_get_device_pixel_ratio(), kCap);
-  if (gqAuto && pc[0] < .5f) { autoRes(now, K); K *= autoS; }
+  if (gqAuto && pc[0] < .5f) { if (uiCover()) aT0 = 0; else autoRes(now, K); K *= autoS; }   // frames under the menu say nothing about the world
+  shPer = gqAuto && autoS < .999f ? 1 : SH_PER;   // a device that needs a lower sharpness also redraws the shadow map more gently
   K *= pc[1];
   int nw = (int)(cw*K), nh = (int)(ch*K);
   if (nw != W || nh != H) { W = nw; H = nh; emscripten_set_canvas_element_size("#canvas", W, H); }
@@ -3529,6 +3544,10 @@ EM_JS(int, nzOff, (), {   // ?nz=0 / ?nz=1 chooses the ALU hash noise / the nois
   var m = location.search.match(/[?&]nz=(\d)/), k = 'minirust.nz';
   try { if (m) { if (m[1] === '2') localStorage.removeItem(k); else localStorage.setItem(k, m[1]); } var v = localStorage.getItem(k); if (v === '0') return 1; } catch (e) { if (m && m[1] === '0') return 1; }
   return 0; });
+// depth of the leaf cards only (main view of the plants): the same alpha test and near-camera dither as the world shader's leaf branch
+static const char* LZFS = "precision highp float;varying vec3 vc;varying float d;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;"
+  "void main(){if(vc.b>29.5){float id=floor(vc.b-29.5);vec2 tc=vc.rg;float a=id<.5?texture2D(t0,tc).a:(id<1.5?texture2D(t1,tc).a:(id<2.5?texture2D(t2,tc).a:(id<3.5?texture2D(t3,tc).a:(id<4.5?texture2D(t4,tc).a:texture2D(t5,tc).a))));"
+  "if(a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83))discard;}gl_FragColor=vec4(0.);}";
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;
   { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff(); dmOn = mu >= 10;
@@ -3550,16 +3569,17 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
     if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
 #endif
   if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;", "");
-  if (gqSh) fs0 = strRep(fs0, "if(d>70.||((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0))s=c0;else s=(c0*2.+sc1(q.xy+o1,z)+sc1(q.xy-o1,z)+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;", "s=c0;");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
+  if (gqSh) fs0 = strRep(fs0, "if(d>70.)s=shb(q.xy,z);else{", "s=shb(q.xy,z);if(false){");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
   { char b[32]; snprintf(b, sizeof b, "%.4f", rayK(0, .07f)); fs0 = strRep(fs0, "@D@", b); snprintf(b, sizeof b, "%.4f", rayK(1, 1.f)); for (int k = 0; k < 2; k++) fs0 = strRep(fs0, "@G@", b); }
   { static char fb1[20000], fb2[20000]; for (int i = 0; fsxGet(i, 0, fb1, sizeof fb1) >= 0; i++) { fsxGet(i, 1, fb2, sizeof fb2); size_t q = fs0.find(fb1); if (q == string::npos) fprintf(stderr, "FSR %d not found\n", i); else fs0 = strRep(fs0, fb1, fb2); } }
-  const string vs0 = VS, LEAFCUT = "if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+  const string vs0 = string("invariant gl_Position;") + VS, LEAFCUT = "if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[8] = {0, 1, 2, 3, 4, 6, 7, 8};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
     string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
     if (k != V_LEAF) fs = strRep(fs, LEAFCUT, ""); if (k != V_T7) fs = strRep(fs, CLOUDCUT, "");
     if (k == V_LEAF) fs = strRep(fs, "rk=vc.r>5.&&!pc;", "rk=false;");   // the leaf cards / alpha-tested pieces are never rocks: the compiler drops the whole rock block from this program
     GLuint old = PV[k].p; mkProg(k, vs, fs, false); if (old) glDeleteProgram(old); }
+  { GLuint old = PV[V_LEAFZ].p; mkProg(V_LEAFZ, strRep(vs0, "uniform float tx;", "const float tx=0.;"), LZFS, false); if (old) glDeleteProgram(old); }
 }
 int main() {
   EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
@@ -3600,7 +3620,7 @@ int main() {
   }
   {   // warm every program once with the state it is drawn with (drivers finish compiling on the first draw: that hitch now happens while loading)
     V d[3] = {{0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0}}; glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBufferData(GL_ARRAY_BUFFER, sizeof d, d, GL_STREAM_DRAW); attribs();
-    for (int k = 0; k < V_N; k++) { bool sh_ = k >= V_SH; if (sh_ && !shOk) continue; if (sh_) glBindFramebuffer(GL_FRAMEBUFFER, shFbo);
+    for (int k = 0; k < PV_N; k++) { bool sh_ = k >= V_SH && k < V_N; if (sh_ && !shOk) continue; if (sh_) glBindFramebuffer(GL_FRAMEBUFFER, shFbo);
       bool bl = k == V_T2 || k == V_T4 || k == V_T6 || k == V_T7; if (bl) { glEnable(GL_BLEND); glBlendFunc((k == V_T4 || k == V_T6) ? GL_ONE : GL_SRC_ALPHA, (k == V_T4 || k == V_T6) ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA); }
       useV(k); glDrawArrays(GL_TRIANGLES, 0, 3); if (bl) glDisable(GL_BLEND); if (sh_) glBindFramebuffer(GL_FRAMEBUFFER, 0); }
     useV(V_T1);
