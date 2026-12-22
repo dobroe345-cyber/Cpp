@@ -2481,7 +2481,7 @@ static void gblade(float x, float y, float z, float a, float H, float W, float l
   tv(x - ax, y, z - az, c.br*k, c.bg*k, c.bb*k); tv(mx + ax*.6f, my, mz + az*.6f, mr + 2.f, mg, mb); tv(mx - ax*.6f, my, mz - az*.6f, mr + 2.f, mg, mb);
   tv(mx - ax*.6f, my, mz - az*.6f, mr + 2.f, mg, mb); tv(mx + ax*.6f, my, mz + az*.6f, mr + 2.f, mg, mb); tv(tx, ty, tz, c.tr*k + 4.f, c.tg*k, c.tb*k);
   if (fl) {   // a flower on the tip (the island project): two small crossed petal triangles, orange - yellow - cream; they sway with the tip (red channel +4)
-    float px_ = dx*.028f, pz_ = dz*.028f, qx_ = -dz*.028f, qz_ = dx*.028f, up = .06f;
+    float px_ = dx*.022f, pz_ = dz*.022f, qx_ = -dz*.022f, qz_ = dx*.022f, up = .042f;   // the size of the project (.044 wide, .042 high)
     tv(tx - px_, ty, tz - pz_, 5.f, .65f, .11f); tv(tx + px_, ty, tz + pz_, 5.f, .85f, .29f); tv(tx + qx_*.4f, ty + up, tz + qz_*.4f, 5.f, 1.f, .81f);
     tv(tx - qx_, ty, tz - qz_, 5.f, .65f, .11f); tv(tx + qx_, ty, tz + qz_, 5.f, .85f, .29f); tv(tx - px_*.4f, ty + up, tz - pz_*.4f, 5.f, 1.f, .81f);
   }
