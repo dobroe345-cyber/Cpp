@@ -542,8 +542,8 @@ var GQL=[
  {n:'Высокое',d:'Полная чёткость, простые тени',q:[1.5,1,0,0],b:1},
  {n:'Максимальное',d:'Полная чёткость, мягкие тени, подробные облака',q:[1.5,0,0,0],b:1},
  {n:'Ультра',d:'Полное разрешение экрана и самые подробные облака (тяжелее всего)',q:[2,0,0,0],b:1},
- {n:'Авто',d:'Максимальная картинка; чёткость сама снижается, когда кадров меньше 40',q:[1.5,0,0,1],b:1}],
- GDEF=4,GKEY='minirust.gfx.v1';
+ {n:'Авто',d:'Лучше всего для iPad и телефонов: максимальная картинка без размытия под кнопками; чёткость сама снижается, когда кадры проседают',q:[1.5,0,0,1],b:0}],
+ GDEF=6,GKEY='minirust.gfx.v1';
 function gqSet(i,keep){var L=GQL[i]||GQL[GDEF];window.GQ=L.q.slice();window.GQV=(window.GQV|0)+1;window.GQI=i;document.documentElement.classList.toggle('nb',!L.b);
  if(keep){try{localStorage.setItem(GKEY,String(i));}catch(e){}}}
 (function(){var m=location.search.match(/[?&]gq=(\d)/),i=GDEF;if(m&&+m[1]<GQL.length)i=+m[1];else{try{var v=localStorage.getItem(GKEY);if(v!==null&&+v>=0&&+v<GQL.length)i=+v;}catch(e){}}gqSet(i,false);})();
@@ -1459,7 +1459,7 @@ function prog(p,t){p=Math.min(99,p);S.pct=p;S.msg=t;var o=$('pfo');if(!o)return;
 function chk(){if(S.stop)throw new Error('stop');}
 async function meas(label,secs,ex){chk();fcStart();await sleep(secs*1000);var r=fcStop();r.label=label;stFill(r);r.t=Math.round((now()-S.t0)/1000);if(ex)for(var k in ex)r[k]=ex[k];S.rep.phases.push(r);return r;}
 async function tp(a){chk();window.TP=a;var t=now();while(window.TP&&now()-t<6000)await sleep(40);await sleep(150);}
-var ABL=[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64],['Размытие интерфейса','nb']];
+var ABL=[['Облака',1],['Трава',2],['Земля',4],['Деревья',8],['Камни и постройки',16],['Вода',32],['Тени',64],['Размытие интерфейса','nb'],['Двойной проход листвы',512]];
 function setAbl(a,on){if(a[1]==='nb'){html.classList.toggle('nb',on?true:S.nb0);}else{window.DBG=on?((S.dbg0|0)|a[1]):(S.dbg0|0);}}
 async function spot(name,a,full,hint){
  prog(S.pct,'Место: '+name);await tp(a);await sleep(400);
