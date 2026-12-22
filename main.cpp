@@ -224,7 +224,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "c=mix(base,refl,.15+.8*fres);"
   "vec3 Ls=L.y>0.?L:-L;float spc=max(dot(R,Ls),0.),slv=L.y>0.?si:.3*clamp(-L.y*3.,0.,1.);vec3 sgc=L.y>0.?mix(sc3(L.y),vec3(1.,.955,.8),smoothstep(.12,.55,L.y)):vec3(.7,.8,1.1);c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);"
   "float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
-  "float band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x)),bub=swn(aa*3.48+tm*.052+gd*.09),foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+abs(wv0)*1.64)*clamp(band*1.6+abs(wv0)*6.,0.,1.);"
+  "float band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x)),bub=swn(aa*3.48+tm*.052+gd*.09),wsl=length(vec2(rpw(e1)-wv0,rpw(e2)-wv0)),wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);"
   "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
@@ -1618,9 +1618,8 @@ static inline float anz(float x, float z) {   // the archive's value noise on a 
 static void oceanInit() {   // the textures of the sea: the baked swell (the archive's texture(): eight octaves of the grid noise, tileable), the wave grid, an empty mirror
   static unsigned char sw[512*512*2];
   for (int j = 0; j < 512; j++) for (int i = 0; i < 512; i++) { float h = 0.f, a = .49f;
-    for (int n = 4; n <= 512; n *= 2) { float x = i*(float)n/512.f, y = j*(float)n/512.f, k = anz(x, y);
-      if (x > n - 1) { float t = x - n + 1; k += (anz(0, y) - anz((float)n, y))*t*t*(3.f - 2.f*t); }
-      if (y > n - 1) { float t = y - n + 1; k += (anz(x, 0) - anz(x, (float)n))*t*t*(3.f - 2.f*t); }
+    for (int n = 4; n <= 512; n *= 2) { float x = i*(float)n/512.f, y = j*(float)n/512.f; int a0 = (int)x, b0 = (int)y, a1 = (a0 + 1) % n, b1 = (b0 + 1) % n; float u = x - a0, w = y - b0; u *= u*(3.f - 2.f*u); w *= w*(3.f - 2.f*w);
+      float k = (anz((float)a0, (float)b0)*(1.f - u) + anz((float)a1, (float)b0)*u)*(1.f - w) + (anz((float)a0, (float)b1)*(1.f - u) + anz((float)a1, (float)b1)*u)*w;   // the lattice repeats every n cells: the texture tiles without seams
       h += k*a; a *= .55f; }
     float v = h*237.f; sw[(j*512 + i)*2] = (unsigned char)(v > 255.f ? 255.f : v);
     float f = 0.f, g = 1.f;   // the land noise of the island project (world.ts): five octaves, the biggest features 1 unit of its argument (16 units across the texture)
