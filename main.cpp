@@ -216,7 +216,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float snc=sz*(1.-rdm),imk=smoothstep(.62,.92,sz*(1.-.5*sf)*(1.-rkm))*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.6+ns(pq*.9+vec2(1.,5.))*.34+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.06;float Hh=(hs-.5)*.2,dep=0.;vec2 gd=vec2(0.);@DMF@dep*=imk;gd*=imk;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));Ns=normalize(Ns+vec3(.1*gd.x,0.,.1*gd.y));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.5))*(1.-bm*(.15*dd+.04*hol))*mix(vec3(1.),vec3(.88,.93,1.04),bm*(dd*.5+.1*hol))*(1.+.06*bm);}"
   "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt);c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
   "else{float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);vec3 k=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);c=mix(vec3(.5,.4,.28)*k,vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*k,1.-exp((wp.y+.2)*1.34));}}"   // deeper than 2.5 m: no sand, grass or rock to work out
-  "else if(tx<2.5){vec2 aa=wp.xz;float dp=vc.r+wo;vec3 r3=rpw(aa),s3=swellg(aa);float wv0=r3.x,sw0=s3.x;"   // the ocean of the "Дикий берег" project: normals from the swell texture and the wave grid, planar mirror, depth colour, foam
+  "else if(tx<2.5){vec2 aa=wp.xz;float dp=vc.r+wo;vec3 r3=rpw(aa)*(1.-smoothstep(8.5,11.,d)),s3=swellg(aa);float wv0=r3.x,sw0=s3.x;"   // the ocean of the "Дикий берег" project: normals from the swell texture and the wave grid, planar mirror, depth colour, foam
   "vec2 gd=-.04*s3.yz-.5*r3.yz;gd*=1.-.55*smoothstep(25.,120.,d);"
   "vec3 N=normalize(vec3(gd.x,.53,gd.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),fres=pow(1.-max(0.,dot(V,N)),3.),sh=ss>.5?shw1(.004):1.;"
   "vec3 dl=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);"
@@ -368,8 +368,12 @@ static float hgtB(float x, float z) {
   if (mt > 0.f) {   // the massifs: as high and as wide as before, but built of towers and tables with steep walls
     float r1 = rdg(pn(wx*.011f, wz*.011f)), ridge = r1*.34f + .46f;   // a gentle swell: the sharp shapes come from the blocks, so their tops stay flat
     float amp = 38.f + 62.f*pn(x*.0042f + 70, z*.0042f), env = ridge*amp*m2*(.55f + .45f*mt) + 7.f*m2;
-    h += env*(.55f + .9f*mesaField(wx, wz, 64.f, rough, .08f))*pass;
-    h += (mesaField(ux, uz, 24.f, rough, .3f) - .4f)*sst(3.f, 16.f, env)*8.f*pass;   // and smaller blocks on their sides: ledges
+    float a1 = mesaField(wx, wz, 64.f, rough, .1f), a2 = mesaField(wx + 29.f, wz - 17.f, 34.f, rough, .15f), a3 = mesaField(ux, uz, 21.f, rough, .2f);   // blocks of three sizes:
+    float t1 = fmaxf(a1*.95f, fmaxf(a2*1.12f - .08f, a3*1.2f - .22f));                                                                         // the tallest of them makes the towers
+    float q = env/19.f + nk*.3f, fq = floorf(q), ev = env + ((fq + sst(.3f, .9f, q - fq) - nk*.3f)*19.f - env)*.75f*sst(10.f, 26.f, env);      // the body rises in soft tiers of ~19 units
+    h += ev*(.34f + 1.05f*(.45f*a1 + .55f*t1))*pass;
+    h += (mesaField(uz, ux, 27.f, rough, .35f) - .4f)*sst(3.f, 16.f, env)*16.f*pass;                        // ledges on the sides
+    h += (mesaField(ux + 11.f, uz - 7.f, 14.f, rough, .45f) - .3f)*sst(6.f, 24.f, env)*7.f*pass;            // and small crags
     h += sst(0.f, 10.f, env)*(nm*.44f + nk*.15f + nn*.7f)*7.f*pass;   // the project's relief on the rock
   }
   // the outcrops of the rocky hill patches and along the sea cliffs: the project's small cliffs (flat tops, steep walls)
