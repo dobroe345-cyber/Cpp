@@ -323,22 +323,21 @@ static inline float rdg(float v) { v = 1.f - fabsf(2.f*v - 1.f); return v*v; }  
 // Layers: irregular coast -> plains / hill regions -> carved lowland valleys -> separate mountain massifs (ridged, domain warped,
 // varying height) cut by passes and gorges -> broken rock ledges and cliffs -> sea cliffs -> fine surface roughness.
 static float cliffAt(float x, float z) { float ang = atan2f(z, x); return fminf(1.f, fmaxf(0.f, (pn(cosf(ang)*2.3f + 11, sinf(ang)*2.3f + 11) - .48f)*7.f)); }   // 0..1: how much of a sea cliff the coast has at this bearing (same field as hgtB)
-// The mountains of the island project (terrain.cpp): its cliffs and towers are "mesas" - flat-topped blocks with steep walls and squarish, sheared footprints whose edge is wobbled by noise - laid over smooth
-// relief noise: rock = max over the blocks, height = base + rock + smooth(rock) * (.44 m + .15 k + .7 n). Our massifs (where they stand, how high, the passes between them) are unchanged: inside them
-// the old ridged multifractal, buttresses and jagged shove are replaced by such blocks (a jittered lattice of 100 unit cells, towers 35..80 half-width), ten times the size of the project's.
-static inline float mesaH(float x, float z, float w, float d, float hh, float rough) {
+// The cliffs and mountains of the island project (terrain.cpp): they are "mesas" - flat-topped blocks with steep walls and squarish, sheared footprints whose edge is wobbled by noise - laid
+// over smooth relief noise (.44 m + .15 k + .7 n). Where they stand is unchanged: our massif masks say where the mountains are and how high, our rocky patches and sea cliffs where the outcrops are.
+// The old ridge detail, stepped ledges, crag lumps, buttresses and the random shove per vertex are gone.
+static inline float mesaH(float x, float z, float w, float d, float hh, float rough) {   // the project's mesa()
   x = fabsf(x/w); z = fabsf(z/d); float r = fmaxf(x, z) + .23f*(x + z - fmaxf(x, z)); return hh*sst(0.f, 1.f, (1.f - r + rough*.085f)*3.8f);
 }
-static float mesaRock(float wx, float wz, float x, float z, float amp) {
-  const float CS = 100.f; int ci = (int)floorf(wx/CS), cj = (int)floorf(wz/CS);
-  float n = pn(x*.013f, z*.013f) - .5f, m = pn(x*.053f + 4, z*.053f) - .5f, k = pn(x*.17f, z*.17f + 6) - .5f, rough = n*.6f + m + .44f*k, rock = 0.f;
+static float mesaField(float wx, float wz, float CS, float rough, float empty) {   // the highest of the blocks around (a jittered lattice of cells CS): 0 (between them) .. 1 (the tallest top)
+  int ci = (int)floorf(wx/CS), cj = (int)floorf(wz/CS); float t = 0.f;
   for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) {
-    int a = ci + di, b = cj + dj; if (vn(a*19 + 3, b*23 + 7) < .1f) continue;
-    float X = (a + .12f + .76f*vn(a*7 + 1, b*13 + 5))*CS, Z = (b + .12f + .76f*vn(a*11 + 5, b*3 + 9))*CS, W = (.35f + .45f*vn(a*5 + 2, b*17 + 1))*CS, D = (.35f + .45f*vn(a*13 + 6, b*7 + 2))*CS;
-    float Hm = amp*(.3f + .7f*vn(a*3 + 8, b*29 + 4)), skew = (vn(a*31 + 2, b*5 + 6) - .5f)*.9f;
-    rock = fmaxf(rock, mesaH(wx - X + (wz - Z)*skew, wz - Z, W, D, Hm, rough));
+    int a = ci + di, b = cj + dj; if (vn(a*19 + 3, b*23 + 7) < empty) continue;
+    float X = (a + .12f + .76f*vn(a*7 + 1, b*13 + 5))*CS, Z = (b + .12f + .76f*vn(a*11 + 5, b*3 + 9))*CS, W = (.35f + .4f*vn(a*5 + 2, b*17 + 1))*CS, D = (.35f + .4f*vn(a*13 + 6, b*7 + 2))*CS;
+    float hh = .45f + .55f*vn(a*3 + 8, b*29 + 4), skew = (vn(a*31 + 2, b*5 + 6) - .5f)*.9f;
+    if (hh > t) t = fmaxf(t, mesaH(wx - X + (wz - Z)*skew, wz - Z, W, D, hh, rough));
   }
-  return rock;
+  return t;
 }
 static float hgtB(float x, float z) {
   float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // cl: sea cliffs
@@ -364,22 +363,19 @@ static float hgtB(float x, float z) {
   float pv = fabsf(pn(wx*.0047f - 40, wz*.0047f + 40) - .5f)*2.f, pv2 = fabsf(pn(x*.0061f + 13, z*.0061f - 27) - .5f)*2.f;
   float pass = .03f + .97f*sst(.16f, .5f, pv)*sst(.13f, .4f, pv2);   // two crossing networks of passes / gorges
   // mountains: ridged multifractal, each massif with its own height; passes and gorges cut through them
-  if (mt > 0.f) {
-    float amp = 38.f + 62.f*pn(x*.0042f + 70, z*.0042f), r1 = rdg(pn(wx*.011f, wz*.011f));
-    float rock = mesaRock(wx, wz, x, z, amp)*sst(.12f, .5f, mt), body = r1*amp*.3f*m2*(.55f + .45f*mt);   // the towers stand on a broad swell of our own massif
-    h += (body + 7.f*m2 + rock)*pass;
-    h += sst(0.f, 10.f, rock)*((pn(x*.053f + 4, z*.053f) - .5f)*.44f + (pn(x*.17f, z*.17f + 6) - .5f)*.15f + (pn(x*.013f, z*.013f) - .5f)*.7f)*12.f*pass;   // the project's relief on the rock
+  float nn = pn(x*.013f, z*.013f) - .5f, nm = pn(x*.053f + 4, z*.053f) - .5f, nk = pn(x*.17f, z*.17f + 6) - .5f, rough = nn*.6f + nm + .44f*nk;   // the project's three noises
+  if (mt > 0.f) {   // the massifs: as high and as wide as before, but built of towers and tables with steep walls
+    float r1 = rdg(pn(wx*.011f, wz*.011f)), r2 = rdg(pn(wx*.027f + 5, wz*.027f)), ridge = r1*.62f + r2*(.25f + .3f*r1)*.55f + .06f;
+    float amp = 38.f + 62.f*pn(x*.0042f + 70, z*.0042f), env = ridge*amp*m2*(.55f + .45f*mt) + 7.f*m2;
+    h += env*(.55f + .9f*mesaField(wx, wz, 64.f, rough, .08f))*pass;
+    h += sst(0.f, 10.f, env)*(nm*.44f + nk*.15f + nn*.7f)*7.f*pass;   // the project's relief on the rock
   }
-  // cliffs and broken ledges: stepped risers with irregular edges, strongest in the mountains and in rocky hill patches
+  // the outcrops of the rocky hill patches and along the sea cliffs: the project's small cliffs (flat tops, steep walls)
   float rk = pass*(1.f - val)*fminf(1.f, sst(.6f, .76f, pn(x*.017f + 3, z*.017f))*(.3f + .7f*hil));
-  if (h > 3.5f && rk > 0.f) {
-    float jt = (pn(x*.045f, z*.045f + 9) - .5f)*.9f + (pn(x*.08f, z*.08f) - .5f)*.35f, st = (3.f + 5.f*pn(x*.011f - 12, z*.011f + 6))*(1.f + .9f*m2), t = (h - 3.5f)/st + jt, f0 = floorf(t), f = t - f0;   // mountains: thick strata, 6..14 units per step
-    float hs = 3.5f + (f0 + f*.22f + sst(.5f, .8f, f)*.78f - jt)*st;
-    h += (hs - h)*rk*.75f*sst(5.f, 10.f, h);
-  }
-  {   // crags: ridged lumps of 8..14 units on the mountains, rocky hills and sea cliffs - sharp ribs and notches instead of smooth slopes
-    float cg = rdg(pn(x*.085f + 3, z*.085f))*.6f + rdg(pn(x*.13f, z*.13f + 9))*.4f, cm = 2.4f*rk + 4.4f*cl*sst(8.f, 20.f, dc)*(1.f - sst(45.f, 90.f, dc));
-    h += (cg - .35f)*cm*sst(3.f, 9.f, h);
+  float ow = fminf(1.f, rk + cl*sst(8.f, 20.f, dc)*(1.f - sst(45.f, 90.f, dc)));
+  if (h > 3.5f && ow > 0.f) {
+    float t = mesaField(ux + nm*6.f, uz + nk*4.f, 27.f, rough, .22f);
+    h += ((t*7.f - 2.f) + (nm*.44f + nk*.15f + nn*.7f)*2.2f)*ow*sst(3.5f, 8.f, h);
   }
   if (cl > 0.f) {   // the wall: ragged edge, one lower ledge, then a steep face up to the plateau (6 units wide instead of the old 18 unit ramp)
     float top = 9.f + 12.f*pn(x*.012f, z*.012f + 7) + (pn(x*.035f + 4, z*.035f) - .5f)*8.f + (pn(x*.09f, z*.09f + 2) - .5f)*3.5f;
@@ -388,10 +384,6 @@ static float hgtB(float x, float z) {
     h += (rdg(pn(x*.15f + 9, z*.15f - 4))*.6f + rdg(pn(x*.31f - 5, z*.31f + 8))*.4f - .35f)*4.f*cl*sst(5.f, 11.f, d2)*(1.f - sst(16.f, 24.f, d2));   // broken, knobbly face: the wall is not one planar sheet
   }
   h += ((pn(x*.075f + 1, z*.075f) - .5f)*1.1f + (pn(x*.095f, z*.095f + 5) - .5f)*(.45f + 1.2f*rk))*sst(2.5f, 6.f, h);   // surface roughness
-  {   // jagged rock: a random shove per mesh vertex (the noise is finer than the 5 unit mesh), so the faces of mountains, rocky hills and sea cliffs are broken planes, not smooth slopes
-    float jg = (1.1f*rk + 1.6f*cl*sst(5.f, 12.f, dc))*sst(3.f, 7.f, h);
-    if (jg > .01f) h += (pn(x*.21f + 2, z*.23f - 5)*.6f + pn(x*.37f - 9, z*.41f + 4)*.4f - .5f)*2.f*jg;
-  }
   {   // no ponds: away from the shore the ground never dips down to the water, so the only water is the sea. The floor rises from the sea bed over the beach to dry land
     float fl = -1.f + 1.15f*sst(4.f, 12.f, dc) + 1.85f*sst(12.f, 50.f, dc);
     if (h < fl) h = fl - .3f*(1.f - expf(-(fl - h)/.3f));
