@@ -154,8 +154,8 @@ EM_JS(double, wcf, (int i, double d), { return window.WC && window.WC.length > i
 EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.worldReady) window.worldReady(seed, np, rk, tk); });
 EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), { if (y0 === 0) { window.mapTmp = document.createElement('canvas'); window.mapTmp.width = window.mapTmp.height = m; } var c = window.mapTmp, g = c.getContext('2d'), d = g.createImageData(m, n); d.data.set(HEAPU8.subarray(p + y0*m*4, p + (y0 + n)*m*4)); g.putImageData(d, 0, y0); if (y0 + n >= m) { window.mapCanvas = c; window.MAPE = e; window.MAPM = m; window.mapTmp = null; } });   // the 2048 x 2048 picture goes to the page in strips of 128 rows, one per frame (one big putImageData froze the game for a moment)
 
-static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
-  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){}"
+static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];uniform vec3 ey;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
+  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){float am=smoothstep(.05,1.3,c.r)*(1.-smoothstep(30.,46.,distance(p.xz,ey.xz)));q.y+=am*(.095*sin(dot(p.xz,vec2(.58,.4))-tm*2.2)+.06*sin(dot(p.xz,vec2(-.31,.96))-tm*2.6));}"
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float R=(j<1||j>6)?2.2:1.3,r=length(dj),u=1.-smoothstep(.2,R,r),f=gp[j].w*u*(.4+.6*u);ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 // value noise n(): the lattice values come from the hash h() (ALU: 4 hashes + 3 mixes, ~45 operations per call, and the ground shader calls it 15+ times per pixel).
@@ -214,20 +214,22 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "vec3 al=mix(gr,sa,sf);if(rkm<.985&&dz>.002){vec2 uw=p+vec2(.63,1.1)*hh;float sA=afb(uw*.82),sB=afb(uw*7.);vec3 dd=mix(vec3(.61,.47,.31),vec3(1.,.86,.62),clamp(sA*.65+sB*.45,0.,1.))*(.92+.16*sin(p.x*.5+p.y*.3+sA*6.))+.1*(sB-.5);if(pw<.06)dd+=.16*(n(uw*21.)-.5);if(pw<.02)dd+=.09*(n(uw*73.)-.5);dd*=mix(.66,1.,smoothstep(.09,.56,hh+.2+.08*sB));al=mix(al,dd,dz);}if(sz>.002)al=mix(al,sw,sz*(1.-.5*sf));al*=mix(.62+.38*max(sf,dz),1.,smoothstep(-.3,.5,hh));li=mix(li,1.14,max(sf,dz)*(1.-rkm));float rfd=1.-smoothstep(55.,120.,d);vec3 Nf=normalize(cross(dFdx(wp),dFdy(wp)));if(Nf.y<0.)Nf=-Nf;if(rkm>.004){float eb=smoothstep(.004,.12,rkm)*(1.-smoothstep(.35,.8,rkm))*(1.-sf)*(1.-dz);if(eb>.003)al=mix(al,mix(vec3(.27,.17,.095),vec3(.56,.39,.23),clamp(afb(p*.82)*.65+afb(p*7.)*.45,0.,1.)),eb*.8);}if(rkm>.01){vec3 rb=rkn(wp*.5,pw*.5,rfd);if(Nf.y>.78&&rfd>.003)rb=mix(rb,vec3(.2,.32,.1),smoothstep(.78,.95,Nf.y)*smoothstep(.45,.7,n(p*.7))*.5*rfd);al=mix(al,rb,rkm);vec3 Np=Nf;float lq=.8;if(d<50.){float h0=hf(wp),fk=1.-smoothstep(16.,50.,d);vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dt0=dot(sX,R1);Np=normalize(abs(dt0)*Nf-sign(dt0)*(dFdx(h0)*R1+dFdy(h0)*R2)*.3*fk);Np=normalize(Np+vec3(rcr-.5,(rfn-.5)*.7,rbb-.5)*.5*fk);lq=.8+.4*h0;}vec3 bn=normalize(Np+vec3(rcr-.5,rfn-.5,rbb-.5)*1.05);vec3 Lr=normalize(vec3(sd.x,abs(sd.y)*.6+.3,sd.z));float ls=mix(max(0.,dot(bn,Lr)),clamp(li*2.-1.,0.,1.),.55);vec3 lr=vec3(.52,.56,.62)*(.73+.27*Nf.y)+vec3(1.,.89,.73)*sqrt(ls)*(.8+.4*lq*.5);al=mix(al,al*lr*.92,rkm);li=mix(li,1.,rkm);}"
   "float rdm=0.;vec4 rv=vec4(0.);if(rmo.z>0.)rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);tc=mix(tc,mix(vec3(.74,.79,.88),vec3(.9,.93,.98),g2),sz*.92);float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));float scv=sz*smoothstep(.32,.66,ns(p*.42+vec2(2.,8.)));vec3 snd=mix(vec3(.72,.62,.42),vec3(.84,.74,.52),g2),snv=mix(vec3(.82,.86,.93),vec3(.96,.98,1.),g2),grn=mix(mix(vec3(.16,.29,.075),vec3(.5,.46,.27),dz),vec3(.9,.94,1.),sz);ac=mix(ac,snv,scv*.95);ac=mix(ac,snd,dz*smoothstep(.4,.7,ns(p*.5+vec2(13.,3.)))*.65*(1.-hole)*(1.-cr*.7));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*ns(p*9.));dt=mix(dt,snd*(.92+.12*ns(p*5.)),dz);dt=mix(dt,snv,sz);dt=mix(dt,grn,smoothstep(.4,.62,ns(p*2.6+9.))*.85*(1.-dz*.6)*(1.-sz*.5));dt=mix(dt,mix(vec3(.09,.07,.05),vec3(.5,.58,.72),sz),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,snd,dz);gv=mix(gv,snv,sz);gv=mix(gv,grn,smoothstep(.45,.7,ns(p*5.+2.))*.6*(1.-ra)*(1.-dz*.7)*(1.-sz*.7));vec3 rc=mix(gv,ac,ra);rdm=max(pa,rg*ra*(1.-scv));vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
   "float snc=sz*(1.-rdm),imk=smoothstep(.62,.92,sz*(1.-.5*sf)*(1.-rkm))*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.6+ns(pq*.9+vec2(1.,5.))*.34+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.06;float Hh=(hs-.5)*.2,dep=0.;vec2 gd=vec2(0.);@DMF@dep*=imk;gd*=imk;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));Ns=normalize(Ns+vec3(.1*gd.x,0.,.1*gd.y));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.5))*(1.-bm*(.15*dd+.04*hol))*mix(vec3(1.),vec3(.88,.93,1.04),bm*(dd*.5+.1*hol))*(1.+.06*bm);}"
-  "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt);c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
+  "c=al*li*(.8+.4*(mid*.4+fine*.6))*snb;float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw(.004)*psh())*.45*sv(sd.y)*smoothstep(-.9,-.15,hh);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt);c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
   "else{float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);vec3 k=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);c=mix(vec3(.5,.4,.28)*k,vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*k,1.-exp((wp.y+.2)*1.34));}}"   // deeper than 2.5 m: no sand, grass or rock to work out
   "else if(tx<2.5){vec2 aa=wp.xz;float dp=vc.r+wo;vec3 r3=rpw(aa)*(1.-smoothstep(8.5,11.,d)),s3=swellg(aa);float wv0=r3.x,sw0=s3.x;"   // the ocean of the "Дикий берег" project: normals from the swell texture and the wave grid, planar mirror, depth colour, foam
   "vec2 gd=-.04*s3.yz-.5*r3.yz;gd*=1.-.55*smoothstep(25.,120.,d);"
-  "vec3 N=normalize(vec3(gd.x,.53,gd.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),fres=pow(1.-max(0.,dot(V,N)),3.),sh=ss>.5?shw1(.004):1.;"
+  "float am=smoothstep(.05,1.3,dp),ph1=dot(aa,vec2(.58,.4))-tm*2.2;{float c2=cos(dot(aa,vec2(-.31,.96))-tm*2.6),c3=cos(dot(aa,vec2(1.45,-.62))-tm*3.4);gd-=am*(1.-smoothstep(70.,230.,d))*1.15*(.095*cos(ph1)*vec2(.58,.4)+.06*c2*vec2(-.31,.96)+.028*(1.-smoothstep(25.,90.,d))*c3*vec2(1.45,-.62));}"   // the swell: the same two waves that move the surface, plus a shorter one
+  "vec3 N=normalize(vec3(gd.x,.53,gd.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),fres=pow(1.-max(0.,dot(V,N)),3.),sh=1.;"
   "vec3 dl=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);"
   "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float m2=max(dot(R,normalize(sd)),0.),q2=m2*m2;q2*=q2;skr=mix(skr,vec3(1.,.5,.22),clamp(q2*tw*.85*exp(-abs(R.y)*2.2),0.,.9));skr=mix(skr,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(m2,12.)),clamp(tw*pow(m2,2.5)*exp(-max(R.y,0.)*1.5)*.8,0.,.85));}"   // the sky where the mirror picture has no ground (the sky is not drawn into it)
-  "vec4 q4=mvp*vec4(wp,1.),mq=mir(clamp(q4.xy/q4.w*.5+.5+N.xz*vec2(.042,.098),.002,.998));vec3 refl=mix(skr,mq.rgb,mq.a);"
-  "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*(.54+.46*sh)*dl;"
+  "vec4 q4=mvp*vec4(wp,1.),mu=vec4(q4.xy/q4.w*.5+.5+N.xz*vec2(.022,.048),0.,0.),m1=mir(clamp(mu.xy,.002,.998)),m2=mir(clamp(mu.xy+vec2(.002,.007),.002,.998));float ma=m1.a+m2.a,ed=smoothstep(-.03,.02,min(min(mu.x,1.-mu.x),min(mu.y,1.-mu.y)));vec3 refl=mix(skr,(m1.rgb*m1.a+m2.rgb*m2.a)/max(ma,.001),.5*ma*ed);"
+  "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*(.54+.46*sh)*dl;base+=vec3(.012,.065,.055)*am*max(0.,sin(ph1))*dl;"
   "c=mix(base,refl,.15+.8*fres);"
   "vec3 Ls=L.y>0.?L:-L;float spc=max(dot(R,Ls),0.),slv=L.y>0.?si:.3*clamp(-L.y*3.,0.,1.);vec3 sgc=L.y>0.?mix(sc3(L.y),vec3(1.,.955,.8),smoothstep(.12,.55,L.y)):vec3(.7,.8,1.1);c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);"
   "float wsl=length(r3.yz)*.25,wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),band=0.,foam=0.;"
-  "if(wf>.02||dp-length(vc.gb)*.4<.5){float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
-  "band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x));float bub=swn(aa*3.48+tm*.052+gd*.09);foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);foam*=1.-.6*clamp(wf*1.6-band*2.,0.,1.)*(1.-smoothstep(.36,.66,swn(aa*6.3+gd*.3+tm*.08)));}"
+  "if(wf>.02||dp<1.7){float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
+  "band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x));float bub=swn(aa*3.48+tm*.052+gd*.09);foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);foam*=1.-.6*clamp(wf*1.6-band*2.,0.,1.)*(1.-smoothstep(.36,.66,swn(aa*6.3+gd*.3+tm*.08)));"
+  "float sp=sin(dp*5.5+tm*1.8+sw0*2.4+aa.x*.11+aa.y*.07),s1=smoothstep(.62,.96,sp)*(1.-smoothstep(.45,1.6,dp))*smoothstep(.03,.16,dp);foam=max(foam,s1*smoothstep(.3,.68,fo*.55+bub*.55));}"
   "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
@@ -423,12 +425,19 @@ static float hgt(float x, float z) {   // terrain height = natural terrain, leve
 }
 // ---- terrain cache: heights, normals, biome and water quads of every 80x80 unit block are computed once and shared by the mesh, physics, nodes and grass ----
 static const int TCN = 16, TCV = TCN + 1;   // 16x16 cells of 5 units per block
-struct TChunk { int cx, cz; unsigned vbo, wvbo; bool up, wup; int wn; float y0, y1; float h[TCV*TCV]; V v[TCV*TCV]; vector<V> wv; };
+struct TChunk { int cx, cz; unsigned vbo, wvbo, nvbo; bool up, wup, nup; int wn, nn; float y0, y1; float h[TCV*TCV]; V v[TCV*TCV]; vector<V> wv, nv; };
 static unordered_map<long long, TChunk*> tcm; static vector<TChunk*> tcPool; static TChunk* tcLast = 0;
 static inline long long ckey(int a, int b) { return ((long long)a << 32) ^ (long long)(unsigned)b; }
+static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float b, float d, float e) {   // one sea cell as 4x4 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
+  static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};
+  float sh[5][5]; for (int sj = 0; sj < 5; sj++) for (int si = 0; si < 5; si++) { float u = si*.25f, v = sj*.25f;
+    sh[sj][si] = -.2f - (u >= v ? a + (b - a)*u + (e - b)*v : a + (e - d)*u + (d - a)*v); }
+  for (int sj = 0; sj < 4; sj++) for (int si = 0; si < 4; si++) for (int k = 0; k < 6; k++) { int ii = si + Q[k][0], jj = sj + Q[k][1];
+    V t = {(cx*TCN + i)*5.f + ii*1.25f, -.2f, (cz*TCN + j)*5.f + jj*1.25f, sh[jj][ii], 0, 0}; out.push_back(t); }
+}
 static TChunk* tcMake(int cx, int cz) {
-  TChunk* c; if (!tcPool.empty()) { c = tcPool.back(); tcPool.pop_back(); } else { c = new TChunk(); c->vbo = c->wvbo = 0; }
-  c->cx = cx; c->cz = cz; c->up = c->wup = false; c->wv.clear(); float y0 = 1e9f, y1 = -1e9f;
+  TChunk* c; if (!tcPool.empty()) { c = tcPool.back(); tcPool.pop_back(); } else { c = new TChunk(); c->vbo = c->wvbo = c->nvbo = 0; }
+  c->cx = cx; c->cz = cz; c->up = c->wup = c->nup = false; c->wv.clear(); c->nv.clear(); c->nn = 0; float y0 = 1e9f, y1 = -1e9f;
   for (int j = 0; j < TCV; j++) for (int i = 0; i < TCV; i++) {
     float x = (cx*TCN + i)*5.f, z = (cz*TCN + j)*5.f, h = hgt(x, z);
     float dx = hgt(x - 2, z) - hgt(x + 2, z), dz = hgt(x, z - 2) - hgt(x, z + 2), l = sqrtf(dx*dx + 16 + dz*dz);
@@ -440,11 +449,7 @@ static TChunk* tcMake(int cx, int cz) {
     if (fminf(fminf(a, b), fminf(d, e)) > .5f) continue;
     static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};
     if (fmaxf(fmaxf(a, b), fmaxf(d, e)) < -1.2f) { for (int k = 0; k < 6; k++) { int ii = i + Q[k][0], jj = j + Q[k][1]; V t = {(cx*TCN + ii)*5.f, -.2f, (cz*TCN + jj)*5.f, -.2f - c->h[jj*TCV + ii], 0, 0}; c->wv.push_back(t); } continue; }
-    // shore cell: 4x4 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
-    float sh[5][5]; for (int sj = 0; sj < 5; sj++) for (int si = 0; si < 5; si++) { float u = si*.25f, v = sj*.25f;
-      sh[sj][si] = -.2f - (u >= v ? a + (b - a)*u + (e - b)*v : a + (e - d)*u + (d - a)*v); }
-    for (int sj = 0; sj < 4; sj++) for (int si = 0; si < 4; si++) for (int k = 0; k < 6; k++) { int ii = si + Q[k][0], jj = sj + Q[k][1];
-      V t = {(cx*TCN + i)*5.f + ii*1.25f, -.2f, (cz*TCN + j)*5.f + jj*1.25f, sh[jj][ii], 0, 0}; c->wv.push_back(t); }
+    tcFine(c->wv, cx, cz, i, j, a, b, d, e);   // shore cell
   }
   c->wn = (int)c->wv.size(); if (c->wn) y0 = fminf(y0, -.2f);
   c->y0 = y0; c->y1 = y1; return c;
@@ -2022,9 +2027,9 @@ static void update(float dt) {
     bool mo = true; for (int k = 0; k < NMON; k++) if (!MO[k].ok && monRdy(k)) mo = false; if (mo) b |= 8;   // 8 = monument models uploaded (one that never finished parsing is the page's business)
     if (b != last) { last = b; ldSet(b); } }
   { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
-  inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt/240; if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
+  inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt*(sinf(tod*6.2832f) > 0.f ? .5f/2700.f : .5f/900.f); if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
   if (immOn()) { hp = food = thirst = 100.f; } else if (slp == 0) {
-  food -= dt*.4f; thirst = fmaxf(0.f, thirst - dt*.55f);
+  food -= dt*(100.f/7200.f); thirst = fmaxf(0.f, thirst - dt*(100.f/5400.f));   // full to empty: food in two hours, water in an hour and a half
   if (food <= 0 || thirst <= 0) { food = fmaxf(food, 0.f); hp -= dt*2; } else if (food > 50 && thirst > 50 && hp < 100) hp = fminf(100, hp + dt*2); }
   if (slp < 0) {   // the very first frame: the game starts asleep, like joining a server in Rust
     slp = 0; if (sleepOk() && !immOn()) { slp = 1; slK = 1.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; sleepInfo(1); } }
@@ -2237,7 +2242,13 @@ static void tcDraw(TChunk* c) {
   if (!c->up) { if (!c->vbo) c->vbo = bufGet(); bufUp(c->vbo, c->v, TCV*TCV); c->up = true; }
   glBindBuffer(GL_ARRAY_BUFFER, c->vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, tIbo); glDrawElements(GL_TRIANGLES, TCN*TCN*6, GL_UNSIGNED_SHORT, (void*)0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
-static void tcWater(TChunk* c) { if (!c->wn) return; if (!c->wup) { if (!c->wvbo) c->wvbo = bufGet(); bufUp(c->wvbo, c->wv.data(), c->wn); c->wup = true; } bufDraw(c->wvbo, c->wn); }
+static void tcWater(TChunk* c) {   // the blocks around the camera get the finely divided water (the swell moves it), the others the flat one: the swell has died out before the change
+  if (!c->wn) return;
+  float x0 = c->cx*TCN*5.f, z0 = c->cz*TCN*5.f, ex = fmaxf(fmaxf(x0 - px, px - x0 - TCN*5.f), 0.f), ez = fmaxf(fmaxf(z0 - pz, pz - z0 - TCN*5.f), 0.f);
+  if (ex*ex + ez*ez < 48.f*48.f) {
+    if (!c->nn) { for (int j = 0; j < TCN; j++) for (int i = 0; i < TCN; i++) { float a = c->h[j*TCV + i], b = c->h[j*TCV + i + 1], d = c->h[(j+1)*TCV + i], e = c->h[(j+1)*TCV + i + 1]; if (fminf(fminf(a, b), fminf(d, e)) <= .5f) tcFine(c->nv, c->cx, c->cz, i, j, a, b, d, e); } c->nn = (int)c->nv.size(); c->nup = false; }
+    if (!c->nup) { if (!c->nvbo) c->nvbo = bufGet(); bufUp(c->nvbo, c->nv.data(), c->nn); c->nup = true; } bufDraw(c->nvbo, c->nn); return; }
+  if (!c->wup) { if (!c->wvbo) c->wvbo = bufGet(); bufUp(c->wvbo, c->wv.data(), c->wn); c->wup = true; } bufDraw(c->wvbo, c->wn); }
 static vector<TChunk*> tvis;
 static void collectTerrain() {   // blocks that cover the old 105 unit window and touch the view frustum
   const float R = 110.f; tvis.clear();
@@ -2650,15 +2661,15 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
   t.ok = true; shDirty = true;
 }
 static bool trDone() { return trStage == 1 && trNext >= NSP; }
-// ---- felled trees: a weight from the size of the tree, a fall that depends on it, a stump with roots that stays, and a log (the whole tree) that rolls down any slope ----
+// ---- felled trees: a weight from the size of the tree, a fall that depends on it, and a log (the whole tree) that lies on the ground and rolls down steep slopes ----
 struct Fell {
   NChunk* c; int ci, s;                           // the node (the tree comes back when it respawns) and its species
   float x, y, z, sc, rt, sn, ax, az;              // where the tree stood (ax, az: the trunk axle)
   float bx, by, bz;                               // the foot of the trunk: the hinge while the tree falls, then the low end of the log
   float th, om, psi, rho, phi;                    // tilt from the vertical and its rate, heading of the lean, roll about the trunk, pitch of the log (0: lying level)
   float L, rb, rc, cs, mass, w;                   // trunk length, radius at the foot / under the crown, where the crown starts (0..1), mass in kg, weight 0..1
-  float age, vp, va, mx, mz, grow, seed, snd;     // log: speed across / along the trunk, its middle on the ground; roots growth; random seed; rolling sound timer
-  int st, bounce; bool hit, hurt, sgOk; vector<V> sg;   // st: 0 falls, 1 log
+  float age, vp, va, mx, mz, seed, snd;           // log: speed across / along the trunk, its middle on the ground; random seed; rolling sound timer
+  int st, bounce; bool hit, hurt;                  // st: 0 falls, 1 log
 };
 static vector<Fell> fells;
 static void rotAA(float* R, float ux, float uy, float uz, float a) {   // rotation about a unit axis, row-major 3x3
@@ -2676,7 +2687,7 @@ static float fellR(const Fell& f, float s) {   // the radius the log rests on at
 }
 static float fg(float x, float z) { return fmaxf(meshH(x, z), -.02f); }
 static float fellSink(const Fell& f) {   // the last seconds before the tree grows back the log sinks into the ground
-  float t = f.c->t[f.ci]; if (t >= 4.f) return 0.f; float u = 1.f - t/4.f; return u*u*(3.f - 2.f*u)*(f.rc*2.f + f.rb + .9f);
+  float t = f.c->t[f.ci]; if (t >= 4.f) return 0.f; float u = 1.f - t/4.f; return u*u*(3.f - 2.f*u)*(fmaxf(TS[f.s].R*f.sc*1.1f, 2.f) + f.rb + .5f);   // deep enough for the branches too
 }
 static void fellMat(const Fell& f, float* M) {   // the instance matrix of the tree in its current pose: p -> foot + R*sc*(p - axle)
   float R[9]; fellRot(f, R); const TrSp& ts = TS[f.s]; float qx = ts.hok ? ts.tcx : 0.f, qz = ts.hok ? ts.tcz : 0.f, sc = f.sc;
@@ -2768,7 +2779,7 @@ static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk ax
   int s = c->type[k] - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), tx = ts.hok ? ts.tcx : 0.f, tz = ts.hok ? ts.tcz : 0.f;
   ax = c->x[k] + sc*(ca*tx + sa*tz); az = c->z[k] + sc*(-sa*tx + ca*tz);
 }
-// ---- felled trees, part 2: start of the fall, the fall, the log, collisions, the stump and the roots ----
+// ---- felled trees, part 2: start of the fall, the fall, the log, collisions, the cut end ----
 static void fellStart(NChunk* c, int k) {
   int s = c->type[k] - 20; if (s < 0 || s >= NSP) return; const TrSp& ts = TS[s]; if (!ts.ok) return;
   if (fells.size() > 40) return;
@@ -2777,7 +2788,7 @@ static void fellStart(NChunk* c, int k) {
   treeAxle(c, k, f.ax, f.az); f.bx = f.ax; f.by = f.y; f.bz = f.az;
   float H = ts.bb[4]*f.sc; f.L = fmaxf(H*.92f, 1.2f); f.rb = fmaxf((ts.hok ? ts.tr : SPC[s].rad*.6f)*f.sc, .07f);
   int kd = SPC[s].kind; f.cs = kd == 3 ? 0.f : s <= 2 ? .38f : s <= 5 ? .42f : .12f;
-  f.rc = fminf(fmaxf(ts.R*f.sc*.3f, f.rb), 1.9f);
+  f.rc = fminf(fmaxf(ts.R*f.sc*.16f, f.rb), .9f);   // the branches give way under the weight, so the trunk lies low
   f.mass = 700.f*3.14159f*f.rb*f.rb*f.L*.45f;   // kg: a trunk of the real size (a tapering cylinder of wood); only really big trees are heavy
   { float u = fminf(fmaxf((f.mass - 150.f)/3350.f, 0.f), 1.f); f.w = u*u*(3.f - 2.f*u); }
   float dx = f.ax - px, dz = f.az - pz, dl = hypotf(dx, dz); if (dl < .01f) { dx = -sinf(yaw); dz = -cosf(yaw); dl = 1.f; } dx /= dl; dz /= dl;   // away from the player ...
@@ -2814,6 +2825,27 @@ static void logHitPcs(Fell& f) {   // a rolling log stops at buildings
     }
   }
 }
+static void logHitNature(Fell& f, float dt) {   // a log does not pass through standing trees, ore boulders and big rocks: it is pushed out of them and turns about the contact
+  float cp = cosf(f.phi), half = fmaxf(f.L*.5f*cp, .1f);
+  auto hit = [&](float ox, float oz, float orad) {
+    float ax = cosf(f.psi), az = sinf(f.psi), pxx = -az, pzz = ax, l = fminf(fmaxf((ox - f.mx)*ax + (oz - f.mz)*az, -half), half);
+    float ex = f.mx + ax*l - ox, ez = f.mz + az*l - oz, d = hypotf(ex, ez), rr = orad + f.rb*(1.f - .45f*(l/half*.5f + .5f));
+    if (d >= rr || d < 1e-4f) return;
+    ex /= d; ez /= d; float o = (rr - d)*fminf(1.f, dt*10.f), k = 12.f*l*l/(f.L*f.L);
+    f.mx += ex*o/(1.f + k); f.mz += ez*o/(1.f + k); f.psi += (ex*pxx + ez*pzz)*o*12.f*l/(f.L*f.L)/(1.f + k);
+    float vx = pxx*f.vp + ax*f.va, vz = pzz*f.vp + az*f.va, vn = vx*ex + vz*ez; if (vn < 0.f) { vx -= 1.15f*vn*ex; vz -= 1.15f*vn*ez; f.vp = vx*pxx + vz*pzz; f.va = vx*ax + vz*az; }
+  };
+  float R = half + 4.f; int cx = (int)floorf(f.mx/NCS), cz = (int)floorf(f.mz/NCS);
+  for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
+    for (int k = 0; k < c->n; k++) {
+      if (c->hp[k] <= 0 || fabsf(c->x[k] - f.mx) > R || fabsf(c->z[k] - f.mz) > R) continue;
+      int ty = c->type[k];
+      if (ty >= 20) { if (SPC[ty - 20].kind == 1) continue; const TrSp& ts = TS[ty - 20]; float ax, az; treeAxle(c, k, ax, az); hit(ax, az, (ts.hok ? ts.tr : SPC[ty - 20].rad*.6f)*c->sc[k]); }
+      else if (ty == 1 || ty == 5 || ty == 6) hit(c->x[k], c->z[k], 1.15f);
+    } }
+  static vector<Crag> cg; cg.clear(); cragsIn(f.mx - R, f.mz - R, f.mx + R, f.mz + R, cg);
+  for (const Crag& g : cg) if (g.solid) hit(g.x, g.z, .75f*sqrtf(g.rx*g.rz));
+}
 static void logStep(Fell& f, float dt) {
   const float G = 9.8f; int n = (int)ceilf(dt/.03f); if (n < 1) n = 1; float h = dt/n, rm = fmaxf(.5f*(f.rb + f.rc), .1f);
   for (int q = 0; q < n; q++) {
@@ -2821,9 +2853,10 @@ static void logStep(Fell& f, float dt) {
     float gx = (fg(f.mx + e, f.mz) - fg(f.mx - e, f.mz))/(2.f*e), gz = (fg(f.mx, f.mz + e) - fg(f.mx, f.mz - e))/(2.f*e), gm = hypotf(gx, gz);
     float sP = gx*pxx + gz*pzz, sA = gx*ca + gz*sa; bool wet = meshH(f.mx, f.mz) < -.05f;
     f.vp += -G*(2.f/3.f)*sP/sqrtf(1.f + sP*sP)*h;   // a cylinder rolling down: 2/3 of the slope pull
-    float mur = .035f + .075f*f.w, fr = mur*G*h;      // a light tree rolls on a gentle slope, a heavy one needs a steeper one; on a real hillside both keep going
+    bool leafy = SPC[f.s].kind == 0;                  // branches hold a tree on flat and gentle ground; it rolls only down a real hillside. A bare cactus rolls easier
+    float mur = leafy ? .2f + .05f*f.w : .045f + .075f*f.w, fr = mur*G*h;
     if (fabsf(f.vp) <= fr) f.vp = 0.f; else f.vp -= (f.vp > 0.f ? fr : -fr);
-    f.vp *= 1.f - (.1f + (wet ? 2.5f : 0.f))*h; f.vp = fminf(fmaxf(f.vp, -11.f), 11.f);
+    f.vp *= 1.f - ((leafy ? .5f : .1f) + (wet ? 2.5f : 0.f))*h; f.vp = fminf(fmaxf(f.vp, -11.f), 11.f);
     float over = fabsf(sA) - .5f;   // along the trunk it only slides on a steep slope
     if (over > 0.f) f.va += (sA > 0.f ? -1.f : 1.f)*G*over*.8f*h; else f.va -= f.va*fminf(1.f, 7.f*h);
     if (wet) f.va -= f.va*fminf(1.f, 2.5f*h); f.va = fminf(fmaxf(f.va, -8.f), 8.f);
@@ -2832,6 +2865,7 @@ static void logStep(Fell& f, float dt) {
     f.mx += (pxx*f.vp + ca*f.va)*h; f.mz += (pzz*f.vp + sa*f.va)*h; f.rho += f.vp/rm*h;
   }
   if (fabsf(f.vp) + fabsf(f.va) > .25f) logHitPcs(f);
+  if (fabsf(f.vp) + fabsf(f.va) > .05f || f.age < 12.f) logHitNature(f, dt);
   logFit(f, dt);
   if (fabsf(f.vp) > 2.5f) { f.snd -= dt; if (f.snd <= 0.f) { f.snd = .5f; float d2 = (f.mx - px)*(f.mx - px) + (f.mz - pz)*(f.mz - pz); if (d2 < 3600.f) sfx(17); } }
 }
@@ -2844,9 +2878,9 @@ static void fallStep(Fell& f, float dt) {
       if (f.th > 1.85f) { ox = f.bx + cosf(f.psi)*f.L*sinf(f.th)*.8f; oz = f.bz + sinf(f.psi)*f.L*sinf(f.th)*.8f; }
       if (vt > 1.5f) { sfx(f.w > .3f ? 16 : 17); int nd = (int)((4.f + 30.f*f.w)*fminf(1.f, vt/6.f)); float dx = cosf(f.psi), dz = sinf(f.psi);
         for (int i = 0; i < nd; i++) dustOne(ox + (rnd() - .5f)*f.rc*2.f, fg(ox, oz) + .1f, oz + (rnd() - .5f)*f.rc*2.f, dx, dz, 1.2f + 1.4f*f.w, .8f, 1); }
-      if (vt > 2.2f && f.bounce < 2) { f.om = -f.om*(.5f - .45f*f.w); f.bounce++; }
+      if (vt > 2.2f && f.bounce < 1) { f.om = -f.om*.14f; f.bounce++; }   // the branches take the blow: one small bounce
       else { f.st = 1; float sn = sinf(f.th); f.mx = f.bx + cosf(f.psi)*f.L*.5f*sn; f.mz = f.bz + sinf(f.psi)*f.L*.5f*sn; f.phi = 1.5708f - f.th;
-        f.vp = (rnd()*2.f - 1.f)*(.2f + .25f*vt)*(1.f - .7f*f.w); f.va = 0.f; }
+        f.vp = (rnd()*2.f - 1.f)*(.2f + .25f*vt)*(1.f - .7f*f.w)*(SPC[f.s].kind == 0 ? .3f : 1.f); f.va = 0.f; }
     }
   }
 }
@@ -2855,7 +2889,7 @@ static void fellStep(float dt) {
   for (size_t i = 0; i < fells.size();) {
     Fell& f = fells[i];
     if (f.c->hp[f.ci] > 0) { fells[i] = fells.back(); fells.pop_back(); continue; }   // the tree has grown back
-    f.age += dt; f.grow = fminf(1.f, f.grow + dt*1.3f);
+    f.age += dt;
     if (hypotf(f.bx - px, f.bz - pz) < 260.f) { if (f.st == 0) fallStep(f, dt); else logStep(f, dt); }
     i++;
   }
@@ -2870,11 +2904,10 @@ static void fellStep(float dt) {
     flInfo(fl, nf*12, tn, nt*6);
   }
 }
-static void fellCollide() {   // the player against stumps, falling trunks and logs
+static void fellCollide() {   // the player against falling trunks and logs
   for (auto& f : fells) {
     if (hypotf(f.ax - px, f.az - pz) > f.L + 8.f && hypotf(f.bx - px, f.bz - pz) > f.L + 8.f) continue;
     float sink = fellSink(f); if (sink > f.rc + f.rb) continue;
-    { float rs = f.rb*1.2f + .08f + .4f, dx = px - f.ax, dz = pz - f.az, d = hypotf(dx, dz); if (d < rs && d > 1e-4f && py < f.y + .9f) { px = f.ax + dx/d*rs; pz = f.az + dz/d*rs; } }   // the stump
     float dx = cosf(f.psi), dz = sinf(f.psi);
     if (f.st == 0) {
       if (!f.hurt && f.om > .35f && hp > 0.f) {
@@ -2890,7 +2923,7 @@ static void fellCollide() {   // the player against stumps, falling trunks and l
     }
   }
 }
-// the stump and the roots (plain coloured triangles); the roots grow out of the ground in the first second after the tree falls
+// the cut end of the log with a few broken roots (plain coloured triangles)
 static float fh(float s, int i) { float x = sinf(s*127.1f + i*311.7f)*43758.5453f; return x - floorf(x); }
 static void barkCol(int s, float* c) {
   if (s <= 2) { c[0] = .30f; c[1] = .24f; c[2] = .18f; } else if (s <= 5) { c[0] = .80f; c[1] = .78f; c[2] = .72f; } else if (s <= 8) { c[0] = .36f; c[1] = .25f; c[2] = .17f; }
@@ -2910,25 +2943,6 @@ static void tube(const float (*P)[3], const float* Rd, int n, const float* col, 
     tv(a[0], a[1], a[2], col[0]*k, col[1]*k, col[2]*k); tv(b[0], b[1], b[2], col[0]*k, col[1]*k, col[2]*k); tv(c[0], c[1], c[2], col[0]*k, col[1]*k, col[2]*k);
     tv(a[0], a[1], a[2], col[0]*k, col[1]*k, col[2]*k); tv(c[0], c[1], c[2], col[0]*k, col[1]*k, col[2]*k); tv(d[0], d[1], d[2], col[0]*k, col[1]*k, col[2]*k); }
 }
-static void fellGeo(Fell& f) {   // the stump with jagged top + roots creeping over the ground, in world coordinates
-  size_t n0 = vb.size(); float bc[3]; barkCol(f.s, bc); float r0 = f.rb, hs = fminf(fmaxf(.35f + 1.4f*r0, .4f), 1.05f), ox = f.ax, oy = f.y, oz = f.az; const int N = 12;
-  float ry[3] = {-.4f, .2f*hs, .65f*hs}, rr[4] = {r0*1.35f, r0*1.12f, r0*1.f, r0*.93f}, topY[N]; float avg = 0.f;
-  for (int i = 0; i < N; i++) { topY[i] = hs*(.82f + .3f*fh(f.seed, i)) + ((i % 3) == 0 ? .22f*hs*fh(f.seed, i + 40) : 0.f); avg += topY[i]/N; }
-  auto RV = [&](int j, int i, float* o) { float a = (i % N)*6.2832f/N; o[0] = ox + cosf(a)*rr[j]; o[1] = oy + (j < 3 ? ry[j] : topY[i % N]); o[2] = oz + sinf(a)*rr[j]; };
-  static const float SH[4] = {.7f, .85f, .95f, 1.f};
-  for (int j = 0; j < 3; j++) for (int i = 0; i < N; i++) { float a[3], b[3], c[3], d[3]; RV(j, i, a); RV(j, i + 1, b); RV(j + 1, i + 1, c); RV(j + 1, i, d); float k = (.9f + .2f*fh(f.seed, i + j*13))*SH[j];
-    tv(a[0], a[1], a[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(b[0], b[1], b[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(c[0], c[1], c[2], bc[0]*k, bc[1]*k, bc[2]*k);
-    tv(a[0], a[1], a[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(c[0], c[1], c[2], bc[0]*k, bc[1]*k, bc[2]*k); tv(d[0], d[1], d[2], bc[0]*k, bc[1]*k, bc[2]*k); }
-  for (int i = 0; i < N; i++) { float a[3], b[3]; RV(3, i, a); RV(3, i + 1, b); float k = .9f + .16f*fh(f.seed, i + 70);
-    tv(ox, oy + avg + .05f, oz, .84f*k, .69f*k, .46f*k); tv(a[0], a[1], a[2], .74f*k, .58f*k, .38f*k); tv(b[0], b[1], b[2], .74f*k, .58f*k, .38f*k); }
-  int nr = 6 + (int)(fh(f.seed, 99)*3.f); float kg = f.grow*f.grow*(3.f - 2.f*f.grow);
-  for (int j = 0; j < nr; j++) {
-    float ang = j*6.2832f/nr + (fh(f.seed, 120 + j) - .5f)*.5f, len = (r0*(1.8f + 2.2f*fh(f.seed, 140 + j)) + .5f)*kg, rs = r0*.4f*(.5f + .5f*kg), P[5][3], Rd[5];
-    for (int t = 0; t < 5; t++) { float u = t/4.f, a2 = ang + sinf(u*3.f + j)*.12f, d = r0*.7f + len*u, x = ox + cosf(a2)*d, z = oz + sinf(a2)*d;
-      float up = .45f*hs*powf(1.f - u, 1.3f) - .14f*u - (1.f - kg)*.35f*u; P[t][0] = x; P[t][1] = fg(x, z) + up + (t == 0 ? .0f : -.02f); P[t][2] = z; Rd[t] = fmaxf(rs*(1.f - .8f*u), .012f); }
-    tube(P, Rd, 5, bc, f.seed + j, .9f); }
-  f.sg.assign(vb.begin() + n0, vb.end()); vb.resize(n0); f.sgOk = f.grow >= 1.f;
-}
 static void fellButt(const Fell& f, float dy) {   // the cut foot of the log with a few broken roots, in the log's own frame
   float R[9], bc[3]; fellRot(f, R); float B[3] = {f.bx, f.by - dy, f.bz}; barkCol(f.s, bc);
   auto W = [&](float lx, float ly, float lz, float r, float g, float b) { tv(B[0] + R[0]*lx + R[1]*ly + R[2]*lz, B[1] + R[3]*lx + R[4]*ly + R[5]*lz, B[2] + R[6]*lx + R[7]*ly + R[8]*lz, r, g, b); };
@@ -2941,14 +2955,12 @@ static void fellButt(const Fell& f, float dy) {   // the cut foot of the log wit
     for (int t = 0; t < 4; t++) { float u = t/3.f, d = f.rb*(.8f + 1.5f*u*len/f.rb*.5f), ly = .1f - u*len*.55f*(1.f + .5f*fh(f.seed, 190 + j));
       w[0] = ca*d; w[1] = ly; w[2] = sa*d; for (int k = 0; k < 3; k++) { P[t][k] = w[k]; } Rd[t] = fmaxf(f.rb*.3f*(1.f - .75f*u), .012f); }
     float WP[4][3]; for (int t = 0; t < 4; t++) { float lx = P[t][0], ly = P[t][1], lz = P[t][2]; WP[t][0] = B[0] + R[0]*lx + R[1]*ly + R[2]*lz; WP[t][1] = B[1] + R[3]*lx + R[4]*ly + R[5]*lz; WP[t][2] = B[2] + R[6]*lx + R[7]*ly + R[8]*lz; }
-    tube(WP, Rd, 4, bc, f.seed + 50 + j, .85f); }
+    static const float ROOT[3] = {.24f, .18f, .13f}; tube(WP, Rd, 4, ROOT, f.seed + 50 + j, .9f); }
 }
 static void fellDraw() {
   for (Fell& f : fells) {
     float dx = f.ax - px, dz = f.az - pz; if (dx*dx + dz*dz > 14400.f) continue;
     float R = f.L + 4.f, sink = fellSink(f), dyS = sink; if (!inFrus(fr, f.ax - R, f.y - R, f.az - R, f.ax + R, f.y + R, f.az + R)) continue;
-    if (!f.sgOk) fellGeo(f);
-    for (const V& v : f.sg) { V q = v; q.y -= dyS; vb.push_back(q); }
     if (sink < f.rc + f.rb) fellButt(f, dyS);
   }
 }
@@ -3109,7 +3121,7 @@ static void useAct() {   // «Использовать»: opens / closes the doo
 }
 // ---- streaming: everything near the player is generated / baked with a small time budget per frame, everything far away is released ----
 static void resetWorldCaches() {
-  for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
+  for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); bufPut(c->nvbo); c->vbo = c->wvbo = c->nvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0;
   for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear(); fells.clear();
   if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
@@ -3118,7 +3130,7 @@ static void resetWorldCaches() {
 }
 static void unloadFar() {
   for (auto it = tcm.begin(); it != tcm.end();) { TChunk* c = it->second; float dx = (c->cx + .5f)*80.f - px, dz = (c->cz + .5f)*80.f - pz;
-    if (dx*dx + dz*dz > 360000.f) { bufPut(c->vbo); bufPut(c->wvbo); c->vbo = c->wvbo = 0; tcPool.push_back(c); if (tcLast == c) tcLast = 0; it = tcm.erase(it); } else ++it; }
+    if (dx*dx + dz*dz > 360000.f) { bufPut(c->vbo); bufPut(c->wvbo); bufPut(c->nvbo); c->vbo = c->wvbo = c->nvbo = 0; tcPool.push_back(c); if (tcLast == c) tcLast = 0; it = tcm.erase(it); } else ++it; }
   for (auto it = nchm.begin(); it != nchm.end();) { NChunk* c = it->second; float dx = (c->cx + .5f)*64.f - px, dz = (c->cz + .5f)*64.f - pz;
     if (!c->mod && !c->dead && dx*dx + dz*dz > 360000.f) { for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; it = nchm.erase(it); }   // generation is deterministic: it comes back identical
     else { if (dx*dx + dz*dz > 40000.f) for (int k = 0; k < 4; k++) if (c->c[k].built) cellFree(c->c[k]); ++it; } }
@@ -3318,7 +3330,7 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   setU(A, sky, lt, 8.f); if (!(dbgF & 2)) drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
   setU(A, sky, lt, 1.f); if (!(dbgF & 4)) for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
   setU(A, sky, lo, 0.f); if (!(dbgF & 8)) trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
-  if (!fells.empty() && !(dbgF & 8)) { setU(A, sky, lo, 0.f); fellDraw(); if (!vb.empty()) flush(A, sky, lo); }   // 5b. the stumps and the roots of the felled trees, the cut ends of the logs
+  if (!fells.empty() && !(dbgF & 8)) { setU(A, sky, lo, 0.f); fellDraw(); if (!vb.empty()) flush(A, sky, lo); }   // 5b. the cut ends of the felled trees
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
@@ -3456,7 +3468,7 @@ static void drawDust(const float* A, float lt) {   // after the opaque world: de
 // ---- the mirror picture of the sea: the world seen from a camera under the water (the eye mirrored in the sea level, the pitch turned round), drawn small into a texture; the sea shader looks it up
 // at the screen position of the water point (as the "Дикий берег" project does). The ground under the water is cut away by an oblique near plane, the sky is not drawn (the shader has it)
 static void seaMirror(const float* P, float cxp, float cyp, float czp, const float* sky, float lo, const float* sd, float tw, float tt, float* outMV) {
-  int mw = (int)(W*.4f), mh = (int)(H*.4f); if (mw < 64) mw = 64; if (mh < 48) mh = 48;
+  int mw = (int)(W*.34f), mh = (int)(H*.34f); if (mw < 64) mw = 64; if (mh < 48) mh = 48;
   if (!mrFbo) { glGenFramebuffers(1, &mrFbo); glGenRenderbuffers(1, &mrRb); }
   if (mw != mrW || mh != mrH) { mrW = mw; mrH = mh;
     glActiveTexture(GL_TEXTURE11); glBindTexture(GL_TEXTURE_2D, mrTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mw, mh, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
@@ -3513,7 +3525,7 @@ static void render(float dt) {
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
   static float tt = 0; tt += dt;
-  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .034f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f) + wetK*.045f*sinf(tt*2.3f)), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .014f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f)), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
   if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
@@ -3524,8 +3536,8 @@ static void render(float dt) {
     bool seaVis = false; if (rpOn && !(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) if (tvis[i]->wn) { seaVis = true; break; }
     static float mv[16], mk[5]; static int age = 1000; if (age < 1000) age++;
     if (seaVis && cyp > WL + .05f) {   // the picture is kept: drawn anew every other frame while the camera moves, twice a second or so when it stands still (as the project keeps it)
-      bool mvd = fabsf(cxp - mk[0]) + fabsf(cyp - mk[1]) + fabsf(czp - mk[2]) > .03f || fabsf(yaw - mk[3]) + fabsf(pitch - mk[4]) > .002f;
-      if (age >= 24 || (mvd && age >= 2) || (mvd && fabsf(yaw - mk[3]) + fabsf(pitch - mk[4]) > .12f)) { float sd0[3] = {.62f*cosf(tod*6.2832f), sinf(tod*6.2832f), -.78f*cosf(tod*6.2832f)}; seaMirror(P, cxp, cyp, czp, sky, (.25f + .75f*k)*(1.f - .15f*snowI), sd0, tw, tt, mv); age = 0; mk[0] = cxp; mk[1] = cyp; mk[2] = czp; mk[3] = yaw; mk[4] = pitch; }
+      bool mvd = fabsf(cxp - mk[0]) + fabsf(cyp - mk[1]) + fabsf(czp - mk[2]) > .002f || fabsf(yaw - mk[3]) + fabsf(pitch - mk[4]) > .0005f;
+      if (age >= 24 || mvd) { float sd0[3] = {.62f*cosf(tod*6.2832f), sinf(tod*6.2832f), -.78f*cosf(tod*6.2832f)}; seaMirror(P, cxp, cyp, czp, sky, (.25f + .75f*k)*(1.f - .15f*snowI), sd0, tw, tt, mv); age = 0; mk[0] = cxp; mk[1] = cyp; mk[2] = czp; mk[3] = yaw; mk[4] = pitch; }
       uMat(U_MV, mv); }
   }
   glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
