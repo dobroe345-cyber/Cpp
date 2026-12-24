@@ -1340,7 +1340,7 @@ static bool monFloorAt(float x, float z) {   // does a monument's own floor cove
   }
   return false;
 }
-// Ladders of the monuments: walk into one pushing forward (or holding «jump») to take hold of it; forward climbs (down when looking down), back goes down, a sideways push lets go.
+// Ladders of the monuments: walk into one pushing forward to take hold of it; forward climbs (down when looking down), back goes down, «jump» or a sideways push lets go.
 static int ladP = -1; static size_t ladK = 0;
 static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, float gy, float ox, float oz) {   // true: the player hangs on a ladder (no gravity this frame)
   if (!ctl || ladP >= (int)plats.size() || (ladP >= 0 && !plats[ladP].mon)) ladP = -1;
@@ -1348,15 +1348,16 @@ static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, flo
   auto seg = [&](const Plat& p, const vector<float>& L, size_t k, float* o) {   // world: bottom, top, the place to step off
     float c = cosf(p.yaw), s = sinf(p.yaw); for (int e = 0; e < 3; e++) { const float* v = &L[k + 3*e]; o[3*e] = p.x + v[0]*c + v[2]*s; o[3*e + 1] = p.h + v[1]; o[3*e + 2] = p.z - v[0]*s + v[2]*c; } };
   float g[9];
+  if (ladP >= 0 && jump) { ladP = -1; return false; }
   if (ladP < 0) {
-    if (!(fwd > .3f || jump)) return false;
+    if (!(fwd > .3f)) return false;
     for (size_t q = 0; q < plats.size() && ladP < 0; q++) {
       const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1];
       float dx = px - p.x, dz = pz - p.z; if (m.lad.empty() || dx*dx + dz*dz > (m.R + 6.f)*(m.R + 6.f)) continue;
       for (size_t k = 0; k + 8 < m.lad.size(); k += 9) {
         seg(p, m.lad, k, g); float t = fminf(1.f, fmaxf(0.f, (py - g[1])/fmaxf(g[4] - g[1], .01f))), d = hypotf(px - g[0] - (g[3] - g[0])*t, pz - g[2] - (g[5] - g[2])*t);
-        bool up = py > g[1] - .8f && py < g[4] - .35f && d < .75f && (jump || (fwd > .3f && pitch > -.55f));   // from below or from the side
-        bool down = py >= g[4] - .35f && py < g[4] + 1.4f && d < .9f && fwd > .3f && pitch < -.55f;             // from the top: look down and walk onto it
+        bool up = py > g[1] - .8f && py < g[4] - .35f && d < .75f && pitch > -.55f;                  // from below or from the side
+        bool down = py >= g[4] - .35f && py < g[4] + 1.4f && d < .9f && pitch < -.55f;              // from the top: look down and walk onto it
         if (up || down) { ladP = (int)q; ladK = k; if (down) py = fminf(py, g[4] - .05f); break; }
       }
     }
@@ -1365,7 +1366,7 @@ static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, flo
   const Plat& p = plats[ladP]; const vector<float>& L = MO[p.mon - 1].lad; if (ladK + 8 >= L.size()) { ladP = -1; return false; }
   seg(p, L, ladK, g);
   if (fabsf(side) > .75f && fabsf(fwd) < .35f) { ladP = -1; return false; }
-  float dir = jump ? 1.f : fwd > .2f ? (pitch < -.55f ? -1.f : 1.f) : fwd < -.2f ? -1.f : 0.f;
+  float dir = fwd > .2f ? (pitch < -.55f ? -1.f : 1.f) : fwd < -.2f ? -1.f : 0.f;
   py += dir*2.6f*dt;
   if (dir > 0 && py >= g[4]) {   // the top: the next piece of the same ladder, or step off
     float n[9]; bool more = false;
@@ -2148,8 +2149,8 @@ static void update(float dt) {
   collidePcs(); monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
   sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, meshH(px, pz)); if (gy < WL - 1.2f) gy = WL - 1.2f;   // deep water carries him: he floats with the water at his chest
-  bool lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, gk(1), gy, ox, oz);
-  bool jmp = false; if (!lad && gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
+  bool jb = gk(1), lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, jb, gy, ox, oz);
+  bool jmp = false; if (!lad && jb && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; if (!lad) { vy -= 20*dt; py += vy*dt; } if (lad) {} else if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
   else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f && gy + Hc <= headRoom(px, pz, gy) + .01f) { py = gy; vy = 0; }   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
   { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
