@@ -11,7 +11,8 @@ collision boxes, ladders and doors are prepared for the game.
 A .mon file: b'MON1', u32 length of the JSON, the JSON (padded to 4 bytes), the binary data.
 JSON: {tex: [[off, len]], mats: [{t, cut, inn, v: [off, count], i: [off, count]}], sh: [{v, i}],
        box: [x, y, z, hx, hy, hz, yaw ...], cyl: [x, z, r, y0, y1 ...], bb: [...], loot: [[type, x, y, z, yaw]],
-       lad: [[x0, y0, z0, x1, y1, z1, exit x, exit y, exit z]]}; a vertex is 6 floats x y z u v code.
+       lad: [[x0, y0, z0, x1, y1, z1, exit x, exit y, exit z]], floor: [x0, z0, nx, nz, 0/1 per 1 m cell ...]};
+a vertex is 6 floats x y z u v code.
 """
 import ctypes, io, json, math, os, re, struct, subprocess, tempfile
 
@@ -259,6 +260,32 @@ def drop_tiny(V, T, tiny):
     return T[np.linalg.norm(ext, axis=1)[comp] >= tiny]
 
 
+def floor_mask(tris, cell=1.0):
+    """tris: (n, 3, 3) corners of the flat pieces at ground level -> [x0, z0, nx, nz, 0/1 per cell]: where the model has its own floor
+    (the game grows no grass there)."""
+    if not len(tris):
+        return []
+    P = tris[..., [0, 2]]
+    x0, z0 = np.floor(P.reshape(-1, 2).min(axis=0))
+    x1, z1 = np.ceil(P.reshape(-1, 2).max(axis=0))
+    nx, nz = int((x1 - x0) / cell), int((z1 - z0) / cell)
+    mask = np.zeros((nz, nx), bool)
+    for a, b, c in P:
+        lo, hi = np.minimum(np.minimum(a, b), c), np.maximum(np.maximum(a, b), c)
+        i0, i1 = max(0, int((lo[0] - x0) / cell)), min(nx - 1, int((hi[0] - x0) / cell))
+        j0, j1 = max(0, int((lo[1] - z0) / cell)), min(nz - 1, int((hi[1] - z0) / cell))
+        if i1 < i0 or j1 < j0:
+            continue
+        gx, gz = np.meshgrid(x0 + (np.arange(i0, i1 + 1) + .5) * cell, z0 + (np.arange(j0, j1 + 1) + .5) * cell)
+        d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if abs(d) < 1e-9:
+            continue
+        u = ((gx - a[0]) * (c[1] - a[1]) - (gz - a[1]) * (c[0] - a[0])) / d
+        v = ((b[0] - a[0]) * (gz - a[1]) - (b[1] - a[1]) * (gx - a[0])) / d
+        mask[j0:j1 + 1, i0:i1 + 1] |= (u >= -.02) & (v >= -.02) & (u + v <= 1.02)
+    return [float(x0), float(z0), nx, nz] + [int(m) for m in mask.reshape(-1)]
+
+
 def chunks(V, T, limit=60000):
     """Splits an indexed mesh so that every piece has at most `limit` vertices (16-bit indices)."""
     out = []
@@ -288,6 +315,7 @@ def build(src, cfg, prop=False):
     tex = Textures(cfg['max_tex'])
     groups = {}      # (texture, cut, inside) -> [list of V, list of T, vertex count]
     shadow = [[], [], 0]
+    flat = []
     open_doors = {d['node']: d['swing'] for d in doors if not d.get('locked') and d.get('node')}
     skip = re.compile(cfg['skip']) if cfg.get('skip') else None
     total = 0
@@ -338,6 +366,11 @@ def build(src, cfg, prop=False):
                 continue
             V = V.copy()
             V[:, :3] -= move
+            if not prop and len(T):
+                C = V[:, :3][T]
+                n = np.cross(C[:, 1] - C[:, 0], C[:, 2] - C[:, 0])
+                low = (C[..., 1].max(axis=1) < .45) & (np.abs(n[:, 1]) > .8 * np.linalg.norm(n, axis=1))
+                flat.append(C[low])
             used, inv = np.unique(T, return_inverse=True)
             V, T = V[used], inv.reshape(-1, 3)
             g = groups.setdefault((ti, cut, inn), [[], [], 0])
@@ -389,6 +422,7 @@ def build(src, cfg, prop=False):
             shtris += len(ct)
 
     box, cyl, loot, lad = [], [], [], []
+    floor = [] if prop or not flat else floor_mask(np.vstack(flat))
     if not prop:
         retype = cfg.get('retype', {})
         spots = meta.get('loot', [])
@@ -436,7 +470,7 @@ def build(src, cfg, prop=False):
         bb_lo, bb_hi = np.zeros(3), np.ones(3)
     return {'tex': textures, 'mats': mats, 'sh': sh,
             'box': [round(float(x), 3) for b in box for x in b], 'cyl': [round(float(x), 3) for c in cyl for x in c],
-            'bb': [round(float(x), 2) for x in list(bb_lo) + list(bb_hi)], 'loot': loot, 'lad': lad,
+            'bb': [round(float(x), 2) for x in list(bb_lo) + list(bb_hi)], 'loot': loot, 'lad': lad, 'floor': floor,
             'info': (total, tris, len(mats), shtris, len(box), len(cyl), [LOOT_TYPES[l[0]] for l in loot], len(lad))}
 
 
@@ -510,7 +544,7 @@ def write(path, m):
         return off
 
     js = {'tex': [[put(t), len(t)] for t in m['tex']], 'mats': [], 'sh': [],
-          'box': m['box'], 'cyl': m['cyl'], 'bb': m['bb'], 'loot': m['loot'], 'lad': m['lad']}
+          'box': m['box'], 'cyl': m['cyl'], 'bb': m['bb'], 'loot': m['loot'], 'lad': m['lad'], 'floor': m['floor']}
     for q in m['mats']:
         js['mats'].append({'t': q['t'], 'cut': q['cut'], 'inn': q['inn'],
                            'v': [put(q['v'].astype('<f4').tobytes()), len(q['v'])], 'i': [put(q['i'].astype('<u2').tobytes()), len(q['i'])]})

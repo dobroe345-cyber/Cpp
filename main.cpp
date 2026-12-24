@@ -115,14 +115,14 @@ EM_JS(void, trI, (int s, int lod, int part, unsigned short* dst), { HEAPU16.set(
 EM_JS(float, trB, (int s, int k), { var m = window.TR && window.TR[window.TRNAMES[s]]; return m ? m.bb[k] : 0; });
 EM_JS(int, trSlot, (int s, int k), { var m = window.TR && window.TR[window.TRNAMES[s]]; return m && k < m.slots.length ? m.slots[k] : -1; });
 EM_JS(int, trTexUp, (int id, int gi), { var t = window.TRT && window.TRT[gi]; if (!t || !t.d) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, t.w, t.h, 0, g.RGBA, g.UNSIGNED_BYTE, t.d); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); return 1; });
-// monuments (index.html parses models/Monuments/*.glb into window.MONM[k]; here the buffers, textures and collision lists are taken over)
+// monuments, crates, recycler (index.html reads the .mon files into window.MONM[k]; here the buffers, textures, collision lists, loot places and ladders are taken over)
 EM_JS(int, monRdy, (int k), { return window.MONM && window.MONM[k] ? 1 : 0; });
-EM_JS(int, monCnt, (int k, int w), { var m = window.MONM[k]; return w == 0 ? m.mats.length : w == 1 ? m.sh.length : w == 2 ? m.tex.length : w == 3 ? m.box.length : m.cyl.length; });
+EM_JS(int, monCnt, (int k, int w), { var m = window.MONM[k]; return (w == 0 ? m.mats : w == 1 ? m.sh : w == 2 ? m.tex : w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : m.floor).length; });
 EM_JS(int, monN, (int k, int i, int sh, int w), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; return w == 0 ? q.v.length/6 : q.i.length; });
 EM_JS(void, monV, (int k, int i, int sh, float* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPF32.set(q.v, dst >> 2); });
 EM_JS(void, monI, (int k, int i, int sh, unsigned short* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPU16.set(q.i, dst >> 1); });
 EM_JS(int, monMat, (int k, int i, int w), { var q = window.MONM[k].mats[i]; return w == 0 ? q.tex : (q.cut ? 1 : 0) | (q.inn ? 2 : 0); });
-EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w ? m.cyl : m.box, dst >> 2); });
+EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : m.floor, dst >> 2); });
 EM_JS(float, monBB, (int k, int i), { return window.MONM[k].bb[i]; });
 EM_JS(int, monTexUp, (int id, int k, int ti), { var im = window.MONM[k].tex[ti]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
   var w = im.width, h = im.height, pot = (w & (w - 1)) == 0 && (h & (h - 1)) == 0, md = g.TEXTURE_MAG_FILTER;
@@ -482,8 +482,11 @@ static const float RHW = 3.8f, RSH = 2.f, THW = .8f, TSH = .8f, PHX = 12.f, PHZ 
 static const float RMINH = 3.4f, TMINH = 3.f;          // roads / trails never go lower than this (the beach sand ends here)
 static float spX = 0, spZ = 0, spYaw = 0;              // spawn point (next to a road)
 static struct { int nPlat, nRoad, nTrail, unlinked; float roadLen, trailLen; } WS;
-// Monument models: kind m (1-based in Plat::mon) sits on MON_COUNT[m] of the platforms instead of the placeholder pole; the platform gets the half size of the model's yard.
-static const int NMON = 1; static const float MON_HX[NMON] = {17.f}, MON_HZ[NMON] = {14.f}; static const int MON_COUNT[NMON] = {2};
+// Monument models: kind m (1-based in Plat::mon) sits on a platform instead of the placeholder pole; the platform gets the half size of the model's yard.
+static const int NMON = 3;   // warehouse, gas station, sphere (the order of MONL in index.html)
+static const float MON_HX[NMON] = {17.f, 29.f, 74.f}, MON_HZ[NMON] = {14.f, 25.f, 34.f};
+static const float MON_GX[NMON] = {0.f, -11.5f, 12.4f}, MON_GZ[NMON] = {0.f, 25.f, 34.f};   // where the trail arrives, in the model's own axes (the station's drive-in, the sphere's south stairs)
+static const int MON_ORDER[4] = {2, 1, 0, 0};   // which platforms get what: the big ones first (they need a flat site of their own), then two warehouses
 static unsigned gsd = 1;
 static float grnd() { gsd ^= gsd << 13; gsd ^= gsd >> 17; gsd ^= gsd << 5; return (gsd & 0xffffff)/16777216.f; }
 static float sstep(float a, float b, float x) { float t = fminf(fmaxf((x - a)/(b - a), 0.f), 1.f); return t*t*(3.f - 2.f*t); }
@@ -663,6 +666,15 @@ static bool siteOk(float x, float z, float& hm, float& rg) {
   for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { float h = hgtB(x + i*9.f, z + j*9.f); if (h < 4.2f) return false; mn = fminf(mn, h); mx = fmaxf(mx, h); sum += h; }
   hm = sum/25.f; rg = mx - mn; return mx <= 45.f && rg <= 6.f;
 }
+static bool monSite(const Plat& p, float& mean, float& range) {   // is the natural ground under this yard dry all over? -> its mean height and how uneven it is
+  float c = cosf(p.yaw), s = sinf(p.yaw), mn = 1e9f, mx = -1e9f, sum = 0.f; int ni = (int)ceilf(p.hx/5.5f), nj = (int)ceilf(p.hz/5.5f), n = 0;
+  for (int i = 0; i <= ni; i++) for (int j = 0; j <= nj; j++) {
+    float lx = p.hx*(2.f*i/ni - 1.f), lz = p.hz*(2.f*j/nj - 1.f), x = p.x + lx*c + lz*s, z = p.z - lx*s + lz*c;
+    if (fabsf(x) > WE*.96f || fabsf(z) > WE*.96f) return false;
+    float h = hgtB(x, z); if (h < 3.3f) return false; mn = fminf(mn, h); mx = fmaxf(mx, h); sum += h; n++;
+  }
+  mean = sum/n; range = mx - mn; return true;
+}
 static void placePlats(int N) {   // best-candidate sampling: every new platform goes as far as possible from the others
   plats.clear(); if (N <= 0) return;
   int land = 0; for (size_t i = 0; i < gH.size(); i++) if (gH[i] >= 4.f) land++;
@@ -795,19 +807,30 @@ static void genWorld(const Cfg& c) {
     }
   }
   placePlats(min(max(c.plat, 0), 40));
-  {   // the first platforms (they lie farthest apart) get the monument models; the long axis of a model (its gates) looks at the nearest other platform, the roads arrive along it
+  vector<float> blendK(plats.size(), 14.f);
+  {   // the monuments. The warehouse keeps its platform and turns its gates (its long axis) to the nearest other one. The station and the sphere are much bigger:
+      // of many places on the island they take the flattest dry one that is clear of the other platforms, their entrance turned to the nearest platform
     int n = (int)plats.size(), k = 0;
-    for (int m = 0; m < NMON; m++) for (int q = 0; q < MON_COUNT[m] && k < n; q++, k++) {
-      Plat& p = plats[k]; p.mon = m + 1; p.hx = MON_HX[m]; p.hz = MON_HZ[m];
-      float bd = 1e30f, bx = 1.f, bz = 0.f; for (int j = 0; j < n; j++) if (j != k) { float dx = plats[j].x - p.x, dz = plats[j].z - p.z, d = dx*dx + dz*dz; if (d < bd) { bd = d; bx = dx; bz = dz; } }
-      if (bd < 1e29f) p.yaw = atan2f(-bz, bx);
+    auto nearest = [&](int skip, float x, float z, float& bx, float& bz) { float bd = 1e30f; for (int j = 0; j < n; j++) if (j != skip) { float dx = plats[j].x - x, dz = plats[j].z - z, d = dx*dx + dz*dz; if (d < bd) { bd = d; bx = dx; bz = dz; } } return bd < 1e29f ? sqrtf(bd) : -1.f; };
+    for (int o = 0; o < 4 && k < n; o++) {
+      int m = MON_ORDER[o]; Plat& p = plats[k];
+      if (m == 0) { p.mon = 1; p.hx = MON_HX[0]; p.hz = MON_HZ[0]; float bx = 1.f, bz = 0.f; if (nearest(k, p.x, p.z, bx, bz) >= 0.f) p.yaw = atan2f(-bz, bx); k++; continue; }
+      Plat best = p; float bs = -1e30f, br = 0.f;
+      for (int tr = 0; tr < 700; tr++) {
+        Plat c = p; c.x = (grnd()*2 - 1)*WE*.82f; c.z = (grnd()*2 - 1)*WE*.82f; c.hx = MON_HX[m]; c.hz = MON_HZ[m]; c.mon = m + 1;
+        float bx = 0.f, bz = 1.f, dn = nearest(k, c.x, c.z, bx, bz); c.yaw = atan2f(bx, bz);
+        bool free = true; for (int j = 0; j < n && free; j++) if (j != k) { const Plat& q = plats[j]; if (rectSdf(c, q.x, q.z) < hypotf(q.hx, q.hz) + 22.f || (q.mon && rectSdf(q, c.x, c.z) < hypotf(c.hx, c.hz) + 14.f)) free = false; }
+        float mean, range; if (!free || !monSite(c, mean, range)) continue;
+        float sc = -range*10.f + fminf(dn < 0.f ? 0.f : dn, 400.f)*.1f; if (sc > bs) { bs = sc; br = range; c.h = mean; best = c; }
+      }
+      if (bs > -1e29f) { p = best; blendK[k] = 14.f + fminf(br, 18.f); k++; }   // (no site at all: the platform stays an ordinary one)
     }
   }
   for (size_t k = 0; k < plats.size(); k++) {
-    const Plat& p = plats[k]; stampPlat(p, 2.f, 14.f); clrPlat(p, 3.f);
+    const Plat& p = plats[k]; stampPlat(p, p.mon ? 5.f : 2.f, blendK[k]); clrPlat(p, p.mon ? 4.f : 3.f);
     float R = hypotf(p.hx, p.hz) + 6.f;
     for (int j = max(0, (int)floorf((p.z - R - GO)/GC)); j <= min(GN - 1, (int)floorf((p.z + R - GO)/GC)); j++) for (int i = max(0, (int)floorf((p.x - R - GO)/GC)); i <= min(GN - 1, (int)floorf((p.x + R - GO)/GC)); i++)
-      if (hypotf(GO + (i + .5f)*GC - p.x, GO + (j + .5f)*GC - p.z) <= R) { gPl[j*GN + i] = (unsigned char)(k + 1); gOk[j*GN + i] |= 7; }
+      if (p.mon ? rectSdf(p, GO + (i + .5f)*GC, GO + (j + .5f)*GC) <= 6.f : hypotf(GO + (i + .5f)*GC - p.x, GO + (j + .5f)*GC - p.z) <= R) { gPl[j*GN + i] = (unsigned char)(k + 1); gOk[j*GN + i] |= 7; }
   }
   int n = (int)plats.size(); WS.nPlat = n;
   vector<int> idx; for (int i = 0; i < n; i++) if (!plats[i].mon) idx.push_back(i);   // the roads join the ordinary platforms only: a monument (the warehouse) stands at the END of a trail, not on a road
@@ -846,10 +869,14 @@ static void genWorld(const Cfg& c) {
       if (bj >= 0 && route(PX(i), PZ(i), PX(bj), PZ(bj), 2, idx[i], idx[bj], 0) >= 0.f) uf[fnd(i)] = fnd(bj); else WS.unlinked++;
     }
   }
-  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from a road (or, with no road, from a platform) to its yard; the trail ends there
-    const Plat& p = plats[k]; vector<pair<float, pair<float, float> > > cand;   // start points, nearest first; never inside a platform (a trail cannot leave one)
+  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from a road (or, with no road, from a platform) to its yard; the trail ends at its entrance
+    const Plat& p = plats[k]; vector<pair<float, pair<float, float> > > cand;
+    int m = p.mon - 1; float cy = cosf(p.yaw), sy = sinf(p.yaw), gx = p.x + MON_GX[m]*cy + MON_GZ[m]*sy, gz = p.z - MON_GX[m]*sy + MON_GZ[m]*cy;
+    vector<pair<int, unsigned char> > shut;   // the inside of a big yard is closed for this route, so that the trail goes round the building to the entrance
+    if (m > 0) { float R = hypotf(p.hx, p.hz); for (int j = max(0, (int)floorf((p.z - R - GO)/GC)); j <= min(GN - 1, (int)floorf((p.z + R - GO)/GC)); j++) for (int i = max(0, (int)floorf((p.x - R - GO)/GC)); i <= min(GN - 1, (int)floorf((p.x + R - GO)/GC)); i++) {
+      float x = GO + (i + .5f)*GC, z = GO + (j + .5f)*GC; if (rectSdf(p, x, z) < -3.f && hypotf(x - gx, z - gz) > 12.f) { shut.push_back(make_pair(j*GN + i, gOk[j*GN + i])); gOk[j*GN + i] = 0; } } }   // start points, nearest first; never inside a platform (a trail cannot leave one)
     for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 3) {
-      float x = polys[q].x[a], z = polys[q].z[a]; if (gPl[cellAt(x, z)]) continue; cand.push_back(make_pair(hypotf(x - p.x, z - p.z), make_pair(x, z)));
+      float x = polys[q].x[a], z = polys[q].z[a]; if (gPl[cellAt(x, z)]) continue; cand.push_back(make_pair(hypotf(x - gx, z - gz), make_pair(x, z)));
     }
     if (cand.empty()) for (int j = 0; j < n; j++) if (j != k) {   // no road at all: just outside the nearest platform, on the side of the monument
       float dx = p.x - plats[j].x, dz = p.z - plats[j].z, d = hypotf(dx, dz), R = hypotf(plats[j].hx, plats[j].hz) + 10.f; if (d < R + 1.f) continue;
@@ -859,10 +886,10 @@ static void genWorld(const Cfg& c) {
     bool ok = false; float lx = 1e9f, lz = 1e9f; int tries = 0;
     for (size_t e = 0; e < cand.size() && !ok && tries < 5; e++) {
       float x = cand[e].second.first, z = cand[e].second.second; if (tries > 0 && hypotf(x - lx, z - lz) < 60.f) continue;
-      lx = x; lz = z; tries++; ok = route(x, z, p.x, p.z, 1, k, -1, 1) >= 0.f;
+      lx = x; lz = z; tries++; ok = route(x, z, gx, gz, 1, k, -1, 1) >= 0.f;
     }
-    if (ok) continue;
-    if (!cand.empty() && route(cand[0].second.first, cand[0].second.second, p.x, p.z, 0, k, -1, 0) < 0.f && route(cand[0].second.first, cand[0].second.second, p.x, p.z, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
+    if (!ok && !cand.empty() && route(cand[0].second.first, cand[0].second.second, gx, gz, 0, k, -1, 0) < 0.f && route(cand[0].second.first, cand[0].second.second, gx, gz, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
+    for (const auto& c : shut) gOk[c.first] = c.second;
   }
   makeTrails(min(max(c.trails, 0), 40));
   for (size_t q = 0; q < polys.size(); q++) { if (polys[q].type == 0) { WS.nRoad++; WS.roadLen += polys[q].s.back(); } else { WS.nTrail++; WS.trailLen += polys[q].s.back(); } }
@@ -879,7 +906,7 @@ static void rasterStage(unsigned char* rbuf, float rox, float roz, int st) {
   const float T = RWS/RWN, x1w = rox + RWS, z1w = roz + RWS;
   if (st >= rsOff.back()) {
   for (size_t q = 0; q < plats.size(); q++) {
-    const Plat& p = plats[q]; float R = hypotf(p.hx, p.hz) + 3.f;
+    const Plat& p = plats[q]; if (p.mon >= 2) continue; float R = hypotf(p.hx, p.hz) + 3.f;
     if (p.x + R < rox || p.x - R > x1w || p.z + R < roz || p.z - R > z1w) continue;
     int i0 = max(0, (int)floorf((p.x - R - rox)/T)), i1 = min(RWN - 1, (int)ceilf((p.x + R - rox)/T)), j0 = max(0, (int)floorf((p.z - R - roz)/T)), j1 = min(RWN - 1, (int)ceilf((p.z + R - roz)/T));
     for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
@@ -1263,13 +1290,15 @@ static void collidePcs() {
 // ---- monuments: GPU buffers of the models + the collision lists that come with them ----
 struct MonBuf { GLuint vbo, ibo; int n, tex; bool cut, inn; };
 struct MonSh { GLuint vbo, ibo; int n; };
-struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
-static MonM MO[NMON];
+struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl, loot, lad, floor; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
+static const int NPROP = 5;   // the loot that stands in the monuments: common, military, weapon, elite crate, recycler (models NMON.. ; separate objects, so that they can be opened later)
+static const float PROPH[NPROP][3] = {{.305f, .33f, .295f}, {.5f, .155f, .21f}, {.415f, .245f, .185f}, {.5f, .215f, .235f}, {1.06f, .78f, .49f}};   // half sizes (x, y, z)
+static MonM MO[NMON + NPROP];
 static const float DEG2RAD = .0174532925f;
 static void monCollide() {   // walls, machines and crates of the models: the same push-out as for building walls; low things (up to a step) are walked over
   for (size_t q = 0; q < plats.size(); q++) {
     const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.box.empty() && m.cyl.empty()) continue;
-    float dx = px - p.x, dz = pz - p.z; if (dx*dx + dz*dz > 900.f) continue;
+    float dx = px - p.x, dz = pz - p.z; if (dx*dx + dz*dz > (m.R + 6.f)*(m.R + 6.f)) continue;
     float c = cosf(p.yaw), s = sinf(p.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, ly = py - p.h;
     for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
       const float* b = &m.box[k]; float top = b[1] + b[4], bot = b[1] - b[4]; if (ly >= top - STEP || ly + 1.8f <= bot) continue;
@@ -1287,7 +1316,7 @@ static void monCollide() {   // walls, machines and crates of the models: the sa
 static float monSurface(float x, float z, float feet, float g) {   // top of the floor, steps, stairs and low crates under (x, z) that the player can reach
   for (size_t q = 0; q < plats.size(); q++) {
     const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.box.empty()) continue;
-    float dx = x - p.x, dz = z - p.z; if (dx*dx + dz*dz > 900.f) continue;
+    float dx = x - p.x, dz = z - p.z; if (dx*dx + dz*dz > (m.R + 6.f)*(m.R + 6.f)) continue;
     float c = cosf(p.yaw), s = sinf(p.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, ly = feet - p.h;
     for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
       const float* b = &m.box[k]; float top = b[1] + b[4]; if (top > ly + STEP || p.h + top <= g) continue;
@@ -1301,6 +1330,58 @@ static float monSurface(float x, float z, float feet, float g) {   // top of the
     }
   }
   return g;
+}
+static bool monFloorAt(float x, float z) {   // does a monument's own floor cover this spot? (the floor mask of the model, 1 m cells)
+  for (size_t q = 0; q < plats.size(); q++) {
+    const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.floor.size() < 4) continue;
+    float dx = x - p.x, dz = z - p.z; if (dx*dx + dz*dz > (m.R + 6.f)*(m.R + 6.f)) continue;
+    float c = cosf(p.yaw), s = sinf(p.yaw); int nx = (int)m.floor[2], nz = (int)m.floor[3], i = (int)floorf(dx*c - dz*s - m.floor[0]), j = (int)floorf(dx*s + dz*c - m.floor[1]);
+    if (i >= 0 && j >= 0 && i < nx && j < nz && m.floor[4 + j*nx + i] > .5f) return true;
+  }
+  return false;
+}
+// Ladders of the monuments: walk into one pushing forward (or holding «jump») to take hold of it; forward climbs (down when looking down), back goes down, a sideways push lets go.
+static int ladP = -1; static size_t ladK = 0;
+static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, float gy, float ox, float oz) {   // true: the player hangs on a ladder (no gravity this frame)
+  if (!ctl || ladP >= (int)plats.size() || (ladP >= 0 && !plats[ladP].mon)) ladP = -1;
+  if (!ctl) return false;
+  auto seg = [&](const Plat& p, const vector<float>& L, size_t k, float* o) {   // world: bottom, top, the place to step off
+    float c = cosf(p.yaw), s = sinf(p.yaw); for (int e = 0; e < 3; e++) { const float* v = &L[k + 3*e]; o[3*e] = p.x + v[0]*c + v[2]*s; o[3*e + 1] = p.h + v[1]; o[3*e + 2] = p.z - v[0]*s + v[2]*c; } };
+  float g[9];
+  if (ladP < 0) {
+    if (!(fwd > .3f || jump)) return false;
+    for (size_t q = 0; q < plats.size() && ladP < 0; q++) {
+      const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1];
+      float dx = px - p.x, dz = pz - p.z; if (m.lad.empty() || dx*dx + dz*dz > (m.R + 6.f)*(m.R + 6.f)) continue;
+      for (size_t k = 0; k + 8 < m.lad.size(); k += 9) {
+        seg(p, m.lad, k, g); float t = fminf(1.f, fmaxf(0.f, (py - g[1])/fmaxf(g[4] - g[1], .01f))), d = hypotf(px - g[0] - (g[3] - g[0])*t, pz - g[2] - (g[5] - g[2])*t);
+        bool up = py > g[1] - .8f && py < g[4] - .35f && d < .75f && (jump || (fwd > .3f && pitch > -.55f));   // from below or from the side
+        bool down = py >= g[4] - .35f && py < g[4] + 1.4f && d < .9f && fwd > .3f && pitch < -.55f;             // from the top: look down and walk onto it
+        if (up || down) { ladP = (int)q; ladK = k; if (down) py = fminf(py, g[4] - .05f); break; }
+      }
+    }
+    if (ladP < 0) return false;
+  }
+  const Plat& p = plats[ladP]; const vector<float>& L = MO[p.mon - 1].lad; if (ladK + 8 >= L.size()) { ladP = -1; return false; }
+  seg(p, L, ladK, g);
+  if (fabsf(side) > .75f && fabsf(fwd) < .35f) { ladP = -1; return false; }
+  float dir = jump ? 1.f : fwd > .2f ? (pitch < -.55f ? -1.f : 1.f) : fwd < -.2f ? -1.f : 0.f;
+  py += dir*2.6f*dt;
+  if (dir > 0 && py >= g[4]) {   // the top: the next piece of the same ladder, or step off
+    float n[9]; bool more = false;
+    for (size_t k = 0; k + 8 < L.size() && !more; k += 9) if (k != ladK) { seg(p, L, k, n); if (hypotf(n[0] - g[3], n[2] - g[5]) < .5f && fabsf(n[1] - g[4]) < .5f) { ladK = k; more = true; } }
+    if (!more) { px = g[6]; py = g[7]; pz = g[8]; vy = 0; ladP = -1; return true; }
+    seg(p, L, ladK, g);
+  } else if (dir < 0 && py <= gy + .02f) { py = gy; ladP = -1; return false; }
+  else if (dir < 0 && py <= g[1]) {   // the bottom of this piece: the one below it, or let go
+    float n[9]; bool more = false;
+    for (size_t k = 0; k + 8 < L.size() && !more; k += 9) if (k != ladK) { seg(p, L, k, n); if (hypotf(n[3] - g[0], n[5] - g[2]) < .5f && fabsf(n[4] - g[1]) < .5f) { ladK = k; more = true; } }
+    if (!more) { py = g[1]; ladP = -1; return false; }
+    seg(p, L, ladK, g);
+  }
+  float t = fminf(1.f, fmaxf(0.f, (py - g[1])/fmaxf(g[4] - g[1], .01f))), k = fminf(1.f, 9.f*dt);
+  px = ox + (g[0] + (g[3] - g[0])*t - ox)*k; pz = oz + (g[2] + (g[5] - g[2])*t - oz)*k; vy = 0;
+  return true;
 }
 static float headRoom(float x, float z, float feet) {   // the underside of the lowest ceiling over (x, z) that is above the feet (1e9: none)
   static vector<int> hl; pcNear(x, z, 4.f, hl); PcView nv = {&hl}; float best = 1e9f;
@@ -2024,7 +2105,7 @@ static void update(float dt) {
         tpHist(hist, 48); } } }
   static bool mld = false; if (!mld && gk(11)) { loadModels(); mld = true; }
   { static int last = -1; int b = (mReady ? 1 : 0) | (trDone() ? 2 : 0) | (strQuiet >= 12 ? 4 : 0);   // 1 = building pieces uploaded, 2 = plant models uploaded, 4 = the ground around the player is completely built
-    bool mo = true; for (int k = 0; k < NMON; k++) if (!MO[k].ok && monRdy(k)) mo = false; if (mo) b |= 8;   // 8 = monument models uploaded (one that never finished parsing is the page's business)
+    bool mo = true; for (int k = 0; k < NMON + NPROP; k++) if (!MO[k].ok && monRdy(k)) mo = false; if (mo) b |= 8;   // 8 = monument models uploaded (one that never finished parsing is the page's business)
     if (b != last) { last = b; ldSet(b); } }
   { PROF_SCOPE(23); doorStep(dt); trLoadStep(); monLoadStep(); } { PROF_SCOPE(24); mapStep(dt); }
   inBush = false; { float th_ = todHook(); if (th_ >= 0.f) tod = th_; else { tod += dt*(sinf(tod*6.2832f) > 0.f ? .5f/2700.f : .5f/900.f); if (tod > 1) tod -= 1; } } cd -= dt; msgT -= dt;
@@ -2067,8 +2148,9 @@ static void update(float dt) {
   collidePcs(); monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
   sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, meshH(px, pz)); if (gy < WL - 1.2f) gy = WL - 1.2f;   // deep water carries him: he floats with the water at his chest
-  bool jmp = false; if (gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
-  float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; vy -= 20*dt; py += vy*dt; if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
+  bool lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, gk(1), gy, ox, oz);
+  bool jmp = false; if (!lad && gk(1) && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
+  float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; if (!lad) { vy -= 20*dt; py += vy*dt; } if (lad) {} else if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
   else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f && gy + Hc <= headRoom(px, pz, gy) + .01f) { py = gy; vy = 0; }   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
   { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
@@ -2092,7 +2174,7 @@ static void update(float dt) {
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
-    int a0 = (rt0 > 150 || rt2 > 150) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
+    int a0 = (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
@@ -2403,13 +2485,20 @@ static void platBuild(size_t i) {   // placeholder monument: a pole with a flag 
   pmesh[i].vbo = bufGet(); pmesh[i].n = (int)vb.size(); bufUp(pmesh[i].vbo, vb.data(), pmesh[i].n); vb.clear();
 }
 static void restoreModelTex();   // defined with the plants
+static void grassStale();   // defined with the grass
 static void monLoadStep() {   // every frame: take over a few buffers / textures of a monument model that index.html has finished parsing (no long hitch)
-  for (int k = 0; k < NMON; k++) {
+  for (int k = 0; k < NMON + NPROP; k++) {
     MonM& m = MO[k]; if (m.ok || !monRdy(k)) continue;
     if (m.stage == 0) {
       int nb = monCnt(k, 0), ns = monCnt(k, 1), nt = monCnt(k, 2), nbx = monCnt(k, 3), ncy = monCnt(k, 4);
       m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false}); m.sh.assign(ns, MonSh{0, 0, 0}); m.tex.assign(nt, 0);
-      m.box.resize(nbx); if (nbx) monArr(k, 0, m.box.data()); m.cyl.resize(ncy); if (ncy) monArr(k, 1, m.cyl.data());
+      m.box.resize(nbx); if (nbx) monArr(k, 3, m.box.data()); m.cyl.resize(ncy); if (ncy) monArr(k, 4, m.cyl.data());
+      m.loot.resize(monCnt(k, 5)); if (!m.loot.empty()) monArr(k, 5, m.loot.data()); m.lad.resize(monCnt(k, 6)); if (!m.lad.empty()) monArr(k, 6, m.lad.data());
+      m.floor.resize(monCnt(k, 7)); if (!m.floor.empty()) monArr(k, 7, m.floor.data());
+      for (size_t i = 0; i + 4 < m.loot.size(); i += 5) {   // the crates and recyclers are solid too
+        int t = (int)m.loot[i]; if (t < 0 || t >= NPROP) continue;
+        float b[7] = {m.loot[i+1], m.loot[i+2] + PROPH[t][1], m.loot[i+3], PROPH[t][0], PROPH[t][1], PROPH[t][2], m.loot[i+4]}; m.box.insert(m.box.end(), b, b + 7);
+      }
       float bb[6]; for (int i = 0; i < 6; i++) bb[i] = monBB(k, i);
       m.R = hypotf(fmaxf(fabsf(bb[0]), fabsf(bb[3])), fmaxf(fabsf(bb[2]), fabsf(bb[5]))) + 1.f; m.y0 = bb[1]; m.y1 = bb[4];
       glGenTextures(nt, m.tex.data()); m.stage = 1; m.next = 0; continue;
@@ -2426,7 +2515,7 @@ static void monLoadStep() {   // every frame: take over a few buffers / textures
       if (shd) m.sh[j] = MonSh{vb, ib, ni}; else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0}; }
     }
     glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); attribs();
-    if (m.next >= total) { monFree(k); m.ok = true; }
+    if (m.next >= total) { monFree(k); m.ok = true; if (!m.floor.empty()) grassStale(); }   // grass that was made before the floor was known is made again
   }
 }
 static void monDraw(const Plat& p, bool shadow) {   // one monument model at its platform; the shadow pass takes the merged opaque outside, the main pass one draw per material (texture)
@@ -2442,8 +2531,16 @@ static void monDraw(const Plat& p, bool shadow) {   // one monument model at its
       for (const MonBuf& q : m.b) { if (q.cut != (pass == 2) || (!q.cut && q.inn != (pass == 1)) || (q.inn && !near)) continue;
         glBindTexture(GL_TEXTURE_2D, m.tex[q.tex]); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
     }
-    useV(v0); restoreModelTex();
+    useV(v0);
   }
+  float lim = shadow ? 25.f : 60.f;   // the loot: separate models at their places
+  for (size_t k = 0; k + 4 < m.loot.size(); k += 5) {
+    int t = (int)m.loot[k]; if (t < 0 || t >= NPROP || !MO[NMON + t].ok) continue; const MonM& o = MO[NMON + t];
+    float lx = m.loot[k+1], lz = m.loot[k+3], wx = p.x + lx*c + lz*s, wy = p.h + m.loot[k+2], wz = p.z - lx*s + lz*c; if ((wx - px)*(wx - px) + (wz - pz)*(wz - pz) > lim*lim) continue;
+    float a = p.yaw + m.loot[k+4]*DEG2RAD, ca = cosf(a), sa = sinf(a), L[16] = {ca, 0, -sa, 0,  0, 1, 0, 0,  sa, 0, ca, 0,  wx, wy, wz, 1}; uMat(um, L);
+    for (const MonBuf& q : o.b) { if (!shadow) glBindTexture(GL_TEXTURE_2D, o.tex[q.tex]); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
+  }
+  if (!shadow) restoreModelTex();
   uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
 }
 static void drawPlats(const Frus& f, bool shadow) {
@@ -2459,6 +2556,7 @@ static void drawPlats(const Frus& f, bool shadow) {
 static const int GCN = 16;
 struct GChunk { int cx, cz; unsigned vbo; int n; signed char lod; float y0, y1; };
 static unordered_map<long long, GChunk*> gcm;
+static void grassStale() { for (auto& kv : gcm) kv.second->lod = -1; }   // every grass block is made again (over the next frames)
 // ---- asphalt cracks: the SAME function runs in the terrain shader (dark lines) and here (tufts of grass grow out of the cracks) ----
 static inline float fr1(float x) { return x - floorf(x); }
 static float hs2(float px, float pz) {   // = h() of the shader
@@ -2548,7 +2646,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
     float tall = sst(.64f, .8f, pn(x*.035f - 5.f, z*.035f + 11.f)), baseH = (.27f + .3f*vn(gx + 3, gz + 9))*(1.f + .55f*tall);
     int nc = lod == 0 ? 3 : 2, nbk = lod == 0 ? 9 : 4; bool fpat = rc < .02f && pn(x*.09f + 3.f, z*.09f - 8.f) > .5f;   // flower tips on some blades, in meadow patches
     for (int cl = 0; cl < nc; cl++) {   // clumps of blades
-      float cxp = gx + .1f + .8f*vn(gx*17 + cl*5, gz*3 + cl), czp = gz + .1f + .8f*vn(gx*5 + cl, gz*19 + cl*7), cy = meshH(cxp, czp);
+      float cxp = gx + .1f + .8f*vn(gx*17 + cl*5, gz*3 + cl), czp = gz + .1f + .8f*vn(gx*5 + cl, gz*19 + cl*7), cy = meshH(cxp, czp); if (monFloorAt(cxp, czp)) continue;
       float ch = baseH*(.7f + .6f*vn(gx*3 + cl*13, gz*7 + cl)), spread = .2f;
       for (int q = 0; q < nbk; q++) {
         float a = vn(gx*29 + cl*7 + q, gz*13 + q*3 + cl)*6.2832f, r = spread*sqrtf(vn(gx*3 + q*5 + cl, gz*23 + q)), ang = vn(gx*7 + q, gz*5 + cl*3 + q*11)*6.2832f;
