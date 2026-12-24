@@ -227,9 +227,9 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "c=mix(base,refl,.15+.8*fres);"
   "vec3 Ls=L.y>0.?L:-L;float spc=max(dot(R,Ls),0.),slv=L.y>0.?si:.3*clamp(-L.y*3.,0.,1.);vec3 sgc=L.y>0.?mix(sc3(L.y),vec3(1.,.955,.8),smoothstep(.12,.55,L.y)):vec3(.7,.8,1.1);c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);"
   "float wsl=length(r3.yz)*.25,wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),band=0.,foam=0.;"
-  "if(wf>.02||dp<1.7){float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
+  "float sp=dp<1.2?sin(dp*5.5+tm*1.8+sw0*2.4+aa.x*.11+aa.y*.07):0.;if(wf>.02||sp>.62){float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
   "band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x));float bub=swn(aa*3.48+tm*.052+gd*.09);foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);foam*=1.-.6*clamp(wf*1.6-band*2.,0.,1.)*(1.-smoothstep(.36,.66,swn(aa*6.3+gd*.3+tm*.08)));"
-  "float sp=sin(dp*5.5+tm*1.8+sw0*2.4+aa.x*.11+aa.y*.07),s1=smoothstep(.62,.96,sp)*(1.-smoothstep(.45,1.6,dp))*smoothstep(.03,.16,dp);foam=max(foam,s1*smoothstep(.3,.68,fo*.55+bub*.55));}"
+  "float s1=smoothstep(.62,.96,sp)*(1.-smoothstep(.45,1.2,dp))*smoothstep(.03,.16,dp);foam=max(foam,s1*smoothstep(.3,.68,fo*.55+bub*.55));}"
   "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam);}"
 "else if(tx>7.5){c=vc*(.8+.4*n(wp.xz*4.));float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);c*=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);if(ss>.5)c*=1.-(1.-shw1(.004))*.45*sv(sd.y);}"
   "else if(tx>5.5){c=vc;}"
