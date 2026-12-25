@@ -11,7 +11,8 @@ collision boxes, ladders and doors are prepared for the game.
 A .mon file: b'MON1', u32 length of the JSON, the JSON (padded to 4 bytes), the binary data.
 JSON: {tex: [[off, len]], mats: [{t, cut, inn, v: [off, count], i: [off, count]}], sh: [{v, i, b: bounds}],
        box: [x, y, z, hx, hy, hz, yaw ...], cyl: [x, z, r, y0, y1 ...], bb: [...], loot: [[type, x, y, z, yaw]],
-       lad: [[x0, y0, z0, x1, y1, z1, exit x, exit y, exit z]], floor: [x0, z0, nx, nz, 0/1 per 1 m cell ...]};
+       lad: [[x0, y0, z0, x1, y1, z1, exit x, exit y, exit z]], floor: [x0, z0, nx, nz, 0/1 per 1 m cell ...],
+       ug: [] or [opening x0, x1, z0, z1, tunnel area x0, x1, z0, z1, floor y, ceiling y]};
 a vertex is 6 floats x y z u v code.
 """
 import ctypes, io, json, math, os, re, struct, subprocess, tempfile
@@ -308,6 +309,8 @@ def build(src, cfg, prop=False):
     meta = get('meta') or {}
     collision = get('collision') or {}
     doors = get('doors') or []
+    scale = cfg.get('scale', 1.0)
+    under = cfg.get('under')   # the model has a part under the ground (a pit, a shaft, a tunnel): kept, and lit by its own lamps
     sx, sz = cfg.get('shift', (0.0, 0.0))
     lift = cfg.get('lift', 0.0)
     keep = cfg.get('keep')
@@ -316,6 +319,7 @@ def build(src, cfg, prop=False):
     groups = {}      # (texture, cut, inside) -> [list of V, list of T, vertex count]
     shadow = [[], [], 0]
     flat = []
+    lamps = []
     open_doors = {d['node']: d['swing'] for d in doors if not d.get('locked') and d.get('node')}
     skip = re.compile(cfg['skip']) if cfg.get('skip') else None
     total = 0
@@ -340,7 +344,7 @@ def build(src, cfg, prop=False):
             if cfg.get('drop_mats') and re.search(cfg['drop_mats'], ma.get('name', '')):
                 continue
             pos = accessor(js, blob, p['attributes']['POSITION']).astype(np.float64)
-            pos = pos @ W[:3, :3].T + W[:3, 3]
+            pos = (pos @ W[:3, :3].T + W[:3, 3]) * scale
             T = accessor(js, blob, p['indices']).reshape(-1, 3).astype(np.int64) if 'indices' in p else np.arange(len(pos)).reshape(-1, 3)
             total += len(T)
             cut = ma.get('alphaMode') == 'MASK'
@@ -358,12 +362,17 @@ def build(src, cfg, prop=False):
             else:
                 uv = np.tile(np.array(swatch if swatch else (0.0, 0.0)), (len(pos), 1))
             V = np.hstack([pos, uv])
+            Tpit = Tdeep = T[:0]
+            if under:   # what lies under the ground inside the tunnel area stays: the pit (in daylight) and the tunnel below it
+                C = V[:, :3][T]
+                top, mid = C[..., 1].max(axis=1), C.mean(axis=1)
+                below = (top <= -.06) & (mid[:, 0] > under['x'][0]) & (mid[:, 0] < under['x'][1]) & (mid[:, 2] > under['z'][0]) & (mid[:, 2] < under['z'][1])
+                deep = below & ((top < under['lit_y']) | (mid[:, 2] < under['lit_z']))
+                Tpit, Tdeep, T = T[below & ~deep], T[deep], T[~below]
             if keep:
                 V, T = clip_box(V, T, keep)
             if len(T):
                 T = T[V[:, 1][T].max(axis=1) > -.06]   # what is under the ground cannot be seen
-            if not len(T):
-                continue
             V = V.copy()
             V[:, :3] -= move
             if not prop and len(T):
@@ -371,13 +380,20 @@ def build(src, cfg, prop=False):
                 n = np.cross(C[:, 1] - C[:, 0], C[:, 2] - C[:, 0])
                 low = (C[..., 1].max(axis=1) < .45) & (np.abs(n[:, 1]) > .8 * np.linalg.norm(n, axis=1))
                 flat.append(C[low])
-            used, inv = np.unique(T, return_inverse=True)
-            V, T = V[used], inv.reshape(-1, 3)
-            g = groups.setdefault((ti, cut, inn), [[], [], 0])
-            g[0].append(V)
-            g[1].append(T + g[2])
-            g[2] += len(V)
-            if not prop and not inn and not cut:
+            if len(Tdeep) and ma.get('name') == under.get('lamp'):
+                lamps.extend(V[:, :3][Tdeep].mean(axis=1))
+            for part, level in ((np.vstack([T, Tpit]), int(inn)), (Tdeep, 2)):
+                if not len(part):
+                    continue
+                used, inv = np.unique(part, return_inverse=True)
+                Vp, Tp = V[used], inv.reshape(-1, 3)
+                g = groups.setdefault((ti, cut, level, int(level == 2 and ma.get('name') == under.get('lamp'))), [[], [], 0])
+                g[0].append(Vp)
+                g[1].append(Tp + g[2])
+                g[2] += len(Vp)
+            if not prop and not inn and not cut and len(T):
+                used, inv = np.unique(T, return_inverse=True)
+                V, T = V[used], inv.reshape(-1, 3)
                 sel = T if cfg.get('shd') and re.search(cfg['shd'], name) else None
                 if not cfg.get('shd'):
                     comp, ext = components(V, T)
@@ -390,7 +406,11 @@ def build(src, cfg, prop=False):
     mats = []
     tris = 0
     bb_lo, bb_hi = np.full(3, 1e9), np.full(3, -1e9)
-    for (ti, cut, inn), (vs, ts, _) in sorted(groups.items()):
+    spots3 = []   # the lamps of the tunnel, one point per lamp
+    for c in lamps:
+        if all(np.linalg.norm(c - o) > 1.0 for o in spots3):
+            spots3.append(c)
+    for (ti, cut, inn, lamp), (vs, ts, _) in sorted(groups.items()):
         V, T = np.vstack(vs), np.vstack(ts)
         T = drop_tiny(V, T, cfg['tiny'])
         if not len(T):
@@ -402,6 +422,11 @@ def build(src, cfg, prop=False):
             out = np.zeros((len(cv), 6), np.float32)
             out[:, :5] = cv
             out[:, 5] = 30 if cut else 20
+            if inn == 2 and not cut:   # the tunnel: the fraction of the code says how much lamp light reaches the point (20.1 dark .. 20.45 the lamp itself)
+                lit = np.zeros(len(cv))
+                for c in spots3:
+                    lit = np.maximum(lit, 1.0 / (1.0 + (np.linalg.norm(cv[:, :3] - c, axis=1) / 2.2) ** 2))
+                out[:, 5] = 20.45 if lamp else 20.1 + .32 * lit
             mats.append({'t': ti, 'cut': int(cut), 'inn': int(inn), 'v': out, 'i': ct.astype(np.uint16).reshape(-1)})
             tris += len(ct)
 
@@ -442,14 +467,12 @@ def build(src, cfg, prop=False):
     box, cyl, loot, lad = [], [], [], []
     floor = [] if prop or not flat else floor_mask(np.vstack(flat))
     if not prop:
-        retype = cfg.get('retype', {})
         spots = meta.get('loot', [])
-        for s in spots:
-            if s['pos'][1] < -.5:   # in the tunnel under the ground (the game's terrain has no holes, the tunnel is left out)
+        for s_ in spots:
+            if s_['pos'][1] < -.5 and not under:
                 continue
-            kind = retype.get(s['id'], s['type'])
-            p = np.array(s['pos'], float) - move
-            loot.append([LOOT_TYPES.index(kind), round(p[0], 3), round(p[1], 3), round(p[2], 3), s.get('yaw', 0)])
+            p = np.array(s_['pos'], float) - move
+            loot.append([LOOT_TYPES.index(s_['type']), round(p[0], 3), round(p[1], 3), round(p[2], 3), s_.get('yaw', 0)])
 
         def inkeep(x, z):
             return not keep or (keep[0] - .3 <= x <= keep[1] + .3 and keep[2] - .3 <= z <= keep[3] + .3)
@@ -465,7 +488,8 @@ def build(src, cfg, prop=False):
             if is_loot_box(b):
                 removed += 1
                 continue
-            if b[1] + b[4] < .02 or not inkeep(b[0], b[2]):
+            tunnel = under and b[1] + b[4] < .02 and under['x'][0] < b[0] < under['x'][1] and under['z'][0] < b[2] < under['z'][1]
+            if not tunnel and (b[1] + b[4] < .02 or not inkeep(b[0], b[2])):
                 continue
             if any(d['node'] in open_doors and abs(b[0] - d['box'][0]) < .2 and abs(b[2] - d['box'][2]) < .2 and abs(b[1] - d['box'][1]) < .2 for d in doors if d.get('node')):
                 continue
@@ -481,18 +505,28 @@ def build(src, cfg, prop=False):
             b[0], b[1], b[2] = b[0] - sx, b[1] + lift, b[2] - sz
         for c in cyl:
             c[0], c[1], c[3], c[4] = c[0] - sx, c[1] - sz, c[3] + lift, c[4] + lift
-        lad = ladders(get('ladders') or [], box, move, lift)
+        lad = ladders(get('ladders') or [], box, move, lift, bool(under))
+
+    ug = []
+    if under and not prop:
+        h = get('holes')[0]   # the opening in the ground: x0, x1, z0, z1
+        hole = [h[0] - sx, h[1] - sx, h[2] - sz, h[3] - sz]
+        region = [under['x'][0] - sx, under['x'][1] - sx, under['z'][0] - sz, under['z'][1] - sz]
+        ug = [round(float(v), 3) for v in hole + region + [get('under')['floor'] + lift, under['ceil'] + lift]]
+        q = np.array([[hole[0], 0, hole[2]], [hole[1], 0, hole[2]], [hole[1], 0, hole[3]], [hole[0], 0, hole[3]]])
+        flat.append(q[np.array([[0, 1, 2], [0, 2, 3]])])   # no grass over the opening
+        floor = floor_mask(np.vstack(flat))
 
     textures = tex.finish()
     if not (bb_lo < bb_hi).all():
         bb_lo, bb_hi = np.zeros(3), np.ones(3)
     return {'tex': textures, 'mats': mats, 'sh': sh,
             'box': [round(float(x), 3) for b in box for x in b], 'cyl': [round(float(x), 3) for c in cyl for x in c],
-            'bb': [round(float(x), 2) for x in list(bb_lo) + list(bb_hi)], 'loot': loot, 'lad': lad, 'floor': floor,
+            'bb': [round(float(x), 2) for x in list(bb_lo) + list(bb_hi)], 'loot': loot, 'lad': lad, 'floor': floor, 'ug': ug,
             'info': (total, tris, len(mats), shtris, len(box), len(cyl), [LOOT_TYPES[l[0]] for l in loot], len(lad))}
 
 
-def ladders(raw, box, move, lift):
+def ladders(raw, box, move, lift, under=False):
     """Every ladder as a climb line (bottom, top) and the place where the player steps off at the top."""
     B = np.array(box, float) if box else np.zeros((0, 7))
 
@@ -535,7 +569,7 @@ def ladders(raw, box, move, lift):
             a = np.array(l['pos'], float) - move
             b = a + [0, l['height'], 0]
         else:
-            if l['y0'] < -.5:
+            if l['y0'] < -.5 and not under:
                 continue
             x = (l['x0'] + l['x1']) / 2
             a = np.array([x, l['y0'], l['zLine']], float) - move
@@ -562,7 +596,7 @@ def write(path, m):
         return off
 
     js = {'tex': [[put(t), len(t)] for t in m['tex']], 'mats': [], 'sh': [],
-          'box': m['box'], 'cyl': m['cyl'], 'bb': m['bb'], 'loot': m['loot'], 'lad': m['lad'], 'floor': m['floor']}
+          'box': m['box'], 'cyl': m['cyl'], 'bb': m['bb'], 'loot': m['loot'], 'lad': m['lad'], 'floor': m['floor'], 'ug': m['ug']}
     for q in m['mats']:
         js['mats'].append({'t': q['t'], 'cut': q['cut'], 'inn': q['inn'],
                            'v': [put(q['v'].astype('<f4').tobytes()), len(q['v'])], 'i': [put(q['i'].astype('<u2').tobytes()), len(q['i'])]})
@@ -580,22 +614,21 @@ SH_CELL = 22.0   # metres: the shadow mesh of a monument is cut into squares of 
 
 MONUMENTS = {
     'warehouse': ('models/Monuments/Basic/Warehouse.glb', dict(
-        skip=r'^Ground$', inn=r'Machines|Office|Props|Racks', shd=r'Floor|Roof|Shell', tiny=.07, ratio=.35, err=.03, max_tex=512,
-        retype={'crate_common_01': 'elite', 'crate_common_03': 'weapon'})),
+        skip=r'^Ground$', inn=r'Machines|Office|Props|Racks', shd=r'Floor|Roof|Shell', tiny=.07, ratio=.35, err=.03, max_tex=512)),
     'station': ('models/Monuments/Basic/Refuelling.glb', dict(
         keep=(-30.5, 28.5, -20.0, 28.6), shift=(-1.0, 4.3), lift=.05, drop_mats=r'^(grass_dry|asphalt_road|soil|grass_tuft|bark|leaf_tree)$',
         tiny=.09, ratio=.3, err=.035, max_tex=256, shd_size=2.5,
-        retype={'crate_common_01': 'weapon', 'crate_military_02': 'elite'})),
+        under=dict(x=(7.5, 28.0), z=(-38.0, -5.9), lit_y=-1.7, lit_z=-13.05, ceil=-1.42, lamp='lamp_lit'))),
     'sphere': ('models/Monuments/Basic/Sphere.glb', dict(
-        shift=(-12.4, -1.4), lift=.03, inn=r'Interior', shd=r'Sphere|Silos|Sheds|Supports|Walkways|Foundation', tiny=.1, ratio=.3, err=.045, max_tex=256,
-        retype={'crate_military_02': 'elite', 'crate_military_03': 'weapon', 'crate_common_07': 'weapon', 'crate_common_12': 'weapon'})),
+        shift=(-12.4, -1.4), lift=.03, inn=r'Interior', shd=r'Sphere|Silos|Sheds|Supports|Walkways|Foundation', tiny=.1, ratio=.3, err=.045, max_tex=256)),
 }
 CRATE = dict(tiny=.03, ratio=.22, err=.012, max_tex=512)
 PROPS = {
-    'common': ('models/Boxes/04_common_crate.glb', CRATE),
-    'military': ('models/Boxes/03_military_crate.glb', CRATE),
-    'weapon': ('models/Boxes/01_weapon_crate.glb', CRATE),
-    'elite': ('models/Boxes/02_elite_crate.glb', CRATE),
+    # scale: the size the crates have inside the monuments (the common one reaches the waist, the military one is 1.3 m long)
+    'common': ('models/Boxes/04_common_crate.glb', dict(CRATE, scale=1.45)),
+    'military': ('models/Boxes/03_military_crate.glb', dict(CRATE, scale=1.35)),
+    'weapon': ('models/Boxes/01_weapon_crate.glb', dict(CRATE, scale=1.4)),
+    'elite': ('models/Boxes/02_elite_crate.glb', dict(CRATE, scale=1.4)),
     'recycler': ('models/Boxes/Processor/Recycler.glb', dict(tiny=.06, ratio=.12, err=.02, max_tex=256)),
 }
 

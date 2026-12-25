@@ -720,7 +720,7 @@ window.emoteState=function(v){document.body.classList.toggle('emo',!!v);};})();
    The first three entries of MONL are the monument kinds of main.cpp (same order), the other five the loot props that stand in them.
    A .mon file: 'MON1', the length of a JSON, the JSON, binary data.  MONM[i] = {mats:[{v,i,tex,cut,inn}], tex:[ImageBitmap|canvas],
    sh:[{v,i,b:bounds}], box:[x,y,z,hx,hy,hz,yawDeg ...], cyl:[x,z,r,y0,y1 ...], bb:[minx,miny,minz,maxx,maxy,maxz], loot:[type,x,y,z,yawDeg ...],
-   lad:[x0,y0,z0,x1,y1,z1,exitx,exity,exitz ...], floor:[x0,z0,nx,nz,0/1 ...]}.  Vertex layout like every other model: x, y, z, u, v, code (20 = opaque, 30 = alpha-tested). */
+   lad:[x0,y0,z0,x1,y1,z1,exitx,exity,exitz ...], floor:[x0,z0,nx,nz,0/1 ...], ug:[opening x0,x1,z0,z1, tunnel area x0,x1,z0,z1, floor, ceiling] (the station)}.  Vertex layout like every other model: x, y, z, u, v, code (20 = opaque, 30 = alpha-tested). */
 (function(){
 var MONL=[{k:'warehouse',f:'models/Monuments/game/warehouse.mon',t:'Склад',ic:'icons/warehouse/warehouse.png'},
   {k:'station',f:'models/Monuments/game/station.mon',t:'Заправка',ic:'icons/monuments/station.png'},
@@ -736,7 +736,7 @@ function parse(buf){
   j.tex.forEach(function(t,i){var u=new Uint8Array(buf,base+t[0],t[1]);tex.push(null);
     jobs.push(createImageBitmap(new Blob([u],{type:u[0]===0x89?'image/png':'image/webp'})).then(function(bm){tex[i]=bm;},function(){var c=document.createElement('canvas');c.width=c.height=2;var g=c.getContext('2d');g.fillStyle='#888';g.fillRect(0,0,2,2);tex[i]=c;}));});
   var m={mats:j.mats.map(mesh),sh:j.sh.map(mesh),tex:tex,box:new Float32Array(j.box),cyl:new Float32Array(j.cyl),bb:j.bb,
-    loot:new Float32Array([].concat.apply([],j.loot)),lad:new Float32Array([].concat.apply([],j.lad)),floor:new Float32Array(j.floor||[])};
+    loot:new Float32Array([].concat.apply([],j.loot)),lad:new Float32Array([].concat.apply([],j.lad)),floor:new Float32Array(j.floor||[]),ug:new Float32Array(j.ug||[])};
   return Promise.all(jobs).then(function(){return m;});
 }
 /* the building seen from above for the map: every upward facing triangle of the outside in the colour of its picture, the highest drawn last (S px per metre) */

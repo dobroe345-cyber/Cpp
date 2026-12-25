@@ -118,12 +118,12 @@ EM_JS(int, trSlot, (int s, int k), { var m = window.TR && window.TR[window.TRNAM
 EM_JS(int, trTexUp, (int id, int gi), { var t = window.TRT && window.TRT[gi]; if (!t || !t.d) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, t.w, t.h, 0, g.RGBA, g.UNSIGNED_BYTE, t.d); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); return 1; });
 // monuments, crates, recycler (index.html reads the .mon files into window.MONM[k]; here the buffers, textures, collision lists, loot places and ladders are taken over)
 EM_JS(int, monRdy, (int k), { return window.MONM && window.MONM[k] ? 1 : 0; });
-EM_JS(int, monCnt, (int k, int w), { var m = window.MONM[k]; return (w == 0 ? m.mats : w == 1 ? m.sh : w == 2 ? m.tex : w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : m.floor).length; });
+EM_JS(int, monCnt, (int k, int w), { var m = window.MONM[k]; return (w == 0 ? m.mats : w == 1 ? m.sh : w == 2 ? m.tex : w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : w == 7 ? m.floor : m.ug || []).length; });
 EM_JS(int, monN, (int k, int i, int sh, int w), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; return w == 0 ? q.v.length/6 : q.i.length; });
 EM_JS(void, monV, (int k, int i, int sh, float* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPF32.set(q.v, dst >> 2); });
 EM_JS(void, monI, (int k, int i, int sh, unsigned short* dst), { var m = window.MONM[k], q = sh ? m.sh[i] : m.mats[i]; HEAPU16.set(q.i, dst >> 1); });
-EM_JS(int, monMat, (int k, int i, int w), { var q = window.MONM[k].mats[i]; return w == 0 ? q.tex : (q.cut ? 1 : 0) | (q.inn ? 2 : 0); });
-EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : m.floor, dst >> 2); });
+EM_JS(int, monMat, (int k, int i, int w), { var q = window.MONM[k].mats[i]; return w == 0 ? q.tex : (q.cut ? 1 : 0) | (q.inn == 2 ? 4 : q.inn ? 2 : 0); });
+EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : w == 7 ? m.floor : m.ug, dst >> 2); });
 EM_JS(float, monBB, (int k, int i), { return window.MONM[k].bb[i]; });
 EM_JS(float, monShB, (int k, int i, int w), { return window.MONM[k].sh[i].b[w]; });
 EM_JS(int, monTexUp, (int id, int k, int ti), { var im = window.MONM[k].tex[ti]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
@@ -208,7 +208,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}float pw2=max(length(dFdx(wp)),length(dFdy(wp)));vec3 cb=rkn(wp,pw2,1.-smoothstep(40.,90.,d));if(d<45.)N=normalize(N+vec3(rcr-.5,rfn-.5,rbb-.5)*.5*(1.-smoothstep(15.,45.,d)));al=cb*(.8+.4*vc.b)*(.92+.16*st)*(.94+.12*gr);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
-  "float g=0.;if(lfx||!(rk||pc)){g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;}c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<4.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(rk?.38+.17*hm:.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(gt>2.5){float hk=clamp(gt-3.,0.,1.),hp=.5+.5*sin(tm*3.2),hw=.5+.5*sin(tm*2.1-(wp.x*.8+wp.z*1.1+wp.y*1.6)*2.6);hw*=hw;c=hcl*(.62+.5*dif+.2*hm)+vec3(.2)*hw;a=hk*(.2+.14*hp+.24*hw);}else if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
+  "float g=0.;if(lfx||!(rk||pc)){g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;}c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<4.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(rk?.38+.17*hm:.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(vc.b>20.05&&vc.b<20.49){float bk=clamp((vc.b-20.1)*3.125,0.,1.);c=vc.b>20.44?al*1.25:al*(vec3(.19,.2,.23)*(.6+.4*hm)+vec3(1.05,.82,.52)*bk*(.75+.25*max(N.y,0.)));}if(gt>2.5){float hk=clamp(gt-3.,0.,1.),hp=.5+.5*sin(tm*3.2),hw=.5+.5*sin(tm*2.1-(wp.x*.8+wp.z*1.1+wp.y*1.6)*2.6);hw*=hw;c=hcl*(.62+.5*dif+.2*hm)+vec3(.2)*hw;a=hk*(.2+.14*hp+.24*hw);}else if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){if(wp.y>-2.7){vec2 p=wp.xz;float hh=wp.y,sl=1.-vc.g,bio=vc.b,li=vc.r,big=ns(p*.07),mid=ns(p*.6);vec2 pq=mat2(.8,.6,-.6,.8)*p,dpx=dFdx(p),dpy=dFdy(p);float pw=sqrt(max(dot(dpx,dpx),dot(dpy,dpy)));float f13=.5,f5=.5,f3=.5;if(pw<.0667)f13=mix(.5,ns(pq*9.+vec2(5.,2.)),1.-smoothstep(.2,.6,pw*9.));if(pw<.1463)f5=mix(.5,ns(pq*4.1+vec2(8.,3.)),1.-smoothstep(.2,.6,pw*4.1));if(pw<.2609)f3=mix(.5,ns(p*2.3),1.-smoothstep(.2,.6,pw*2.3));float fine=f3*.45+f5*.3+f13*.25;"
   "float rkm=max(smoothstep(.06,.15,sl+(fine-.5)*.05),smoothstep(38.,60.,hh+(big-.5)*20.)*smoothstep(.03,.08,sl));vec3 sa=mix(vec3(.74,.66,.46),vec3(.83,.75,.55),fine),sw=mix(vec3(.93,.95,.99),vec3(1.),smoothstep(.3,.7,mid*.5+big*.5))*(.97+.06*fine);"
   "float sf=0.;if(rkm<.985&&hh<3.4){sf=1.-smoothstep(.8,2.3,hh+(n(p*.35)-.5)*1.6+(fine-.5)*.6);if(sf>.003){vec2 uw=p+vec2(.63,1.1)*hh;float sA=afb(uw*.82),sB=afb(uw*7.);sa=mix(vec3(.61,.49,.36),vec3(1.,.905,.74),clamp(sA*.65+sB*.45,0.,1.));sa*=mix(.66,1.,smoothstep(.09,.56,hh+.2+.08*sB));sa+=.1*(sB-.5);if(pw<.06){sa+=.18*(n(uw*21.)-.5);if(pw<.02)sa+=.1*(n(uw*73.)-.5);}}}float dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"   // above 3.4 m the sand is gone for sure: no noise fetch
@@ -427,7 +427,7 @@ static float hgt(float x, float z) {   // terrain height = natural terrain, leve
 }
 // ---- terrain cache: heights, normals, biome and water quads of every 80x80 unit block are computed once and shared by the mesh, physics, nodes and grass ----
 static const int TCN = 16, TCV = TCN + 1;   // 16x16 cells of 5 units per block
-struct TChunk { int cx, cz; unsigned vbo, wvbo, nvbo; bool up, wup, nup; int wn, nn; float y0, y1; float h[TCV*TCV]; V v[TCV*TCV]; vector<V> wv, nv; };
+struct TChunk { int cx, cz; unsigned vbo, wvbo, nvbo; bool up, wup, nup; int wn, nn; float y0, y1; float h[TCV*TCV]; V v[TCV*TCV]; vector<V> wv, nv; unsigned hvbo; int hn; };   // hvbo / hn: the block with the opening cut out (-1: not built)
 static unordered_map<long long, TChunk*> tcm; static vector<TChunk*> tcPool; static TChunk* tcLast = 0;
 static inline long long ckey(int a, int b) { return ((long long)a << 32) ^ (long long)(unsigned)b; }
 static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float b, float d, float e) {   // one sea cell as 4x4 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
@@ -439,7 +439,7 @@ static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float 
 }
 static TChunk* tcMake(int cx, int cz) {
   TChunk* c; if (!tcPool.empty()) { c = tcPool.back(); tcPool.pop_back(); } else { c = new TChunk(); c->vbo = c->wvbo = c->nvbo = 0; }
-  c->cx = cx; c->cz = cz; c->up = c->wup = c->nup = false; c->wv.clear(); c->nv.clear(); c->nn = 0; float y0 = 1e9f, y1 = -1e9f;
+  c->cx = cx; c->cz = cz; c->hn = -1; c->up = c->wup = c->nup = false; c->wv.clear(); c->nv.clear(); c->nn = 0; float y0 = 1e9f, y1 = -1e9f;
   for (int j = 0; j < TCV; j++) for (int i = 0; i < TCV; i++) {
     float x = (cx*TCN + i)*5.f, z = (cz*TCN + j)*5.f, h = hgt(x, z);
     float dx = hgt(x - 2, z) - hgt(x + 2, z), dz = hgt(x, z - 2) - hgt(x, z + 2), l = sqrtf(dx*dx + 16 + dz*dz);
@@ -857,6 +857,7 @@ static void genWorld(const Cfg& c) {
   }
   for (size_t k = 0; k < plats.size(); k++) {
     const Plat& p = plats[k]; stampPlat(p, p.mon ? 5.f : 2.f, blendK[k]); clrPlat(p, p.mon ? 4.f : 3.f);
+    if (p.mon == 2) { Plat u = p; float c = cosf(p.yaw), s = sinf(p.yaw); u.x = p.x + 18.75f*c - 29.f*s; u.z = p.z - 18.75f*s - 29.f*c; u.hx = 11.f; u.hz = 14.f; stampPlat(u, 3.f, blendK[k]); clrPlat(u, 2.f); }   // the station's tunnel reaches out behind its yard
     float R = hypotf(p.hx, p.hz) + 6.f;
     for (int j = max(0, (int)floorf((p.z - R - GO)/GC)); j <= min(GN - 1, (int)floorf((p.z + R - GO)/GC)); j++) for (int i = max(0, (int)floorf((p.x - R - GO)/GC)); i <= min(GN - 1, (int)floorf((p.x + R - GO)/GC)); i++)
       if (p.mon ? rectSdf(p, GO + (i + .5f)*GC, GO + (j + .5f)*GC) <= 6.f : hypotf(GO + (i + .5f)*GC - p.x, GO + (j + .5f)*GC - p.z) <= R) { gPl[j*GN + i] = (unsigned char)(k + 1); gOk[j*GN + i] |= 7; }
@@ -1355,11 +1356,11 @@ static void collidePcs() {
   }
 }
 // ---- monuments: GPU buffers of the models + the collision lists that come with them ----
-struct MonBuf { GLuint vbo, ibo; int n, tex; bool cut, inn; };
+struct MonBuf { GLuint vbo, ibo; int n, tex; bool cut, inn, deep; };   // deep: part of the tunnel under the ground
 struct MonSh { GLuint vbo, ibo; int n; float b[6]; };   // b: bounds in the monument's own space
-struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl, loot, lad, floor; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
+struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl, loot, lad, floor, ug; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
 static const int NPROP = 5;   // the loot that stands in the monuments: common, military, weapon, elite crate, recycler (models NMON.. ; separate objects, so that they can be opened later)
-static const float PROPH[NPROP][3] = {{.305f, .33f, .295f}, {.5f, .155f, .21f}, {.415f, .245f, .185f}, {.5f, .215f, .235f}, {1.06f, .78f, .49f}};   // half sizes (x, y, z)
+static const float PROPH[NPROP][3] = {{.44f, .475f, .425f}, {.67f, .21f, .285f}, {.58f, .34f, .255f}, {.7f, .3f, .33f}, {1.06f, .78f, .49f}};   // half sizes (x, y, z)
 static MonM MO[NMON + NPROP];
 static const float DEG2RAD = .0174532925f;
 static void monCollide() {   // walls, machines and crates of the models: the same push-out as for building walls; low things (up to a step) are walked over
@@ -1407,6 +1408,27 @@ static bool monFloorAt(float x, float z) {   // does a monument's own floor cove
   }
   return false;
 }
+// Under the ground of a monument (ug = opening x0, x1, z0, z1, tunnel area x0, x1, z0, z1, floor, ceiling; the station has a pit, a shaft and a tunnel). The player gets in only through the
+// opening and stays "below" while he is inside the area and lower than the ground; there the floor comes from the model's boxes instead of the terrain.
+static int ugP = -1;
+static bool ugLocal(const Plat& p, float x, float z, float& lx, float& lz) { float c = cosf(p.yaw), s = sinf(p.yaw), dx = x - p.x, dz = z - p.z; lx = dx*c - dz*s; lz = dx*s + dz*c; return true; }
+static void ugStep(float x, float z, float feet) {
+  int was = ugP; ugP = -1;
+  for (size_t q = 0; q < plats.size(); q++) {
+    const Plat& p = plats[q]; if (!p.mon) continue; const vector<float>& u = MO[p.mon - 1].ug; if (u.size() < 10) continue;
+    float lx, lz; ugLocal(p, x, z, lx, lz);
+    bool hole = lx > u[0] && lx < u[1] && lz > u[2] && lz < u[3] && feet < p.h + .6f;
+    bool below = was == (int)q && lx > u[4] - .5f && lx < u[5] + .5f && lz > u[6] - .5f && lz < u[7] + .5f && feet < p.h - .3f;
+    if (hole || below) { ugP = (int)q; return; }
+  }
+}
+static float ugFloorY() { return plats[ugP].h + MO[plats[ugP].mon - 1].ug[8] - .02f; }
+static bool ugDeep(float feet) { return ugP >= 0 && ugP < (int)plats.size() && plats[ugP].mon && feet < plats[ugP].h - 2.f; }   // in the shaft or the tunnel: nothing of the surface reaches him
+static float ugCeil(float x, float z, float feet) {   // the roof of the tunnel (the shaft under the opening has none)
+  if (!ugDeep(feet)) return 1e9f;
+  const Plat& p = plats[ugP]; const vector<float>& u = MO[p.mon - 1].ug; float lx, lz; ugLocal(p, x, z, lx, lz);
+  return (lx > u[0] - .3f && lx < u[1] + .3f && lz > u[2] - .3f && lz < u[3] + .3f) ? 1e9f : p.h + u[9];
+}
 // Ladders of the monuments: walk into one pushing forward to take hold of it; forward climbs (down when looking down), back goes down, «jump» or a sideways push lets go.
 static int ladP = -1; static size_t ladK = 0;
 static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, float gy, float ox, float oz) {   // true: the player hangs on a ladder (no gravity this frame)
@@ -1453,6 +1475,7 @@ static bool ladderStep(float dt, bool ctl, float fwd, float side, bool jump, flo
 }
 static float headRoom(float x, float z, float feet) {   // the underside of the lowest ceiling over (x, z) that is above the feet (1e9: none)
   static vector<int> hl; pcNear(x, z, 4.f, hl); PcView nv = {&hl}; float best = 1e9f;
+  best = ugCeil(x, z, feet);
   for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, .3f)) best = p.y;   // (the head is round: .3 beyond the edge of the slab it already touches it, so on the top of a wall under the edge of a ceiling he has to crouch too)
   return best;
 }
@@ -2211,11 +2234,13 @@ static void update(float dt) {
   if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(runOn ? 1.4f : 1.f)*(1.f - .43f*wetK);   // wading in the sea: up to 43% slower when the water is a unit deep
   float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
-  { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); fellCollide(); } { PROF_SCOPE(21); cragStep(); }
-  { PROF_SCOPE(22); for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
-  collidePcs(); monCollide(); }
+  bool deep = ugDeep(py);   // in the tunnel under a monument: trees, rocks and buildings above do not push him
+  { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); if (!deep) fellCollide(); } { PROF_SCOPE(21); if (!deep) cragStep(); }
+  { PROF_SCOPE(22); if (!deep) { for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
+  collidePcs(); } monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
-  sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, meshH(px, pz)); if (gy < WL - 1.2f) gy = WL - 1.2f;   // deep water carries him: he floats with the water at his chest
+  ugStep(px, pz, py);
+  sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, ugP >= 0 ? ugFloorY() : meshH(px, pz)); if (gy < WL - 1.2f && ugP < 0) gy = WL - 1.2f;   // deep water carries him: he floats with the water at his chest
   bool jb = gk(1), lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, jb, gy, ox, oz);
   bool jmp = false; if (!lad && jb && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; if (!lad) { vy -= 20*dt; py += vy*dt; } if (lad) {} else if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
@@ -2223,9 +2248,9 @@ static void update(float dt) {
   { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   {   // the sea (the "Дикий берег" project): wading slows him down (wetK), every step stirs a ring .68 ahead and throws spray, a fall into the water is a big splash
-    static float wT = 0.f; bool inW = py <= WL + .01f, mvg = hypotf(px - ox, pz - oz) > .001f;
+    static float wT = 0.f; bool inW = py <= WL + .01f && ugP < 0, mvg = hypotf(px - ox, pz - oz) > .001f;
     wetK = fminf(fmaxf((WL - meshH(px, pz))/1.55f, 0.f), 1.f); wetMv = inW && mvg;
-    float imp = (py0 > WL && py <= WL) ? -(vyIn - 20.f*dt) : 0.f;
+    float imp = (ugP < 0 && py0 > WL && py <= WL) ? -(vyIn - 20.f*dt) : 0.f;
     wT -= dt;
     if (inW && ((mvg && wT <= 0.f) || imp > 1.f)) { wT = .24f - (runOn ? .1f : 0.f);
       float dx = fx*-sy + rx*sx, dz = fz*-sy + rz*sx, l = hypotf(dx, dz); if (l > 1e-4f) { dx /= l; dz /= l; } else dx = dz = 0.f;
@@ -2242,7 +2267,7 @@ static void update(float dt) {
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
-    int a0 = (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
+    int a0 = ugDeep(py) ? 1 : (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
@@ -2388,7 +2413,46 @@ static inline void bufDraw(GLuint b, int n) { glBindBuffer(GL_ARRAY_BUFFER, b); 
 static GLuint tIbo = 0;
 static void tcIndices() { vector<unsigned short> I; for (int j = 0; j < TCN; j++) for (int i = 0; i < TCN; i++) { unsigned short a = j*TCV + i, b = a + 1, c = a + TCV + 1, d = a + TCV; unsigned short t[6] = {a, b, c, a, c, d}; I.insert(I.end(), t, t + 6); }
   glGenBuffers(1, &tIbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, tIbo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, I.size()*2, I.data(), GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); }
+// The opening in the ground over the pit of a monument (from the model's ug list): the blocks it touches are drawn without that rectangle.
+struct THole { bool on; float x[4], z[4], x0, x1, z0, z1; };
+static THole thole = {false, {0, 0, 0, 0}, {0, 0, 0, 0}, 0.f, 0.f, 0.f, 0.f};
+static void holeStep() {
+  THole h = thole; h.on = false;
+  for (const Plat& p : plats) {
+    if (!p.mon) continue; const vector<float>& u = MO[p.mon - 1].ug; if (u.size() < 10) continue;
+    float c = cosf(p.yaw), s = sinf(p.yaw); const float L[4][2] = {{u[0], u[2]}, {u[1], u[2]}, {u[1], u[3]}, {u[0], u[3]}};
+    h.on = true; h.x0 = h.z0 = 1e9f; h.x1 = h.z1 = -1e9f;
+    for (int k = 0; k < 4; k++) { h.x[k] = p.x + L[k][0]*c + L[k][1]*s; h.z[k] = p.z - L[k][0]*s + L[k][1]*c; h.x0 = fminf(h.x0, h.x[k]); h.x1 = fmaxf(h.x1, h.x[k]); h.z0 = fminf(h.z0, h.z[k]); h.z1 = fmaxf(h.z1, h.z[k]); }
+    break;
+  }
+  if (h.on != thole.on || (h.on && (h.x[0] != thole.x[0] || h.z[0] != thole.z[0] || h.x[2] != thole.x[2]))) { thole = h; for (auto& kv : tcm) kv.second->hn = -1; }
+}
+static void holeCut(TChunk* c) {
+  static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};   // the same two triangles per cell as the index buffer
+  vector<V> out, poly, in, ex;
+  float mx = (thole.x[0] + thole.x[2])*.5f, mz = (thole.z[0] + thole.z[2])*.5f;
+  auto fan = [&](const vector<V>& P) { for (size_t k = 1; k + 1 < P.size(); k++) { out.push_back(P[0]); out.push_back(P[k]); out.push_back(P[k + 1]); } };
+  for (int j = 0; j < TCN; j++) for (int i = 0; i < TCN; i++) for (int t = 0; t < 2; t++) {
+    poly.clear(); for (int k = 0; k < 3; k++) poly.push_back(c->v[(j + Q[t*3 + k][1])*TCV + i + Q[t*3 + k][0]]);
+    float ax = fminf(poly[0].x, fminf(poly[1].x, poly[2].x)), bx = fmaxf(poly[0].x, fmaxf(poly[1].x, poly[2].x)), az = fminf(poly[0].z, fminf(poly[1].z, poly[2].z)), bz = fmaxf(poly[0].z, fmaxf(poly[1].z, poly[2].z));
+    if (bx <= thole.x0 || ax >= thole.x1 || bz <= thole.z0 || az >= thole.z1) { fan(poly); continue; }
+    for (int e = 0; e < 4 && poly.size() >= 3; e++) {   // the part outside each side of the opening is kept, what is left after all four sides is the opening
+      float x0 = thole.x[e], z0 = thole.z[e], nx = -(thole.z[(e + 1) & 3] - z0), nz = thole.x[(e + 1) & 3] - x0;
+      if (nx*(mx - x0) + nz*(mz - z0) < 0.f) { nx = -nx; nz = -nz; }
+      in.clear(); ex.clear();
+      for (size_t k = 0; k < poly.size(); k++) {
+        const V &a = poly[k], &b = poly[(k + 1) % poly.size()]; float da = nx*(a.x - x0) + nz*(a.z - z0), db = nx*(b.x - x0) + nz*(b.z - z0);
+        (da >= 0.f ? in : ex).push_back(a);
+        if ((da >= 0.f) != (db >= 0.f)) { float f = da/(da - db); V m = {a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f, a.z + (b.z - a.z)*f, a.r + (b.r - a.r)*f, a.g + (b.g - a.g)*f, a.b + (b.b - a.b)*f}; in.push_back(m); ex.push_back(m); }
+      }
+      if (ex.size() >= 3) fan(ex);
+      poly = in;
+    }
+  }
+  if (!c->hvbo) c->hvbo = bufGet(); bufUp(c->hvbo, out.data(), (int)out.size()); c->hn = (int)out.size();
+}
 static void tcDraw(TChunk* c) {
+  if (thole.on && c->cx*TCN*5.f < thole.x1 && (c->cx + 1)*TCN*5.f > thole.x0 && c->cz*TCN*5.f < thole.z1 && (c->cz + 1)*TCN*5.f > thole.z0) { if (c->hn < 0) holeCut(c); bufDraw(c->hvbo, c->hn); return; }
   if (!c->up) { if (!c->vbo) c->vbo = bufGet(); bufUp(c->vbo, c->v, TCV*TCV); c->up = true; }
   glBindBuffer(GL_ARRAY_BUFFER, c->vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, tIbo); glDrawElements(GL_TRIANGLES, TCN*TCN*6, GL_UNSIGNED_SHORT, (void*)0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
@@ -2559,16 +2623,18 @@ static void monLoadStep() {   // every frame: take over a few buffers / textures
     MonM& m = MO[k]; if (m.ok || !monRdy(k)) continue;
     if (m.stage == 0) {
       int nb = monCnt(k, 0), ns = monCnt(k, 1), nt = monCnt(k, 2), nbx = monCnt(k, 3), ncy = monCnt(k, 4);
-      m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false}); m.sh.assign(ns, MonSh{0, 0, 0, {0, 0, 0, 0, 0, 0}}); m.tex.assign(nt, 0);
+      m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false, false}); m.sh.assign(ns, MonSh{0, 0, 0, {0, 0, 0, 0, 0, 0}}); m.tex.assign(nt, 0);
       m.box.resize(nbx); if (nbx) monArr(k, 3, m.box.data()); m.cyl.resize(ncy); if (ncy) monArr(k, 4, m.cyl.data());
       m.loot.resize(monCnt(k, 5)); if (!m.loot.empty()) monArr(k, 5, m.loot.data()); m.lad.resize(monCnt(k, 6)); if (!m.lad.empty()) monArr(k, 6, m.lad.data());
       m.floor.resize(monCnt(k, 7)); if (!m.floor.empty()) monArr(k, 7, m.floor.data());
+      m.ug.resize(monCnt(k, 8)); if (!m.ug.empty()) monArr(k, 8, m.ug.data());
       for (size_t i = 0; i + 4 < m.loot.size(); i += 5) {   // the crates and recyclers are solid too
         int t = (int)m.loot[i]; if (t < 0 || t >= NPROP) continue;
         float b[7] = {m.loot[i+1], m.loot[i+2] + PROPH[t][1], m.loot[i+3], PROPH[t][0], PROPH[t][1], PROPH[t][2], m.loot[i+4]}; m.box.insert(m.box.end(), b, b + 7);
       }
       float bb[6]; for (int i = 0; i < 6; i++) bb[i] = monBB(k, i);
       m.R = hypotf(fmaxf(fabsf(bb[0]), fabsf(bb[3])), fmaxf(fabsf(bb[2]), fabsf(bb[5]))) + 1.f; m.y0 = bb[1]; m.y1 = bb[4];
+      if (m.ug.size() >= 10) { m.y0 = fminf(m.y0, m.ug[8] - .5f); m.R = fmaxf(m.R, hypotf(fmaxf(fabsf(m.ug[4]), fabsf(m.ug[5])), fmaxf(fabsf(m.ug[6]), fabsf(m.ug[7]))) + 1.f); }
       glGenTextures(nt, m.tex.data()); m.stage = 1; m.next = 0; continue;
     }
     int nb = (int)m.b.size(), ns = (int)m.sh.size(), nt = (int)m.tex.size(), total = nb + ns + nt, left = 3;   // 3 items per frame
@@ -2580,7 +2646,7 @@ static void monLoadStep() {   // every frame: take over a few buffers / textures
       GLuint vb, ib; glGenBuffers(1, &vb); glGenBuffers(1, &ib);
       glBindBuffer(GL_ARRAY_BUFFER, vb); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)v.size()*4, v.data(), GL_STATIC_DRAW);
       glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni*2, ix.data(), GL_STATIC_DRAW);
-      if (shd) { m.sh[j] = MonSh{vb, ib, ni, {0, 0, 0, 0, 0, 0}}; for (int q = 0; q < 6; q++) m.sh[j].b[q] = monShB(k, j, q); } else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0}; }
+      if (shd) { m.sh[j] = MonSh{vb, ib, ni, {0, 0, 0, 0, 0, 0}}; for (int q = 0; q < 6; q++) m.sh[j].b[q] = monShB(k, j, q); } else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0, (fl & 4) != 0}; }
     }
     glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); attribs();
     if (m.next >= total) { monFree(k); m.ok = true; if (!m.floor.empty()) grassStale(); }   // grass that was made before the floor was known is made again
@@ -2597,10 +2663,13 @@ static void monDraw(const Plat& p, bool shadow, const Frus& f) {   // one monume
     glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
   else {
     float dx = p.x - px, dz = p.z - pz; bool near = dx*dx + dz*dz < 3600.f;   // the inside (machines, shelves, crates) only within 60 m
+    bool seeDeep = false;   // the tunnel only when the player is in it or close to its opening
+    if (m.ug.size() >= 10) { float hx = (m.ug[0] + m.ug[1])*.5f, hz = (m.ug[2] + m.ug[3])*.5f, wx = p.x + hx*c + hz*s - px, wz = p.z - hx*s + hz*c - pz;
+      seeDeep = (ugP >= 0 && plats[ugP].x == p.x && plats[ugP].z == p.z) || wx*wx + wz*wz < 900.f; }
     glActiveTexture(GL_TEXTURE2);
     for (int pass = 0; pass < 3; pass++) {   // the opaque outside first, then the inside (its pixels behind the walls are rejected by the depth test), then the alpha-tested pieces (signs, mesh)
       if (pass == 2) useV(V_LEAF);
-      for (const MonBuf& q : m.b) { if (q.cut != (pass == 2) || (!q.cut && q.inn != (pass == 1)) || (q.inn && !near)) continue;
+      for (const MonBuf& q : m.b) { if (q.cut != (pass == 2) || (!q.cut && q.inn != (pass == 1)) || (q.inn && !near) || (q.deep && !seeDeep)) continue;
         glBindTexture(GL_TEXTURE_2D, m.tex[q.tex]); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
     }
     useV(v0);
@@ -3491,10 +3560,12 @@ static void cloudComp() {   // lay the cloud texture over the pixels where the s
   glBindTexture(GL_TEXTURE_2D, rTex);
   glDepthMask(GL_TRUE); glDepthFunc(GL_LESS);
 }
+static bool camDeep = false;   // the eye is under the ground (in the shaft or the tunnel of a monument)
 static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   PROF_SCOPE(15);
   uF(U_INST, 0.f); uMat(U_MM, ID4);
   collectTerrain();
+  if (camDeep) { setU(A, sky, lo, 0.f); drawPlats(fr, false); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); txOn = 0; return; }   // no ground, sea, grass or trees to draw
   setU(A, sky, lo, 0.f); if (!(dbgF & 16)) { drawCells(fr, 0, false); drawPlats(fr, false); }            // 1. opaque rocks: terrain pixels behind them never reach the heavy terrain shader (early z)
   if (mReady && !(dbgF & 16)) { setU(A, sky, lt, 0.f); drawPcsInst(fr, false); }                    // 2. building pieces, instanced
   setU(A, sky, lt, 8.f); if (!(dbgF & 2)) drawGrass(fr);                                             // 3. grass (wind in the vertex shader): drawn before the ground, so the heavy ground shader skips the pixels the blades already cover (early z)
@@ -3670,9 +3741,11 @@ static void render(float dt) {
   grassBend(dt);
   float th2 = tod*6.2832f, L0[3] = {.62f*cosf(th2), sinf(th2), -.78f*cosf(th2)};
   dbgF = dbgFlags();   // the "Игра" page of the settings menu (and tests) can switch parts of the world off to find out what a frame costs
-  bool tpf = plyTpv() != 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
-  float emE = emK*emK*(3.f - 2.f*emK), slE = slK*slK*(3.f - 2.f*slK); bool tpv = tpf || emE > .3f || slE > .3f; float tE = fmaxf(emE, slE);   // slE: the lying view (asleep / waking / dead): the camera beside the sleeper, he is in the middle of the screen
-  bool shOn = shOk && L0[1] > .02f && !(dbgF & 64);
+  holeStep();
+  camDeep = ugP >= 0 && ugP < (int)plats.size() && plats[ugP].mon && py + 1.7f - .45f*crK < plats[ugP].h - .5f;
+  bool tpf = plyTpv() != 0 && ugP < 0;   // third person camera (page address ?tp=1) all the time; during an emote the camera glides back behind the player and the model turns to face it
+  float emE = ugP < 0 ? emK*emK*(3.f - 2.f*emK) : 0.f, slE = slK*slK*(3.f - 2.f*slK); bool tpv = tpf || emE > .3f || slE > .3f; float tE = fmaxf(emE, slE);   // slE: the lying view (asleep / waking / dead): the camera beside the sleeper, he is in the middle of the screen
+  bool shOn = shOk && L0[1] > .02f && !(dbgF & 64) && !camDeep;
   plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - tE);
   float fbk = tpf ? 0.f : fbkHook(-.15f)*(1.f - tE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands .15 m ahead of the camera; the torso, neck and head are cut away in its shader, so only the arms (from the elbow down), the shins and the feet are in view
   static float liftS = 0.f;   // a lying body (asleep / dead) is lifted above the highest bump under it, so his arms and legs do not sink into the ground
@@ -3688,7 +3761,7 @@ static void render(float dt) {
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
   if (snowI > .001f) { float g1 = sky[0]*.3f + sky[1]*.59f + sky[2]*.11f, g2 = top[0]*.3f + top[1]*.59f + top[2]*.11f, a1 = .78f*snowI; static const float tn[3] = {.97f, .99f, 1.05f};   // snowfall: a grey sky, no orange glow
     for (int i = 0; i < 3; i++) { sky[i] += (g1*tn[i]*.93f - sky[i])*a1; top[i] += (g2*tn[i]*.8f - top[i])*a1; } tw *= 1.f - .8f*snowI; }
-  cloudOn = pitch > -.62f && !(dbgF & 1);   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
+  cloudOn = pitch > -.62f && !(dbgF & 1) && !camDeep;   // the top edge of the picture looks .55 rad above the view axis: below this nothing but ground is on the screen
   if (cloudOn) cloudPass(sky, top, .25f + .75f*k, dt);   // the cloud texture, also before the screen is touched
   float a = (float)W/H, f = 1/tanf(.55f), n = .1f, fa = 400.f;
   float P[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0};
@@ -3705,23 +3778,24 @@ static void render(float dt) {
     roadTex(); frustumFrom(fr, A); collectTerrain();
     bool seaVis = false; if (rpOn && !(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) if (tvis[i]->wn) { seaVis = true; break; }
     static float mv[16], mk[5]; static int age = 1000; if (age < 1000) age++;
-    if (seaVis && cyp > WL + .05f) {   // the picture is kept: drawn anew every other frame while the camera moves, twice a second or so when it stands still (as the project keeps it)
+    if (seaVis && cyp > WL + .05f && !camDeep) {   // the picture is kept: drawn anew every other frame while the camera moves, twice a second or so when it stands still (as the project keeps it)
       bool mvd = fabsf(cxp - mk[0]) + fabsf(cyp - mk[1]) + fabsf(czp - mk[2]) > .002f || fabsf(yaw - mk[3]) + fabsf(pitch - mk[4]) > .0005f;
       if (age >= 24 || mvd) { float sd0[3] = {.62f*cosf(tod*6.2832f), sinf(tod*6.2832f), -.78f*cosf(tod*6.2832f)}; seaMirror(P, cxp, cyp, czp, sky, (.25f + .75f*k)*(1.f - .15f*snowI), sd0, tw, tt, mv); age = 0; mk[0] = cxp; mk[1] = cyp; mk[2] = czp; mk[3] = yaw; mk[4] = pitch; }
       uMat(U_MV, mv); }
   }
-  glViewport(0, 0, W, H); glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
+  glViewport(0, 0, W, H); if (camDeep) glClearColor(.02f, .016f, .012f, 1); else glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
   {
     float I0[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
     glDisable(GL_DEPTH_TEST);
+    if (!camDeep) {
     glUseProgram(skProg); curV = -1;   // the sky: one full-screen quad, the colour is worked out per pixel from the view ray (gradient, glow around the sun at sunrise / sunset)
     glUniform3fv(skU[0], 1, sky); glUniform3fv(skU[1], 1, top); glUniform3fv(skU[2], 1, sd); glUniform1f(skU[3], tw); glUniform1f(skU[4], snowI);
-    cloudQuad(true);
+    cloudQuad(true); }
     uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw); uF(U_SN, snowI);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
     float night = fminf(fmaxf(.3f - sn*3.5f, 0.f), 1.f)*(1.f - snowI);   // stars only when the sun is under the horizon
-    if (night > .02f) {
+    if (night > .02f && !camDeep) {
       for (int i = 0; i < 170; i++) {
         float a = vn(i, 11)*6.2832f, e = .06f + 1.45f*vn(11, i), qx = cosf(a)*cosf(e), qy = sinf(e), qz = sinf(a)*cosf(e), s0 = .5f + .9f*vn(i, 12), br = night*(.35f + .65f*vn(i, 13));
         float t1x = -qz, t1z = qx, tl = sqrtf(t1x*t1x + t1z*t1z) + 1e-4f; t1x /= tl; t1z /= tl;
@@ -3736,8 +3810,8 @@ static void render(float dt) {
       quadUV(px + md[0]*100, py + 1.7f + md[1]*100, pz + md[2]*100, .78f*R0, 0, .62f*R0, -.62f*md[1]*R0, -(.78f*md[2] - .62f*md[0])*R0, .78f*md[1]*R0, tint);
     };
     float md[3] = {-sd[0], -sd[1], -sd[2]};
-    { float wsn = tw*(sn > -.06f ? 1.f : 0.f); body(sd, 75.f*(1.f + .45f*wsn), -wsn); }   // the sun turns orange and swells near the horizon
-    if (md[1] > -.06f) body(md, 40.f, 1.f);
+    if (!camDeep) { float wsn = tw*(sn > -.06f ? 1.f : 0.f); body(sd, 75.f*(1.f + .45f*wsn), -wsn); }   // the sun turns orange and swells near the horizon
+    if (md[1] > -.06f && !camDeep) body(md, 40.f, 1.f);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); txOn = 4; flush(A, sky, 1); glDisable(GL_BLEND);
     // the cloud layer is drawn by drawWorld(), right after the opaque world: only the pixels where the sky is still visible pay for it
     glEnable(GL_DEPTH_TEST); txOn = 1;
@@ -3751,8 +3825,9 @@ static void render(float dt) {
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
+    if (camDeep) E = {.5f, 0.f, 0.f, 0.f, {1.f, .8f, .55f}, false, !tpv};   // lamp light only
     glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
-  if (snowI > .02f) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
+  if (snowI > .02f && !camDeep) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   if (!dust.empty()) { glEnable(GL_DEPTH_TEST); drawDust(A, lt); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
