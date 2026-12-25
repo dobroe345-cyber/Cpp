@@ -27,6 +27,7 @@
 #include <vector>
 #include <algorithm>
 #include <queue>
+#include <functional>
 #include <cstring>
 #include <cstdlib>
 #include <unordered_map>
@@ -486,7 +487,10 @@ static struct { int nPlat, nRoad, nTrail, unlinked; float roadLen, trailLen; } W
 // Monument models: kind m (1-based in Plat::mon) sits on a platform instead of the placeholder pole; the platform gets the half size of the model's yard.
 static const int NMON = 3;   // warehouse, gas station, sphere (the order of MONL in index.html)
 static const float MON_HX[NMON] = {17.f, 29.f, 74.f}, MON_HZ[NMON] = {14.f, 25.f, 34.f};
-static const float MON_GX[NMON] = {0.f, -11.5f, 12.4f}, MON_GZ[NMON] = {0.f, 25.f, 34.f};   // where the trail arrives, in the model's own axes (the station's drive-in, the sphere's south stairs)
+// Where a way ends, in the model's own axes: the warehouse's gates are in its two end walls (x = +-14: the edge of the concrete apron in front of them),
+// the sphere's entrance is at the southern edge of its foundation; the gas station is not the end of a trail at all: a road runs along its forecourt.
+static const float WH_GATE = 14.f, SPH_GX = 12.4f, SPH_GZ = 34.f;
+static const float ST_RZ = 27.3f, ST_RX = 46.f;   // the road past the station: its centre line in the model's axes (the pavement meets the two drive-ins), and how far the straight stretch reaches to each side
 static const int MON_ORDER[4] = {2, 1, 0, 0};   // which platforms get what: the big ones first (they need a flat site of their own), then two warehouses
 static unsigned gsd = 1;
 static float grnd() { gsd ^= gsd << 13; gsd ^= gsd >> 17; gsd ^= gsd << 5; return (gsd & 0xffffff)/16777216.f; }
@@ -651,11 +655,12 @@ static float addSections(vector<float>& X, vector<float>& Z, int type) {   // ke
   }
   return added;
 }
-static float route(float x0, float z0, float x1, float z1, int cls, int pa, int pb, int type) {   // returns new length, or -1 if there is no way
+static float route(float x0, float z0, float x1, float z1, int cls, int pa, int pb, int type, const float* tail = 0) {   // returns new length, or -1 if there is no way; tail: one more straight piece after the end (the way into an entrance)
   int s = cellAt(x0, z0), t = cellAt(x1, z1); vector<int> path; if (!astar(s, t, cls, pa, pb, path)) return -1.f;
   vector<float> X, Z; X.push_back(x0); Z.push_back(z0);
   for (size_t k = 1; k + 1 < path.size(); k++) { X.push_back(GO + (path[k] % GN + .5f)*GC); Z.push_back(GO + (path[k]/GN + .5f)*GC); }
   X.push_back(x1); Z.push_back(z1);
+  if (tail) { X.push_back(tail[0]); Z.push_back(tail[1]); }
   for (int k = 0; k < 3; k++) chaikin(X, Z);
   resample(X, Z, 2.f);
   for (int it = 0; it < 6; it++) for (size_t k = 1; k + 1 < X.size(); k++) { X[k] = (X[k-1] + 2*X[k] + X[k+1])*.25f; Z[k] = (Z[k-1] + 2*Z[k] + Z[k+1])*.25f; }
@@ -817,12 +822,35 @@ static void genWorld(const Cfg& c) {
       int m = MON_ORDER[o]; Plat& p = plats[k];
       if (m == 0) { p.mon = 1; p.hx = MON_HX[0]; p.hz = MON_HZ[0]; float bx = 1.f, bz = 0.f; if (nearest(k, p.x, p.z, bx, bz) >= 0.f) p.yaw = atan2f(-bz, bx); k++; continue; }
       Plat best = p; float bs = -1e30f, br = 0.f;
+      vector<int> ord; for (int j = 4; j < n; j++) ord.push_back(j);   // the platforms that stay ordinary: the roads run between them
+      for (int need = 1; need >= 0 && bs < -1e29f; need--)   // the station first looks for a place BETWEEN two of them, so that its road goes on to both sides
       for (int tr = 0; tr < 700; tr++) {
         Plat c = p; c.x = (grnd()*2 - 1)*WE*.82f; c.z = (grnd()*2 - 1)*WE*.82f; c.hx = MON_HX[m]; c.hz = MON_HZ[m]; c.mon = m + 1;
-        float bx = 0.f, bz = 1.f, dn = nearest(k, c.x, c.z, bx, bz); c.yaw = atan2f(bx, bz);
+        float bx = 0.f, bz = 1.f, dn = nearest(k, c.x, c.z, bx, bz); c.yaw = atan2f(bx, bz); float between = 0.f;
+        if (m == 1 && ord.size() > 1) {
+          vector<pair<float, int> > nb; for (int j : ord) nb.push_back(make_pair(hypotf(plats[j].x - c.x, plats[j].z - c.z), j)); sort(nb.begin(), nb.end());
+          float bb = -1e9f, dx = 1.f, dz = 0.f;
+          for (size_t a = 0; a < nb.size() && a < 7; a++) for (size_t b = a + 1; b < nb.size() && b < 7; b++) {
+            float ax = (plats[nb[a].second].x - c.x)/fmaxf(nb[a].first, 1.f), az = (plats[nb[a].second].z - c.z)/fmaxf(nb[a].first, 1.f);
+            float ex = (plats[nb[b].second].x - c.x)/fmaxf(nb[b].first, 1.f), ez = (plats[nb[b].second].z - c.z)/fmaxf(nb[b].first, 1.f);
+            float opp = -(ax*ex + az*ez), sc = opp - (nb[a].first + nb[b].first)/2500.f;
+            if (sc > bb) { bb = sc; float l = fmaxf(hypotf(ex - ax, ez - az), 1e-3f); dx = (ex - ax)/l; dz = (ez - az)/l; between = opp; }
+          }
+          c.yaw = atan2f(-dz, dx); if (sinf(c.yaw)*bx + cosf(c.yaw)*bz < 0.f) c.yaw += 3.14159265f;   // the road lies along the line between them, the forecourt faces the nearer side
+          if (need && between < .45f) continue;
+        }
         bool free = true; for (int j = 0; j < n && free; j++) if (j != k) { const Plat& q = plats[j]; if (rectSdf(c, q.x, q.z) < hypotf(q.hx, q.hz) + 22.f || (q.mon && rectSdf(q, c.x, c.z) < hypotf(c.hx, c.hz) + 14.f)) free = false; }
         float mean, range; if (!free || !monSite(c, mean, range)) continue;
-        float sc = -range*10.f + fminf(dn < 0.f ? 0.f : dn, 400.f)*.1f; if (sc > bs) { bs = sc; br = range; c.h = mean; best = c; }
+        if (m == 1) {   // the station stands on a road: the straight stretch in front of it must run over dry, fairly even ground, clear of the other platforms
+          float cy = cosf(c.yaw), sy = sinf(c.yaw);
+          for (float lx = -ST_RX; lx <= ST_RX + 1.f && free; lx += ST_RX/6.f) {
+            float x = c.x + lx*cy + ST_RZ*sy, z = c.z - lx*sy + ST_RZ*cy, h = hgtB(x, z);
+            if (fabsf(x) > WE*.94f || fabsf(z) > WE*.94f || h < RMINH + .2f || fabsf(h - mean) > 3.5f) free = false;
+            for (int j = 0; j < n && free; j++) if (j != k && rectSdf(plats[j], x, z) < 14.f) free = false;
+          }
+          if (!free) continue;
+        }
+        float sc = -range*10.f + fminf(dn < 0.f ? 0.f : dn, 400.f)*.1f + between*25.f; if (sc > bs) { bs = sc; br = range; c.h = mean; best = c; }
       }
       if (bs > -1e29f) { p = best; blendK[k] = 14.f + fminf(br, 18.f); k++; }   // (no site at all: the platform stays an ordinary one)
     }
@@ -870,27 +898,65 @@ static void genWorld(const Cfg& c) {
       if (bj >= 0 && route(PX(i), PZ(i), PX(bj), PZ(bj), 2, idx[i], idx[bj], 0) >= 0.f) uf[fnd(i)] = fnd(bj); else WS.unlinked++;
     }
   }
-  for (int k = 0; k < n; k++) if (plats[k].mon) {   // a monument: one trail from a road (or, with no road, from a platform) to its yard; the trail ends at its entrance
-    const Plat& p = plats[k]; vector<pair<float, pair<float, float> > > cand;
-    int m = p.mon - 1; float cy = cosf(p.yaw), sy = sinf(p.yaw), gx = p.x + MON_GX[m]*cy + MON_GZ[m]*sy, gz = p.z - MON_GX[m]*sy + MON_GZ[m]*cy;
-    vector<pair<int, unsigned char> > shut;   // the inside of a big yard is closed for this route, so that the trail goes round the building to the entrance
-    if (m > 0) { float R = hypotf(p.hx, p.hz); for (int j = max(0, (int)floorf((p.z - R - GO)/GC)); j <= min(GN - 1, (int)floorf((p.z + R - GO)/GC)); j++) for (int i = max(0, (int)floorf((p.x - R - GO)/GC)); i <= min(GN - 1, (int)floorf((p.x + R - GO)/GC)); i++) {
-      float x = GO + (i + .5f)*GC, z = GO + (j + .5f)*GC; if (rectSdf(p, x, z) < -3.f && hypotf(x - gx, z - gz) > 12.f) { shut.push_back(make_pair(j*GN + i, gOk[j*GN + i])); gOk[j*GN + i] = 0; } } }   // start points, nearest first; never inside a platform (a trail cannot leave one)
+  auto local2 = [&](const Plat& p, float lx, float lz, float& x, float& z) { float cy = cosf(p.yaw), sy = sinf(p.yaw); x = p.x + lx*cy + lz*sy; z = p.z - lx*sy + lz*cy; };
+  vector<pair<int, unsigned char> > shut;   // route cells that are closed for one route, so that it cannot cut through a yard or a building
+  auto shutWhere = [&](const Plat& p, float R, const std::function<bool(float, float, float)>& cond) {
+    for (int j = max(0, (int)floorf((p.z - R - GO)/GC)); j <= min(GN - 1, (int)floorf((p.z + R - GO)/GC)); j++) for (int i = max(0, (int)floorf((p.x - R - GO)/GC)); i <= min(GN - 1, (int)floorf((p.x + R - GO)/GC)); i++) {
+      float x = GO + (i + .5f)*GC, z = GO + (j + .5f)*GC, cy = cosf(p.yaw), sy = sinf(p.yaw), dx = x - p.x, dz = z - p.z; if (cond(dx*cy - dz*sy, dx*sy + dz*cy, rectSdf(p, x, z))) { shut.push_back(make_pair(j*GN + i, gOk[j*GN + i])); gOk[j*GN + i] = 0; } } };
+  auto unshut = [&]() { for (size_t i = shut.size(); i-- > 0; ) gOk[shut[i].first] = shut[i].second; shut.clear(); };
+  for (int k = 0; k < n; k++) if (plats[k].mon == 2) {   // the gas station: a straight road along its forecourt, joined to the road network at both ends
+    const Plat& p = plats[k];
+    Poly F; F.type = 0; for (float lx = -ST_RX - 4.f; lx <= ST_RX + 4.5f; lx += 2.f) { float x, z; local2(p, lx, ST_RZ, x, z); F.x.push_back(x); F.z.push_back(z); }
+    size_t before = polys.size(); finalizePoly(F);
+    for (int side = -1; side <= 1; side += 2) {
+      float ex, ez, fx2, fz2; local2(p, side*ST_RX, ST_RZ, ex, ez); local2(p, side*(ST_RX + 16.f), ST_RZ, fx2, fz2);
+      vector<pair<float, pair<float, float> > > cand;
+      for (int pass = 0; pass < 2 && cand.empty(); pass++) {   // a road that lies ahead on this side; with nothing there, one that can be reached by turning off in front of the station
+        auto add = [&](float x, float z) { float cy = cosf(p.yaw), sy = sinf(p.yaw), dx = x - p.x, dz = z - p.z, lx = dx*cy - dz*sy, lz = dx*sy + dz*cy;
+          if (pass == 0 ? lx*side < ST_RX + 22.f : (lz < ST_RZ + 30.f || lx*side < -ST_RX)) return; cand.push_back(make_pair(hypotf(x - ex, z - ez), make_pair(x, z))); };
+        for (size_t q = 0; q < before; q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 3) if (!gPl[cellAt(polys[q].x[a], polys[q].z[a])]) add(polys[q].x[a], polys[q].z[a]);
+        for (int i = 0; i < nn; i++) add(PX(i), PZ(i));   // (no road on this side: to an ordinary platform)
+      }
+      sort(cand.begin(), cand.end());
+      shutWhere(p, ST_RX + 20.f, [&](float lx, float lz, float sdf) { return sdf < 1.5f || (lx*side < ST_RX - 5.f && fabsf(lz - ST_RZ) < 10.f && lx*side > -ST_RX - 8.f); });
+      bool ok = false; float lx0 = 1e9f, lz0 = 1e9f; int tries = 0;
+      for (size_t e = 0; e < cand.size() && !ok && tries < 6; e++) {
+        float x = cand[e].second.first, z = cand[e].second.second; if (tries > 0 && hypotf(x - lx0, z - lz0) < 70.f) continue;
+        lx0 = x; lz0 = z; tries++; int pb = gPl[cellAt(x, z)] - 1;
+        float tail[2] = {ex, ez}; ok = route(x, z, fx2, fz2, 0, pb, k, 0, tail) >= 0.f || route(x, z, fx2, fz2, 2, pb, k, 0, tail) >= 0.f;   // the new road comes into the straight stretch from straight ahead
+      }
+      unshut();
+    }
+  }
+  for (int k = 0; k < n; k++) if (plats[k].mon && plats[k].mon != 2) {   // the warehouse and the sphere: one trail from a road (or, with no road, from a platform) straight to the entrance
+    const Plat& p = plats[k]; bool wh = p.mon == 1;
+    vector<pair<float, pair<float, float> > > src;   // where a trail may start; never inside a platform (a trail cannot leave one)
     for (size_t q = 0; q < polys.size(); q++) if (polys[q].type == 0) for (size_t a = 0; a < polys[q].x.size(); a += 3) {
-      float x = polys[q].x[a], z = polys[q].z[a]; if (gPl[cellAt(x, z)]) continue; cand.push_back(make_pair(hypotf(x - gx, z - gz), make_pair(x, z)));
+      float x = polys[q].x[a], z = polys[q].z[a]; if (!gPl[cellAt(x, z)]) src.push_back(make_pair(0.f, make_pair(x, z)));
     }
-    if (cand.empty()) for (int j = 0; j < n; j++) if (j != k) {   // no road at all: just outside the nearest platform, on the side of the monument
+    if (src.empty()) for (int j = 0; j < n; j++) if (j != k) {   // no road at all: just outside the nearest platform, on the side of the monument
       float dx = p.x - plats[j].x, dz = p.z - plats[j].z, d = hypotf(dx, dz), R = hypotf(plats[j].hx, plats[j].hz) + 10.f; if (d < R + 1.f) continue;
-      float x = plats[j].x + dx/d*R, z = plats[j].z + dz/d*R; if (!gPl[cellAt(x, z)]) cand.push_back(make_pair(d, make_pair(x, z)));
+      float x = plats[j].x + dx/d*R, z = plats[j].z + dz/d*R; if (!gPl[cellAt(x, z)]) src.push_back(make_pair(0.f, make_pair(x, z)));
     }
-    sort(cand.begin(), cand.end());
-    bool ok = false; float lx = 1e9f, lz = 1e9f; int tries = 0;
-    for (size_t e = 0; e < cand.size() && !ok && tries < 5; e++) {
-      float x = cand[e].second.first, z = cand[e].second.second; if (tries > 0 && hypotf(x - lx, z - lz) < 60.f) continue;
-      lx = x; lz = z; tries++; ok = route(x, z, gx, gz, 1, k, -1, 1) >= 0.f;
+    bool ok = false;
+    float gx[2], gz[2], ax[2], az[2]; int ng = wh ? 2 : 1;   // the entrances: the point where the trail ends and the point it comes straight from
+    if (wh) for (int e = 0; e < 2; e++) { float sg = e ? -1.f : 1.f; local2(p, sg*WH_GATE, 0.f, gx[e], gz[e]); local2(p, sg*(p.hx + 9.f), 0.f, ax[e], az[e]); }
+    else { local2(p, SPH_GX, SPH_GZ, gx[0], gz[0]); local2(p, SPH_GX, SPH_GZ + 13.f, ax[0], az[0]); }
+    vector<pair<float, pair<int, int> > > order;   // (distance, (source, entrance)), nearest first
+    for (size_t s2 = 0; s2 < src.size(); s2++) for (int e = 0; e < ng; e++) order.push_back(make_pair(hypotf(src[s2].second.first - ax[e], src[s2].second.second - az[e]), make_pair((int)s2, e)));
+    sort(order.begin(), order.end());
+    float lx0 = 1e9f, lz0 = 1e9f; int tries = 0, le = -1;
+    for (size_t o = 0; o < order.size() && !ok && tries < 8; o++) {
+      int e = order[o].second.second; float x = src[order[o].second.first].second.first, z = src[order[o].second.first].second.second;
+      if (tries > 0 && e == le && hypotf(x - lx0, z - lz0) < 60.f) continue;
+      lx0 = x; lz0 = z; le = e; tries++;
+      float tail[2] = {gx[e], gz[e]};
+      shutWhere(p, hypotf(p.hx, p.hz) + 4.f, [&](float, float, float sdf) { return sdf < 1.5f; });
+      ok = route(x, z, ax[e], az[e], 1, k, -1, 1, tail) >= 0.f;
+      if (!ok && tries >= 8) ok = route(x, z, ax[e], az[e], 2, k, -1, 1, tail) >= 0.f;
+      unshut();
     }
-    if (!ok && !cand.empty() && route(cand[0].second.first, cand[0].second.second, gx, gz, 0, k, -1, 0) < 0.f && route(cand[0].second.first, cand[0].second.second, gx, gz, 2, k, -1, 0) < 0.f) WS.unlinked++;   // no trail possible: a road, so the monument is not cut off
-    for (const auto& c : shut) gOk[c.first] = c.second;
+    if (!ok && !src.empty()) WS.unlinked++;
   }
   makeTrails(min(max(c.trails, 0), 40));
   for (size_t q = 0; q < polys.size(); q++) { if (polys[q].type == 0) { WS.nRoad++; WS.roadLen += polys[q].s.back(); } else { WS.nTrail++; WS.trailLen += polys[q].s.back(); } }
