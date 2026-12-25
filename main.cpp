@@ -124,6 +124,7 @@ EM_JS(void, monI, (int k, int i, int sh, unsigned short* dst), { var m = window.
 EM_JS(int, monMat, (int k, int i, int w), { var q = window.MONM[k].mats[i]; return w == 0 ? q.tex : (q.cut ? 1 : 0) | (q.inn ? 2 : 0); });
 EM_JS(void, monArr, (int k, int w, float* dst), { var m = window.MONM[k]; HEAPF32.set(w == 3 ? m.box : w == 4 ? m.cyl : w == 5 ? m.loot : w == 6 ? m.lad : m.floor, dst >> 2); });
 EM_JS(float, monBB, (int k, int i), { return window.MONM[k].bb[i]; });
+EM_JS(float, monShB, (int k, int i, int w), { return window.MONM[k].sh[i].b[w]; });
 EM_JS(int, monTexUp, (int id, int k, int ti), { var im = window.MONM[k].tex[ti]; if (!im) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im);
   var w = im.width, h = im.height, pot = (w & (w - 1)) == 0 && (h & (h - 1)) == 0, md = g.TEXTURE_MAG_FILTER;
   if (pot) { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); }
@@ -1289,7 +1290,7 @@ static void collidePcs() {
 }
 // ---- monuments: GPU buffers of the models + the collision lists that come with them ----
 struct MonBuf { GLuint vbo, ibo; int n, tex; bool cut, inn; };
-struct MonSh { GLuint vbo, ibo; int n; };
+struct MonSh { GLuint vbo, ibo; int n; float b[6]; };   // b: bounds in the monument's own space
 struct MonM { bool ok = false; int stage = 0, next = 0; vector<MonBuf> b; vector<MonSh> sh; vector<GLuint> tex; vector<float> box, cyl, loot, lad, floor; float R = 18.f, y0 = -1.5f, y1 = 9.f; };
 static const int NPROP = 5;   // the loot that stands in the monuments: common, military, weapon, elite crate, recycler (models NMON.. ; separate objects, so that they can be opened later)
 static const float PROPH[NPROP][3] = {{.305f, .33f, .295f}, {.5f, .155f, .21f}, {.415f, .245f, .185f}, {.5f, .215f, .235f}, {1.06f, .78f, .49f}};   // half sizes (x, y, z)
@@ -2492,7 +2493,7 @@ static void monLoadStep() {   // every frame: take over a few buffers / textures
     MonM& m = MO[k]; if (m.ok || !monRdy(k)) continue;
     if (m.stage == 0) {
       int nb = monCnt(k, 0), ns = monCnt(k, 1), nt = monCnt(k, 2), nbx = monCnt(k, 3), ncy = monCnt(k, 4);
-      m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false}); m.sh.assign(ns, MonSh{0, 0, 0}); m.tex.assign(nt, 0);
+      m.b.assign(nb, MonBuf{0, 0, 0, 0, false, false}); m.sh.assign(ns, MonSh{0, 0, 0, {0, 0, 0, 0, 0, 0}}); m.tex.assign(nt, 0);
       m.box.resize(nbx); if (nbx) monArr(k, 3, m.box.data()); m.cyl.resize(ncy); if (ncy) monArr(k, 4, m.cyl.data());
       m.loot.resize(monCnt(k, 5)); if (!m.loot.empty()) monArr(k, 5, m.loot.data()); m.lad.resize(monCnt(k, 6)); if (!m.lad.empty()) monArr(k, 6, m.lad.data());
       m.floor.resize(monCnt(k, 7)); if (!m.floor.empty()) monArr(k, 7, m.floor.data());
@@ -2513,17 +2514,21 @@ static void monLoadStep() {   // every frame: take over a few buffers / textures
       GLuint vb, ib; glGenBuffers(1, &vb); glGenBuffers(1, &ib);
       glBindBuffer(GL_ARRAY_BUFFER, vb); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)v.size()*4, v.data(), GL_STATIC_DRAW);
       glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni*2, ix.data(), GL_STATIC_DRAW);
-      if (shd) m.sh[j] = MonSh{vb, ib, ni}; else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0}; }
+      if (shd) { m.sh[j] = MonSh{vb, ib, ni, {0, 0, 0, 0, 0, 0}}; for (int q = 0; q < 6; q++) m.sh[j].b[q] = monShB(k, j, q); } else { int fl = monMat(k, j, 1); m.b[j] = MonBuf{vb, ib, ni, monMat(k, j, 0), (fl & 1) != 0, (fl & 2) != 0}; }
     }
     glBindBuffer(GL_ARRAY_BUFFER, streamVbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); attribs();
     if (m.next >= total) { monFree(k); m.ok = true; if (!m.floor.empty()) grassStale(); }   // grass that was made before the floor was known is made again
   }
 }
-static void monDraw(const Plat& p, bool shadow) {   // one monument model at its platform; the shadow pass takes the merged opaque outside, the main pass one draw per material (texture)
+static void monDraw(const Plat& p, bool shadow, const Frus& f) {   // one monument model at its platform; the shadow pass takes the merged opaque outside, the main pass one draw per material (texture)
   MonM& m = MO[p.mon - 1]; if (!m.ok) return;
   float c = cosf(p.yaw), s = sinf(p.yaw), M[16] = {c, 0, -s, 0,  0, 1, 0, 0,  s, 0, c, 0,  p.x, p.h, p.z, 1}; int um = shadow ? U_SMM : U_MM, v0 = curV;
   uMat(um, M);
-  if (shadow) for (const MonSh& q : m.sh) { glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
+  if (shadow) for (const MonSh& q : m.sh) {   // only the pieces that reach into this tile of the shadow map
+    float lx = (q.b[0] + q.b[3])*.5f, lz = (q.b[2] + q.b[5])*.5f, hx = (q.b[3] - q.b[0])*.5f, hz = (q.b[5] - q.b[2])*.5f;
+    float wx = p.x + lx*c + lz*s, wz = p.z - lx*s + lz*c, ex = fabsf(c)*hx + fabsf(s)*hz, ez = fabsf(s)*hx + fabsf(c)*hz;
+    if (!inFrus(f, wx - ex, p.h + q.b[1], wz - ez, wx + ex, p.h + q.b[4], wz + ez)) continue;
+    glBindBuffer(GL_ARRAY_BUFFER, q.vbo); attribs(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glDrawElements(GL_TRIANGLES, q.n, GL_UNSIGNED_SHORT, 0); }
   else {
     float dx = p.x - px, dz = p.z - pz; bool near = dx*dx + dz*dz < 3600.f;   // the inside (machines, shelves, crates) only within 60 m
     glActiveTexture(GL_TEXTURE2);
@@ -2548,7 +2553,7 @@ static void drawPlats(const Frus& f, bool shadow) {
   for (size_t i = 0; i < plats.size(); i++) { const Plat& p = plats[i]; float dx = p.x - px, dz = p.z - pz;
     if (p.mon) { if (dbgF & 256) continue; float R = MO[p.mon - 1].R, far = 110.f + R; if (!shadow && dx*dx + dz*dz > far*far) continue;
       if (!inFrus(f, p.x - R, p.h + MO[p.mon - 1].y0, p.z - R, p.x + R, p.h + MO[p.mon - 1].y1, p.z + R)) continue;
-      monDraw(p, shadow); continue; }
+      monDraw(p, shadow, f); continue; }
     if (!shadow && dx*dx + dz*dz > 25600.f) continue;
     if (!inFrus(f, p.x - 16.f, p.h - 1.f, p.z - 16.f, p.x + 16.f, p.h + 8.f, p.z + 16.f)) continue;
     if (!pmesh[i].n) platBuild(i); bufDraw(pmesh[i].vbo, pmesh[i].n); }
@@ -2658,7 +2663,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
     }
     // Small wildflower patches: clumped spatial noise, with a few color varieties and a tiny green stem.
     float flower = vn(gx+11,gz+3), flowerPatch = vn((int)floorf(x*.13f+4),(int)floorf(z*.13f-9));
-    if (rc < .02f && flowerPatch > .48f && flower > (lod==0 ? .92f : .96f)) {
+    if (rc < .02f && flowerPatch > .48f && flower > (lod==0 ? .92f : .96f) && !monFloorAt(x, z)) {
       float fx=x+(vn(gx+23,gz)-.5f)*.34f, fz=z+(vn(gx,gz+23)-.5f)*.34f, fh=h+baseH*.9f;
       float cq=vn(gx+31,gz+17), fr=cq<.34f?1.f:cq<.68f?.5f:1.f, fg=cq<.34f?.78f:cq<.68f?.4f:.42f, fb=cq<.34f?.2f:cq<.68f?.95f:.85f;   // yellow, blue-violet, pink: no near-white petals (they read as white dots on the ground)
       tv(fx-.018f, h, fz, .12f,.28f,.08f); tv(fx+.018f, h, fz, .12f,.28f,.08f); tv(fx, fh*.55f+h*.45f, fz, .18f,.38f,.1f);

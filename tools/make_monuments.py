@@ -9,7 +9,7 @@ are simplified for the iPad (tools/simplify.cpp), tiny details are dropped, the 
 collision boxes, ladders and doors are prepared for the game.
 
 A .mon file: b'MON1', u32 length of the JSON, the JSON (padded to 4 bytes), the binary data.
-JSON: {tex: [[off, len]], mats: [{t, cut, inn, v: [off, count], i: [off, count]}], sh: [{v, i}],
+JSON: {tex: [[off, len]], mats: [{t, cut, inn, v: [off, count], i: [off, count]}], sh: [{v, i, b: bounds}],
        box: [x, y, z, hx, hy, hz, yaw ...], cyl: [x, z, r, y0, y1 ...], bb: [...], loot: [[type, x, y, z, yaw]],
        lad: [[x0, y0, z0, x1, y1, z1, exit x, exit y, exit z]], floor: [x0, z0, nx, nz, 0/1 per 1 m cell ...]};
 a vertex is 6 floats x y z u v code.
@@ -414,12 +414,30 @@ def build(src, cfg, prop=False):
         comp, ext = components(V, T)   # thin bars and small bits cast shadows that are not seen: only what has some width, or is very long
         T = T[((np.sort(ext, axis=1)[:, 1] > .25) | (np.linalg.norm(ext, axis=1) > 6))[comp]]
         T = simplify(V, T, len(T) * cfg.get('shd_ratio', .15), cfg['err'] * 7)
-        for cv, ct in chunks(V, T):
-            out = np.zeros((len(cv), 6), np.float32)
-            out[:, :3] = cv[:, :3]
-            out[:, 5] = 20
-            sh.append({'v': out, 'i': ct.astype(np.uint16).reshape(-1)})
-            shtris += len(ct)
+        xz = V[T][:, :, [0, 2]]   # split into squares on the ground: a shadow tile then draws only the pieces that reach it
+        mid = xz.mean(axis=1)
+        big = (np.ptp(xz, axis=1).max(axis=1) > SH_CELL * .5)   # long triangles go together, so they do not stretch the squares
+        cell = np.floor(mid / SH_CELL).astype(int)
+        groups_sh = [np.flatnonzero((cell == key).all(axis=1) & ~big) for key in np.unique(cell, axis=0)]
+        groups_sh = [g for g in groups_sh if len(g)]
+        while len(groups_sh) > 1:   # a square with only a few triangles joins its nearest neighbour: fewer draw calls
+            k = min(range(len(groups_sh)), key=lambda i: len(groups_sh[i]))
+            if len(groups_sh[k]) >= 200:
+                break
+            small = groups_sh.pop(k)
+            centre = mid[small].mean(axis=0)
+            near = min(range(len(groups_sh)), key=lambda i: np.linalg.norm(mid[groups_sh[i]].mean(axis=0) - centre))
+            groups_sh[near] = np.concatenate([groups_sh[near], small])
+        if big.any():
+            groups_sh.append(np.flatnonzero(big))
+        for ids in groups_sh:
+            for cv, ct in chunks(V, T[ids]):
+                out = np.zeros((len(cv), 6), np.float32)
+                out[:, :3] = cv[:, :3]
+                out[:, 5] = 20
+                bb = [round(float(x), 2) for x in list(cv[:, :3].min(axis=0)) + list(cv[:, :3].max(axis=0))]
+                sh.append({'v': out, 'i': ct.astype(np.uint16).reshape(-1), 'b': bb})
+                shtris += len(ct)
 
     box, cyl, loot, lad = [], [], [], []
     floor = [] if prop or not flat else floor_mask(np.vstack(flat))
@@ -549,7 +567,7 @@ def write(path, m):
         js['mats'].append({'t': q['t'], 'cut': q['cut'], 'inn': q['inn'],
                            'v': [put(q['v'].astype('<f4').tobytes()), len(q['v'])], 'i': [put(q['i'].astype('<u2').tobytes()), len(q['i'])]})
     for q in m['sh']:
-        js['sh'].append({'v': [put(q['v'].astype('<f4').tobytes()), len(q['v'])], 'i': [put(q['i'].astype('<u2').tobytes()), len(q['i'])]})
+        js['sh'].append({'b': q['b'], 'v': [put(q['v'].astype('<f4').tobytes()), len(q['v'])], 'i': [put(q['i'].astype('<u2').tobytes()), len(q['i'])]})
     j = json.dumps(js, separators=(',', ':')).encode()
     while len(j) % 4:
         j += b' '
@@ -557,6 +575,8 @@ def write(path, m):
     with open(path, 'wb') as f:
         f.write(b'MON1' + struct.pack('<I', len(j)) + j + blob)
 
+
+SH_CELL = 22.0   # metres: the shadow mesh of a monument is cut into squares of this size
 
 MONUMENTS = {
     'warehouse': ('models/Monuments/Basic/Warehouse.glb', dict(
