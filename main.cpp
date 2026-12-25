@@ -1640,7 +1640,7 @@ static void updHammer() {
 }
 static void updGhost() {
   float ev9 = gf(9), ev10 = gf(10); int g8 = gk(8), sel = mode == 1 ? ((g8 >= 1 && g8 <= 10) ? BPT[g8 - 1] : -1) : mode == 2 ? 7 : mode == 5 ? 11 : (mode >= 6 && mode <= 8) ? 12 + mode - 6 : -1;
-  gh.on = false; gh.hm = false; gh.tier = 0; gh.open = 0.f; if (!mReady) return;
+  gh.on = false; gh.hm = false; gh.tier = 0; gh.open = 0.f; if (!mReady || ugDeep(py)) return;
   if (mode == 4) { updHammer(); return; }
   if (sel < 0) return;
   static float irot = 0.f;   // the extra turn of a thing (a quarter per tap) on top of «its front towards the player»
@@ -3320,7 +3320,7 @@ static void sparkBuild(NChunk* c, int k) {
 }
 static void sparkFocus() {   // every frame: the nearest tree / boulder in front of the player gets its weak spot (rebuilt only when the node or its hit points change)
   NChunk* bc = 0; int bi = -1; float bd = 7.5f, fx = -sinf(yaw), fz = -cosf(yaw), cxn = floorf(px/NCS), czn = floorf(pz/NCS);
-  if (mode == 0 && !invOpen) for (int j = (int)czn - 1; j <= (int)czn + 1; j++) for (int i = (int)cxn - 1; i <= (int)cxn + 1; i++) {
+  if (mode == 0 && !invOpen && ugP < 0) for (int j = (int)czn - 1; j <= (int)czn + 1; j++) for (int i = (int)cxn - 1; i <= (int)cxn + 1; i++) {
     NChunk* c = ncFind(i, j); if (!c) continue;
     for (int k = 0; k < c->n; k++) {
       int ty = c->type[k]; if (c->hp[k] <= 0) continue; if (ty >= 20) { int kd = SPC[ty - 20].kind; if (kd == 1 || kd == 2) continue; }
@@ -3338,6 +3338,7 @@ static bool sparkHit(NChunk* c, int k, const float* o, const float* d, float bt)
 }
 static void act() {
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
+  if (ugDeep(py)) { say("Мимо"); sfx(5); return; }   // in the tunnel nothing of the surface can be struck or built
   if (mode == 4) { hammerAct(); return; }   // the mallet: upgrade / rotate / demolish the piece under the crosshair
   if (mode == 1 || mode == 2 || mode >= 5) { place(); return; }   // mode: 0 axe, 1 building plan, 2 door, 3 empty hands / any other item, 4 mallet
   for (int i : pdoor) { Pc& d = pcs[i]; float dx = d.x - px, dz = d.z - pz, dd = hypotf(dx, dz); if (dd < 3.2f && dx*fx + dz*fz > .4f*dd) { d.tgt = d.tgt > .5f ? 0.f : 1.f; return; } }
