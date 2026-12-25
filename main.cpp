@@ -1363,6 +1363,7 @@ static const int NPROP = 5;   // the loot that stands in the monuments: common, 
 static const float PROPH[NPROP][3] = {{.44f, .475f, .425f}, {.67f, .21f, .285f}, {.58f, .34f, .255f}, {.7f, .3f, .33f}, {1.06f, .78f, .49f}};   // half sizes (x, y, z)
 static MonM MO[NMON + NPROP];
 static const float DEG2RAD = .0174532925f;
+static int ugP = -1; static float ugStand = 0.f;   // ugStand: the floor under his feet while he is in there (what is well above it is over his head)
 static void monCollide() {   // walls, machines and crates of the models: the same push-out as for building walls; low things (up to a step) are walked over
   for (size_t q = 0; q < plats.size(); q++) {
     const Plat& p = plats[q]; if (!p.mon) continue; const MonM& m = MO[p.mon - 1]; if (m.box.empty() && m.cyl.empty()) continue;
@@ -1370,6 +1371,7 @@ static void monCollide() {   // walls, machines and crates of the models: the sa
     float c = cosf(p.yaw), s = sinf(p.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, ly = py - p.h;
     for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
       const float* b = &m.box[k]; float top = b[1] + b[4], bot = b[1] - b[4]; if (ly >= top - STEP || ly + 1.8f <= bot) continue;
+      if (ugP == (int)q && p.h + bot >= ugStand + 1.75f) continue;   // under the ground a car or a roof over his head stops the jump (ugCeil), it does not push him sideways
       float r = fmaxf(b[3], b[5]) * 1.5f + .6f; if (fabsf(lx - b[0]) > r || fabsf(lz - b[2]) > r) continue;
       pushOBB(px, pz, p.x + b[0]*c + b[2]*s, p.z - b[0]*s + b[2]*c, p.yaw + b[6]*DEG2RAD, b[3], b[5]);
     }
@@ -1410,7 +1412,6 @@ static bool monFloorAt(float x, float z) {   // does a monument's own floor cove
 }
 // Under the ground of a monument (ug = opening x0, x1, z0, z1, tunnel area x0, x1, z0, z1, floor, ceiling; the station has a pit, a shaft and a tunnel). The player gets in only through the
 // opening and stays "below" while he is inside the area and lower than the ground; there the floor comes from the model's boxes instead of the terrain.
-static int ugP = -1;
 static bool ugLocal(const Plat& p, float x, float z, float& lx, float& lz) { float c = cosf(p.yaw), s = sinf(p.yaw), dx = x - p.x, dz = z - p.z; lx = dx*c - dz*s; lz = dx*s + dz*c; return true; }
 static void ugStep(float x, float z, float feet) {
   int was = ugP; ugP = -1;
@@ -1424,10 +1425,15 @@ static void ugStep(float x, float z, float feet) {
 }
 static float ugFloorY() { return plats[ugP].h + MO[plats[ugP].mon - 1].ug[8] - .02f; }
 static bool ugDeep(float feet) { return ugP >= 0 && ugP < (int)plats.size() && plats[ugP].mon && feet < plats[ugP].h - 2.f; }   // in the shaft or the tunnel: nothing of the surface reaches him
-static float ugCeil(float x, float z, float feet) {   // the roof of the tunnel (the shaft under the opening has none)
-  if (!ugDeep(feet)) return 1e9f;
-  const Plat& p = plats[ugP]; const vector<float>& u = MO[p.mon - 1].ug; float lx, lz; ugLocal(p, x, z, lx, lz);
-  return (lx > u[0] - .3f && lx < u[1] + .3f && lz > u[2] - .3f && lz < u[3] + .3f) ? 1e9f : p.h + u[9];
+static float ugCeil(float x, float z, float feet) {   // the lowest thing over his head while he is under the ground: the roof of the tunnel, the car over the pit
+  if (ugP < 0 || ugP >= (int)plats.size() || !plats[ugP].mon) return 1e9f;
+  const Plat& p = plats[ugP]; const MonM& m = MO[p.mon - 1]; float lx, lz, best = 1e9f; ugLocal(p, x, z, lx, lz);
+  for (size_t k = 0; k + 6 < m.box.size(); k += 7) {
+    const float* b = &m.box[k]; float bot = p.h + b[1] - b[4]; if (bot < ugStand + 1.75f || bot >= best || bot <= feet + .3f) continue;
+    float ca = cosf(b[6]*DEG2RAD), sa = sinf(b[6]*DEG2RAD), ex = lx - b[0], ez = lz - b[2];
+    if (fabsf(ex*ca - ez*sa) < b[3] + .2f && fabsf(ex*sa + ez*ca) < b[5] + .2f) best = bot - .02f;
+  }
+  return best;
 }
 // Ladders of the monuments: walk into one pushing forward to take hold of it; forward climbs (down when looking down), back goes down, «jump» or a sideways push lets go.
 static int ladP = -1; static size_t ladK = 0;
@@ -2240,7 +2246,7 @@ static void update(float dt) {
   collidePcs(); } monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
   ugStep(px, pz, py);
-  sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, ugP >= 0 ? ugFloorY() : meshH(px, pz)); if (gy < WL - 1.2f && ugP < 0) gy = WL - 1.2f;   // deep water carries him: he floats with the water at his chest
+  sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, ugP >= 0 ? ugFloorY() : meshH(px, pz)); if (gy < WL - 1.2f && ugP < 0) gy = WL - 1.2f; ugStand = gy;   // deep water carries him: he floats with the water at his chest
   bool jb = gk(1), lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, jb, gy, ox, oz);
   bool jmp = false; if (!lad && jb && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
   float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; if (!lad) { vy -= 20*dt; py += vy*dt; } if (lad) {} else if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
