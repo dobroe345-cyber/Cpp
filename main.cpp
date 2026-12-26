@@ -84,7 +84,13 @@ EM_JS(void, cpuOut, (double ms), { var w = window; w.CPUA = (w.CPUA || 0) + ms; 
 static float px = 0, py = 0, pz = 0, vy = 0, yaw = 0, pitch = 0, hp = 100, food = 100;
 static float crK = 0.f;   // 0..1: crouched (the page's «Присесть» button): the eye is lower, the walk slower
 static bool runOn = false;   // running: only with the «Бег» button held on (the stick alone just walks)
-static inline float eyeH() { return 1.7f - .45f*crK; }   // height of the eye over the feet
+// The jump (heights in units = metres): a rise of 1.3 with a quicker fall, speed kept in the air, a short grace after an edge and before landing, and a camera that
+// eases over steps and gives a little when he lands. Ledges up to STEP above the feet are climbed onto from the top of the jump.
+static const float JUMPH = 1.3f, GUP = 18.f, GDN = 21.f, JUMPV = 6.84f, AIRACC = 12.f;   // JUMPV = sqrt(2*GUP*JUMPH)
+static bool airS = false; static float airT = 0.f, jbufT = 0.f, coyT = 0.f, landT = 9.f, hvx = 0.f, hvz = 0.f;   // airS: off the ground | jbufT: jump pressed a moment ago | coyT: just left an edge | landT: since the last landing
+static float eyeS = 0.f, dipY = 0.f, dipV = 0.f;   // eyeS: the eye catching up after a step | dipY / dipV: the spring of the landing
+static void moveReset() { vy = 0.f; airS = false; airT = jbufT = coyT = hvx = hvz = eyeS = dipY = dipV = 0.f; landT = 9.f; }   // teleport, respawn, a new world
+static inline float eyeH() { return 1.7f - .45f*crK + eyeS + dipY; }   // height of the eye over the feet
 static float snowI = 0.f;   // snowfall / winter weather 0..1 (fog, grey sky, thick clouds, snowflakes)
 static int invOpen = 0;   // inventory screen is open (set by the page: window.G[13])
 static float tod = .1f, cd = 0, hudT = 0, msgT = 0; static int wood = 1000, stone = 1000, metal = 1000, sulfur = 1000, hqm = 1000, mode = 0; static float thirst = 100;   // for building: 1000 of every (smelted) resource to start with
@@ -146,7 +152,7 @@ EM_JS(void, tpHist, (int* a, int n), { window.TPH = Array.from(HEAP32.subarray(a
 EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
 EM_JS(void, hlInfo, (float a, float b, float c, float d, float e), { window.HL = [a, b, c, d, e]; });   // test hook (only while window.PCD is set): the mallet glow [live, strength, r, g, b]
-EM_JS(void, pyInfo, (float y, float vy), { window.PY = [y, vy]; });
+EM_JS(void, pyInfo, (float y, float vy, float eye), { window.PY = [y, vy, eye]; });
 EM_JS(int, rdGet, (int* o), { var t = window.RD; if (!t) return 0; window.RD = null; for (var i = 0; i < 8; i++) HEAP32[(o >> 2) + i] = t[i] | 0; return 1; });   // the page spends resources (crafting): window.RD = [wood, stone, metal, sulfur, hqm, metal ore, sulfur ore, hqm ore] is ADDED once (negative = spent)
 EM_JS(void, flInfo, (float* f, int n, float* t, int m), { window.FL = Array.from(HEAPF32.subarray(f >> 2, (f >> 2) + n)); window.TN = Array.from(HEAPF32.subarray(t >> 2, (t >> 2) + m)); });   // test hook (only while window.PCD is set): window.FL = felled trees [state, foot x y z, tilt, middle x z, speed across, speed along, pitch, kg, weight] x n, window.TN = trees around [x y z type scale dist] x n   // test hook (only while window.PCD is set): the player's feet height and vertical speed
 EM_JS(void, aud, (int sf, int sp, int bu, float td, int jm), { if (window.audioState) window.audioState(sf, sp, bu, td, jm); });
@@ -1976,6 +1982,7 @@ static void qrot(const float* q, const float* v, float* o) {   // v + 2 u x (u x
   float cx = q[1]*v[2] - q[2]*v[1] + q[3]*v[0], cy = q[2]*v[0] - q[0]*v[2] + q[3]*v[1], cz = q[0]*v[1] - q[1]*v[0] + q[3]*v[2];
   o[0] = v[0] + 2*(q[1]*cz - q[2]*cy); o[1] = v[1] + 2*(q[2]*cx - q[0]*cz); o[2] = v[2] + 2*(q[0]*cy - q[1]*cx);
 }
+static void plyPose(int clip, float t, float* Q, float* T);
 static void plyLoad() {
   if (ply.tried) return;
   int n = plyN(); if (n < 200) return;
@@ -1998,6 +2005,17 @@ static void plyLoad() {
     if (!strcmp(k.name, "idle")) ply.idle = c; else if (!strcmp(k.name, "walk")) ply.walk = c; else if (!strcmp(k.name, "run")) ply.run = c; else if (!strcmp(k.name, "jump")) ply.jump = c; else if (!strcmp(k.name, "crouch")) ply.cr = c; else if (!strcmp(k.name, "crwalk")) ply.crw = c;
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c; else if (!strcmp(k.name, "sleep1")) ply.sl[0] = c; else if (!strcmp(k.name, "sleep2")) ply.sl[1] = c;
     ply.c.push_back(k);
+  }
+  if (ply.jump > 0 && ply.idle >= 0 && !ply.c[ply.jump].tr.empty()) {
+    auto low = [&](int clip, int f) {   // the lowest joint of the pose of frame f
+      static float Q[80*4], T[80*3], Gq[80*4], Gt[80*3]; plyPose(clip, (f + .001f)/ply.c[clip].fps, Q, T); float m = 1e9f;
+      for (int i = 0; i < ply.nB; i++) { int par = ply.b[i].par;
+        if (par < 0) { memcpy(&Gq[i*4], &Q[i*4], 16); memcpy(&Gt[i*3], &T[i*3], 12); }
+        else { qmul(&Gq[par*4], &Q[i*4], &Gq[i*4]); float r[3]; qrot(&Gq[par*4], &T[i*3], r); for (int k = 0; k < 3; k++) Gt[i*3 + k] = Gt[par*3 + k] + r[k]; }
+        m = fminf(m, Gt[i*3 + 1]); }
+      return m; };
+    PlyClip& k = ply.c[ply.jump]; float rest = low(ply.idle, 0); vector<float> off(k.nF); for (int f = 0; f < k.nF; f++) off[f] = low(ply.jump, f) - rest;
+    for (int j = 0; j < k.nT; j++) if (ply.b[k.tb[j]].par < 0) for (int f = 0; f < k.nF; f++) k.tr[((size_t)j*k.nF + f)*3 + 1] -= off[f];
   }
   const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec4 hq;uniform vec2 hy;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
@@ -2184,7 +2202,7 @@ static void update(float dt) {
   PROF_SCOPE(1);
   { int d[8]; if (rdGet(d)) { wood = max(0, wood + d[0]); stone = max(0, stone + d[1]); metal = max(0, metal + d[2]); sulfur = max(0, sulfur + d[3]); hqm = max(0, hqm + d[4]); mOre = max(0, mOre + d[5]); sOre = max(0, sOre + d[6]); hOre = max(0, hOre + d[7]); } }
   { int r[8]; if (rsGet(r)) { wood = r[0]; stone = r[1]; metal = r[2]; sulfur = r[3]; hqm = r[4]; mOre = r[5]; sOre = r[6]; hOre = r[7]; } static int lastN = -1; if ((int)pcs.size() != lastN) { lastN = (int)pcs.size(); pcInfo(lastN); } if (pcDbg()) dustInfo((int)dust.size()); 
-  if (pcDbg()) { pyInfo(py, vy); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier, pcs[i].open); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0, 0); } }
+  if (pcDbg()) { pyInfo(py, vy, py + eyeH()); static int dc = 0; if (++dc % 20 == 0) { for (size_t i = 0; i < pcs.size(); i++) pcDump((int)i, pcs[i].type, pcs[i].x, pcs[i].y, pcs[i].z, pcs[i].yaw, pcs[i].tier, pcs[i].open); if (pcs.empty()) pcDump(0, -1, 0, 0, 0, 0, 0, 0); } }
   }
 
   { float t[8]; if (tpGet(t)) {   // [x, z, yaw, pitch] = go there | [bioMin, bioMax, hMin, yaw, 1, pitch] = go to the first spot with a good stand of plants in that biome range
@@ -2222,7 +2240,7 @@ static void update(float dt) {
       if (t[4] > .5f) { bool hit = false; for (float r = 40.f; r < WE*.9f && !hit; r += 14.f) for (float a = 0.f; a < 6.28f && !hit; a += .09f) { float x = r*cosf(a), z = r*sinf(a), h = hgt(x, z), b = biomeAt(x, z);
           if (b >= t[0] && b <= t[1] && h >= t[2] && h < (t[6] > 0.f ? t[6] : 25.f) && fabsf(hgt(x + 3.f, z) - h) < .6f && fabsf(hgt(x, z + 3.f) - h) < .6f && fabsf(hgt(x - 3.f, z) - h) < .6f && fabsf(hgt(x, z - 3.f) - h) < .6f && !blockedAt(x, z) && (t[6] > 0.f || (pn(x*.018f + 31.f, z*.018f - 17.f) > .6f && pn(x*.055f - 8.f, z*.055f + 12.f) < .6f))) { t[0] = x; t[1] = z; t[2] = t[3]; t[3] = t[5]; hit = true; } }
         if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; } }
-      px = t[0]; pz = t[1]; yaw = t[2]; pitch = t[3]; streamWorld(true); py = meshH(px, pz); vy = 0; tpInfo(px, pz, py, biomeAt(px, pz));
+      px = t[0]; pz = t[1]; yaw = t[2]; pitch = t[3]; streamWorld(true); py = meshH(px, pz); moveReset(); tpInfo(px, pz, py, biomeAt(px, pz));
       { static int hist[48]; memset(hist, 0, sizeof hist); int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
         for (int j = cz - 1; j <= cz + 1; j++) for (int i = cx - 1; i <= cx + 1; i++) { NChunk* c = ncFind(i, j); if (!c) continue; for (int k = 0; k < c->n; k++) { float dx = c->x[k] - px, dz = c->z[k] - pz; if (dx*dx + dz*dz < 6400.f && c->type[k] < 48) hist[c->type[k]]++; } }
         tpHist(hist, 48); } } }
@@ -2244,7 +2262,7 @@ static void update(float dt) {
     deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
   if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
   if (slp == 3 && gk(16)) {   // the respawn button of the death screen
-    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = hqm = 1000; mOre = sOre = hOre = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); vy = 0; aliveT = 0.f;
+    hp = 100; food = 100; thirst = 100; wood = stone = metal = sulfur = hqm = 1000; mOre = sOre = hOre = 0; nextSpawn(); px = spX; pz = spZ; yaw = spYaw; pitch = 0; streamWorld(true); py = meshH(px, pz); moveReset(); aliveT = 0.f;
     slp = 1; slK = 1.f; slDk = 0.f; slYaw = yaw + 3.14159265f; slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = 0; deathInfo(0, 0, 0, 0, 0); sleepInfo(1); }
   if (slp == 1) { slT += dt; if (slT > slNext) { slT = 0.f; slNext = 10.f + 20.f*slRnd(); slAnim = slRnd() < .5f ? 0 : 1; } }   // the sleeper switches between the two lying clips every 10..30 s
   if (slp == 1 || slp == 3) { slK = fminf(1.f, slK + dt/(slp == 3 ? 1.6f : .6f)); slDk = fmaxf(0.f, fminf(1.f, slDk + (slp == 3 ? dt/2.5f : -dt/.6f))); }
@@ -2265,39 +2283,69 @@ static void update(float dt) {
   if (slp > 0) { sx = sy = lkx = lky = 0.f; }   // asleep / waking / dead: no control
   if (slp == 0 && !invOpen) { yaw -= lkx*.006f; pitch = fminf(fmaxf(pitch - lky*.006f, -1.4f), 1.4f); }
   float fx = -sinf(yaw), fz = -cosf(yaw), rx = cosf(yaw), rz = -sinf(yaw), sp = 5.f*(runOn ? 1.4f : 1.f)*(1.f - .43f*wetK);   // wading in the sea: up to 43% slower when the water is a unit deep
-  float ox = px, oz = pz; px += (fx*-sy + rx*sx)*sp*dt; pz += (fz*-sy + rz*sx)*sp*dt;
+  float ox = px, oz = pz;
+  {   // on the ground he goes where the stick says at once; in the air he keeps the speed of the take-off and only steers it
+    float wx = (fx*-sy + rx*sx)*sp, wz = (fz*-sy + rz*sx)*sp;
+    if (!airS) { hvx = wx; hvz = wz; }
+    else if (wx*wx + wz*wz > .01f) { float dx = wx - hvx, dz = wz - hvz, d = hypotf(dx, dz), st = AIRACC*dt; if (d <= st) { hvx = wx; hvz = wz; } else { hvx += dx/d*st; hvz += dz/d*st; } }
+    px += hvx*dt; pz += hvz*dt; }
   bool deep = ugDeep(py);   // in the tunnel under a monument: trees, rocks and buildings above do not push him
   { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); if (!deep) fellCollide(); } { PROF_SCOPE(21); if (!deep) cragStep(); }
   { PROF_SCOPE(22); if (!deep) { for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
   collidePcs(); } monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
+  if (airS && dt > 1e-4f) { float ax = (px - ox)/dt, az = (pz - oz)/dt; if (ax*ax + az*az < hvx*hvx + hvz*hvz - .01f) { hvx = ax; hvz = az; } }   // the speed a wall stops is lost
   ugStep(px, pz, py);
-  sfOx = ox; sfOz = oz; float gy = surfaceY(px, pz, py, ugP >= 0 ? ugFloorY() : meshH(px, pz)); if (gy < WL - 1.2f && ugP < 0) gy = WL - 1.2f; ugStand = gy;   // deep water carries him: he floats with the water at his chest
-  bool jb = gk(1), lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, jb, gy, ox, oz);
-  bool jmp = false; if (!lad && jb && !invOpen && slp == 0 && py <= gy + .01f) { vy = 7.8f; jmp = true; }
-  float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy; if (!lad) { vy -= 20*dt; py += vy*dt; } if (lad) {} else if (py < gy + .25f && vy <= 0) { py = gy; vy = 0; }
-  else if (vy > 0 && py0 < gy && gy > meshH(px, pz) + .45f && py >= gy - .3f && gy + Hc <= headRoom(px, pz, gy) + .01f) { py = gy; vy = 0; }   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
-  { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling   // a ledge (the top of a half / low wall, a wardrobe) reached from below with a jump: the player hops onto it instead of flying over
+  sfOx = ox; sfOz = oz; float tm = ugP >= 0 ? ugFloorY() : meshH(px, pz), gy = surfaceY(px, pz, py, tm); if (gy < WL - 1.2f && ugP < 0) gy = WL - 1.2f; ugStand = gy;   // deep water carries him: he floats with the water at his chest
+  bool jb = gk(1), lad = ladderStep(dt, slp == 0 && !invOpen, -sy, sx, jb, gy, ox, oz), jmp = false;
+  float py0 = py, Hc = crS ? BHC : BHS, vyIn = vy;
+  { static bool wasLad = false; jbufT = jb ? .15f : jbufT - dt;   // pressed a little before landing: he still jumps
+    if (lad || wasLad || invOpen || slp != 0) jbufT = coyT = 0.f; wasLad = lad; }
+  landT = fminf(landT + dt, 9.f);
+  if (lad) { airS = false; hvx = hvz = 0.f; }
+  else {
+    if (!airS && vy > .5f) { airS = true; airT = 0.f; }   // thrown up from outside (a falling tree)
+    if (!airS && gy < py - .35f) { airS = true; airT = 0.f; vy = 0.f; coyT = .1f; }   // walked off an edge: he falls, and for a moment can still jump
+    if (jbufT > 0.f && (!airS || coyT > 0.f)) { vy = JUMPV; airS = true; airT = 0.f; jbufT = coyT = 0.f; jmp = true; dipV -= .5f; }
+    if (airS) {
+      airT += dt; coyT -= dt;
+      float g = vy > 0.f ? GUP : GDN; py += vy*dt - .5f*g*dt*dt; vy = fmaxf(vy - g*dt, -30.f);   // the exact path: the same height at any frame rate
+      if (py < tm) py = tm;   // never under the ground itself
+      if (py <= gy && vy <= 2.5f) {   // on the ground, or (near the top of the jump and after it) a ledge within reach
+        bool up = gy > py + .02f && gy > tm + .45f;
+        if (!up || gy + Hc <= headRoom(px, pz, gy) + .01f) {   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
+          float hit = fmaxf(-vy, 0.f); if (up) eyeS -= gy - py;   // climbing up: the eye follows smoothly, no jerk
+          py = gy; vy = 0.f; airS = false;
+          if (hit > 2.5f) { dipV -= fminf(hit, 14.f)*.45f; landT = 0.f; } } }
+    } else {   // on his feet: follows the ground; a step up or down is eased for the eye
+      float d = gy - py; if (fabsf(d) > .14f && fabsf(d) < .75f) eyeS -= d; py = gy; vy = 0.f; }
+  }
+  { float hr = headRoom(px, pz, py0); if (hr < 1e8f && py + Hc > hr) { py = fmaxf(hr - Hc, airS ? tm : gy); if (vy > 0) vy = 0; } }   // the head hits the ceiling
+  { const float K = 14.f; float e = expf(-K*dt), c = dipV + K*dipY; dipY = (dipY + c*dt)*e; dipV = (dipV - K*c*dt)*e;   // the landing spring (critically damped)
+    eyeS = fminf(fmaxf(eyeS, -.75f), .75f)*expf(-12.f*dt); }
   snowSteps(px, pz, ox, oz, py, gy, jmp, hypotf(sx, sy), dt);
   {   // the sea (the "Дикий берег" project): wading slows him down (wetK), every step stirs a ring .68 ahead and throws spray, a fall into the water is a big splash
     static float wT = 0.f; bool inW = py <= WL + .01f && ugP < 0, mvg = hypotf(px - ox, pz - oz) > .001f;
     wetK = fminf(fmaxf((WL - meshH(px, pz))/1.55f, 0.f), 1.f); wetMv = inW && mvg;
-    float imp = (ugP < 0 && py0 > WL && py <= WL) ? -(vyIn - 20.f*dt) : 0.f;
+    float imp = (ugP < 0 && py0 > WL && py <= WL) ? -(vyIn - GDN*dt) : 0.f;
     wT -= dt;
     if (inW && ((mvg && wT <= 0.f) || imp > 1.f)) { wT = .24f - (runOn ? .1f : 0.f);
       float dx = fx*-sy + rx*sx, dz = fz*-sy + rz*sx, l = hypotf(dx, dz); if (l > 1e-4f) { dx /= l; dz /= l; } else dx = dz = 0.f;
       stepSplash(px + dx*.68f, pz + dz*.68f, imp > 1.f, runOn); }
   }
   if (ply.ready) {   // animation state of the player model: idle / walk / run / jump (the inventory always shows idle)
-    float mg = hypotf(sx, sy); bool air = py > gy + .15f;
+    float mg = hypotf(sx, sy); bool air = airS && (vy > 1.f || airT > .12f);
     int rq = gk(14);   // the page's animation menu: 1..4 = play that emote, -1 = the X button
     if (emote && (rq < 0 || invOpen || mg > .12f || jmp || air || gk(0))) { emote = 0; emoteInfo(0); }   // the emote holds until the player moves, jumps, strikes or presses X
     else if (rq > 0 && rq <= 4 && ply.em[rq - 1] >= 0 && !invOpen && !air && mg <= .12f) { emote = rq; emoteInfo(rq); ply.tc = 0.f; }
-    int want = (slp > 0 && ply.sl[slAnim] >= 0 && !(slp == 2 && slWake > .3f)) ? ply.sl[slAnim] : invOpen ? ply.idle : emote ? ply.em[emote - 1] : air ? ply.jump : crK > .5f ? (mg > .12f ? (ply.crw >= 0 ? ply.crw : ply.walk) : (ply.cr >= 0 ? ply.cr : ply.idle)) : runOn ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
-    plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/.2f);
+    int want = (slp > 0 && ply.sl[slAnim] >= 0 && !(slp == 2 && slWake > .3f)) ? ply.sl[slAnim] : invOpen ? ply.idle : emote ? ply.em[emote - 1] : (air || (landT < .3f && mg <= .12f && crK < .5f)) ? ply.jump : crK > .5f ? (mg > .12f ? (ply.crw >= 0 ? ply.crw : ply.walk) : (ply.cr >= 0 ? ply.cr : ply.idle)) : runOn ? ply.run : mg > .12f ? ply.walk : ply.idle, fo = plyForce(); if (fo >= 0) want = fo;
+    plyPlay(want); ply.tc += dt; ply.tp += dt; ply.bl = fminf(1.f, ply.bl + dt/(want == ply.jump ? .12f : .2f));
+    if (ply.cur == ply.jump && fo < 0) {   // the pose of the jump follows the jump itself (the clip is 2.4 s with its own run-up): push off .84, top 1.13, coming down 1.42, landing 1.46..1.82
+      if (airS) ply.tc = vy > 0.f ? .84f + .29f*(1.f - fminf(vy/JUMPV, 1.f)) : 1.13f + .29f*fminf(-vy/JUMPV, 1.f);
+      else ply.tc = 1.46f + fminf(landT, .36f); }
   } else plyLoad();
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
-  { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = py <= gy + .05f;   // audio is event driven: the JS side is only called when something changed
+  { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = !airS;   // audio is event driven: the JS side is only called when something changed
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
     int a0 = ugDeep(py) ? 1 : (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
@@ -3788,7 +3836,7 @@ static void render(float dt) {
       want = fminf(fmaxf(hm - py - .03f, 0.f), .5f)*slE; }
     float ls = want > liftS ? 14.f : 8.f; liftS += (want - liftS)*fminf(ls*dt, 1.f); if (liftS < .002f && want == 0.f) liftS = 0.f; }
   float pyB = py + liftS;   // the body (and the camera that looks at it) stand on this height
-  float pyD = pyB;   // the crouch has its own animation (crouch / crwalk clips)
+  float pyD = pyB + eyeS;   // the body moves with the eye over a step (the crouch has its own animation: crouch / crwalk clips)
   plyJoints(bx0, pyD, bz0, plyCastAng, shOn);
   if (shOn) shadowUpdate(L0); else shDirty = true;   // the shadow map first: the screen is then drawn in one go (a render target switch in the middle of the frame costs a store + reload of the whole screen on tile GPUs)
   float k = fminf(fmaxf(sinf(tod*6.2832f)*2 + .5f, .06f), 1.f), dyf = fminf(fmaxf((k - .06f)/.94f, 0.f), 1.f), tws = fminf(fabsf(L0[1])/.36f, 1.f), tw = 1.f - tws*tws*(3.f - 2.f*tws), sky[3] = {.07f + .59f*dyf, .1f + .7f*dyf, .2f + .75f*dyf}, top[3] = {.01f + .19f*dyf, .02f + .4f*dyf, .07f + .78f*dyf};
@@ -3801,7 +3849,7 @@ static void render(float dt) {
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
   static float tt = 0; tt += dt;
-  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .014f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f)), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
+  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK + eyeS + dipY)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .014f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f)), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
   if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
@@ -3885,7 +3933,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
 #endif
   Cfg c; c.seed = wcf(0, 12345); c.size = (float)wcf(1, 1.4); c.plat = (int)wcf(2, 8); c.loops = (int)wcf(3, 1); c.trails = (int)wcf(4, 8);
   genWorld(c); resetWorldCaches(); dmReset(); snowI = 0.f;
-  px = spX; pz = spZ; py = meshH(px, pz); vy = 0; yaw = spYaw; pitch = 0; blks.clear();
+  px = spX; pz = spZ; py = meshH(px, pz); moveReset(); yaw = spYaw; pitch = 0; blks.clear();
   mapStart();
   rdirty = true; rasterWindow(px, pz);   // the grass bake needs the road mask around the player
   streamWorld(true);
