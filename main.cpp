@@ -1162,7 +1162,7 @@ static const float SC = .5f;   // model scale
 static const float CSINK = .06f;   // a ceiling sits this much into the top of the walls: the round log of the wall top and the lifted rim of the thatch ceiling left a crack the sky showed through
 static float CELLW = 3.f, FT = 4.2f, CT = .12f, DOORHW = .46f, DOORH = 1.98f, DPIV = .9189f;   // re-measured from the loaded models
 static const int NT = 16, NS = 9, NK = NS*NT;   // model kinds; model sets (0..4 = the tiers thatch / wood / stone / metal / high-quality metal with the kinds 0..10, 5 = the doors: 7 the door, 11 / 12 the right / left leaf of a double door (narrow), 13 / 14 the same for thatch (wide), 6 / 7 / 8 = wardrobe / furnace / sleeping bag with the kind 15); (set, kind) = one model
-static float WHT[NT] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0, 0, 0, 2.72f, 0, 0, 0, 0, 0}, FIT[NT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, HW[NT] = {1.8f, 1.36f, 1.36f, 1.36f, 1.3f, 1.3f, 1.65f, .5f, 1.5f, 1.5f, 1.36f, 1.36f, .5f, .5f, .5f, 0};
+static float WHT[NT] = {0, 2.72f, 2.72f, 2.72f, 1.25f, .9f, 0, 0, 0, 0, 2.72f, 0, 0, 0, 0, 0}, FIT[NT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, FITY[NT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, HW[NT] = {1.8f, 1.36f, 1.36f, 1.36f, 1.3f, 1.3f, 1.65f, .5f, 1.5f, 1.5f, 1.36f, 1.36f, .5f, .5f, .5f, 0};
 static const int COST[NT] = {40, 20, 20, 20, 12, 8, 25, 15, 25, 12, 30, 25, 0, 0, 0, 0};   // the plan price (wood); an upgrade costs COST * TMUL[tier] of the tier's material
 static const int TMUL[5] = {1, 1, 2, 2, 1};   // wood (thatch is built from wood too), wood, stone, metal, high-quality metal
 static const char* MN[NT] = {"foundation", "wall", "doorway", "window_wall", "half_wall", "low_wall", "ceiling", "door", "foundation_tri", "ceiling_tri", "double_doorway", "leaf_r", "leaf_l", "leafw_r", "leafw_l", "item"};   // the model names (the page's PN)
@@ -1246,7 +1246,7 @@ static float topOf(const Pc& p) { return isFloorK(p.type) ? p.y + FT : isCeilK(p
 static void pcMat(float* M, const Pc& p, float* M2 = 0) {   // M2: the left leaf of a double door
   float s = SC, c = cosf(p.yaw), sn = sinf(p.yaw), sx = s*FIT[p.type], sz = (isFloorK(p.type) || isCeilK(p.type)) ? s*FIT[p.type] : s, mx = (p.type == 7 && p.hinge < 0) ? -1.f : 1.f;
   if (p.type == 11) sx = s*FIT[10];
-  float B[16] = {c*sx*mx, 0, -sn*sx*mx, 0,  0, s, 0, 0,  sn*sz, 0, c*sz, 0,  p.x, p.y, p.z, 1};
+  float B[16] = {c*sx*mx, 0, -sn*sx*mx, 0,  0, s*FITY[p.type], 0, 0,  sn*sz, 0, c*sz, 0,  p.x, p.y, p.z, 1};
   if (p.type == 11) {   // two leaves, each turns about its own hinge (the right one clockwise, the left one the other way), both swing out
     float pv = LPV[p.tier == 0 ? 1 : 0], a = p.open*1.5708f, ca = cosf(a), sa = sinf(a);
     float R[16] = {ca, 0, sa, 0,  0, 1, 0, 0,  -sa, 0, ca, 0,  pv*(1 - ca), 0, -pv*sa, 1}, Lm[16] = {ca, 0, -sa, 0,  0, 1, 0, 0,  sa, 0, ca, 0,  -pv*(1 - ca), 0, -pv*sa, 1};
@@ -1283,6 +1283,7 @@ static void loadModels() {
     const char* nm = gname(W1, m); float w = glbB(nm, 3) - glbB(nm, 0), f = CELLW/(w*SC); FIT[m] = fabsf(f - 1.f) > .03f ? fminf(f, 1.6f) : 1.f; HW[m] = w*SC*FIT[m]*.5f;
     if (m == 6) CT = glbB(nm, 4)*SC; else WHT[m] = glbB(nm, 4)*SC;
   }
+  if (mCnt[KI(W1, 4)]) { float raw = glbB(gname(W1, 4), 4)*SC; WHT[4] = WHT[1]*.5f; if (raw > .1f) FITY[4] = WHT[4]/raw; }   // exactly half a wall: two half walls stacked are one storey and the ceilings on them line up with the others
   FIT[8] = FIT[0]; FIT[9] = FIT[6]; FIT[10] = FIT[2]; HW[8] = HW[9] = CELLW*.5f; HW[10] = HW[2]; WHT[10] = WHT[2];
   if (mCnt[KI(5, 7)]) { const char* nd = gname(5, 7); FIT[7] = FIT[2]; DOORHW = (glbB(nd, 3) - glbB(nd, 0))*SC*FIT[7]*.5f; DOORH = glbB(nd, 4)*SC; DPIV = glbB(nd, 8); }
   FIT[11] = FIT[10]; HW[11] = HW[10];
@@ -1337,6 +1338,10 @@ static void pushTri(float& x, float& z, const Pc& p) {   // push the player out 
 static const float BHS = 1.8f, BHC = 1.35f;   // body height standing / crouched (what the head needs under a ceiling)
 static bool crS = false;   // the player is crouching (button, or forced where a ceiling is too low to stand up)
 static float headRoom(float x, float z, float feet);
+static bool wallAbove(const Pc& p, const vector<int>& ids) {   // does another wall stand on this one
+  float top = topOf(p); for (int i : ids) { const Pc& r = pcs[i]; if (isWallK(r.type) && fabsf(r.x - p.x) < .3f && fabsf(r.z - p.z) < .3f && fabsf(r.y - top) < .2f) return true; }
+  return false;
+}
 static void collidePcs() {
   pcNear(px, pz, 4.f, pnl); PcView nv = {&pnl}; float hh = CELLW*.5f;
   for (const auto& p : nv) {
@@ -1345,6 +1350,7 @@ static void collidePcs() {
     else if (p.type == 8) { if (py < top - STEP && inTri(p, px, pz, .6f)) pushTri(px, pz, p); }
     else if (isWallK(p.type)) {
       { bool over = py >= top - ((p.type == 4 || p.type == 5) ? STEP : .1f);
+        if (over && (p.type == 4 || p.type == 5) && wallAbove(p, pnl)) over = false;
         if (over && (p.type == 4 || p.type == 5) && top + (crS ? BHC : BHS) > headRoom(px, pz, top) + .01f) over = false;   // a ceiling over the half / low wall: standing he does not fit over it, only crouched (jump and crouch)
         if (over || !(py + 1.8f > p.y + .1f)) continue; }   // half / low walls can be climbed: from STEP below the top the player is no longer pushed away
       if (p.type == 10) { float ow = dblHW(p.tier), ph = (HW[10] - ow)*.5f, pc = ow + ph; for (int sg = -1; sg <= 1; sg += 2) { float cx, cz; loc2w(p, sg*pc, 0, cx, cz); pushOBB(px, pz, cx, cz, p.yaw, ph, .15f); } }
@@ -1496,7 +1502,7 @@ static float surfaceY(float x, float z, float feet, float base) {
     else if (p.type == 8) { float top = topOf(p); if (feet >= top - STEP && inTri(p, x, z, 0.f)) g = fmaxf(g, top); }
     else if (p.type == 9) { float top = topOf(p); if (inTri(p, x, z, 0.f) && feet >= top - (inTri(p, sfOx, sfOz, 0.f) ? .1f : STEP)) g = fmaxf(g, top); }
     else if (p.type == 12 || p.type == 13) { int it = p.type - 12; float lx, lz; w2lc(p, x, z, lx, lz); float top = p.y + IHT[it]; if (fabsf(lx) < IHX[it] + .3f && fabsf(lz) < IHZ[it] + .3f && feet >= top - STEP) g = fmaxf(g, top); }
-    else if (p.type == 4 || p.type == 5) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f && feet >= top - STEP && top + (crS ? BHC : BHS) <= headRoom(x, z, top) + .01f) g = fmaxf(g, top); }   // (a ceiling over the wall top: it can be stood on only crouched, so «jump and crouch» is the way over) the top of a half / low wall is a place to stand (the body counts, not just a point: .15 of the wall + .35 of the player)
+    else if (p.type == 4 || p.type == 5) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f && feet >= top - STEP && !wallAbove(p, sl) && top + (crS ? BHC : BHS) <= headRoom(x, z, top) + .01f) g = fmaxf(g, top); }   // (a ceiling over the wall top: it can be stood on only crouched, so «jump and crouch» is the way over) the top of a half / low wall is a place to stand (the body counts, not just a point: .15 of the wall + .35 of the player)
   }
   return monSurface(x, z, feet, g);
 }
@@ -1676,34 +1682,44 @@ static void updGhost() {
     bool ov = floorBlocked(x, z, yw, snap ? .08f : .02f);
     if (ov) WHY("Здесь занято"); else if (mn < -.1f) WHY("В воде"); else if (top < lo - .001f) WHY("Фундамент в земле"); else if (top > hi + .001f) WHY("Слишком высоко: ножки не достают"); else okp = true;
   } else if (isWallK(sel)) {
-    // like in Rust: the wall goes to the side the crosshair is on. Each free side is a wall-sized rectangle; the one the view ray passes through
-    // (or, looking at the floor, the one nearest to the point it hits) is taken, sides that are behind the player never take part
-    float bd = 1.6f; bool found = false;
-    for (const auto& s : nearPcs) if ((isFloorK(s.type) || isCeilK(s.type)) && hypotf(s.x - px, s.z - pz) < 16.f) {
-      float top = isFloorK(s.type) ? s.y + FT : s.y + CT, H = WHT[sel]; float ee[4][4]; int ne = pcEdges(s, ee);
-      for (int k = 0; k < ne; k++) {
-        float wx = ee[k][0], wz = ee[k][1], yw = edgeYaw(ee[k][2], ee[k][3]), best = 1e9f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
-        for (float t = .5f; t <= 9.f; t += .2f) {
-          float x = rr.e[0] + rr.d[0]*t, y = rr.e[1] + rr.d[1]*t, z = rr.e[2] + rr.d[2]*t, lx, lz; w2l(e, x, z, lx, lz);
-          float ox = fmaxf(fabsf(lx) - hh, 0.f), oy = y < top ? top - y : y > top + H ? y - top - H : 0.f, d = sqrtf(ox*ox + oy*oy + lz*lz) + .02f*t;
-          if (d < best) best = d;
-        }
-        if (best < bd) { bd = best; found = true; gh.x = wx; gh.z = wz; gh.y = top; gh.yaw = yw; }
+    // like in Rust: the wall goes to the side the crosshair is on. Each free side of a floor / ceiling is a wall-sized rectangle, and so is the place on top
+    // of every wall (a half wall on a half wall, a wall on a wall); the one the view ray passes through (or, looking at the floor, the one nearest to the point
+    // it hits) is taken, sides that are behind the player never take part
+    float bd = 1.6f, od = 1e9f, H = WHT[sel]; bool found = false;
+    auto side = [&](float wx, float wz, float top, float yw, float lim) {
+      float best = 1e9f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
+      for (float t = .5f; t <= 9.f; t += .2f) {
+        float x = rr.e[0] + rr.d[0]*t, y = rr.e[1] + rr.d[1]*t, z = rr.e[2] + rr.d[2]*t, lx, lz; w2l(e, x, z, lx, lz);
+        float ox = fmaxf(fabsf(lx) - hh, 0.f), oy = y < top ? top - y : y > top + H ? y - top - H : 0.f, d = sqrtf(ox*ox + oy*oy + lz*lz) + .02f*t;
+        if (d < best) best = d;
       }
+      if (best >= lim) return;
+      for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - wx) < .4f && fabsf(q.z - wz) < .4f && q.y < top + H - .2f && top < q.y + WHT[q.type] - .2f) { od = fminf(od, best); return; }   // a wall already stands there
+      if (best < bd) { bd = best; found = true; gh.x = wx; gh.z = wz; gh.y = top; gh.yaw = yw; }
+    };
+    for (const auto& s : nearPcs) if ((isFloorK(s.type) || isCeilK(s.type)) && hypotf(s.x - px, s.z - pz) < 16.f) {
+      float top = isFloorK(s.type) ? s.y + FT : s.y + CT; float ee[4][4]; int ne = pcEdges(s, ee);
+      for (int k = 0; k < ne; k++) side(ee[k][0], ee[k][1], top, edgeYaw(ee[k][2], ee[k][3]), 1.6f);
     }
-    if (!found) WHY("Наведите на край фундамента");
-    else { bool occ = false; for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - gh.x) < .4f && fabsf(q.z - gh.z) < .4f && fabsf(q.y - gh.y) < .5f) occ = true; if (occ) WHY("Здесь уже стена"); else okp = true; }
+    for (const auto& w : nearPcs) if (isWallK(w.type) && hypotf(w.x - px, w.z - pz) < 16.f) {   // on top of a wall (a ceiling lying there has its own sides, a bit higher)
+      float top = w.y + WHT[w.type]; bool lid = false;
+      for (const auto& c : nearPcs) if (isCeilK(c.type) && fabsf(topOf(c) - top) < .3f && hypotf(c.x - w.x, c.z - w.z) < CELLW*.6f && onFloorPc(c, w.x, w.z, .1f)) { lid = true; break; }
+      if (!lid) side(w.x, w.z, top, w.yaw, .9f);
+    }
+    if (!found) WHY(od < .6f ? "Здесь уже стена" : "Наведите на край фундамента"); else okp = true;
   } else if (isCeilK(sel)) {
     float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false, hang = false;
     for (const auto& w : nearPcs) {
       if (hypotf(w.x - px, w.z - pz) > 16.f) continue;
-      if ((w.type >= 1 && w.type <= 5) || w.type == 10) {   // a wall socket: the ceiling always goes to the full height of a wall (over a half / low wall it leaves a hole of the rest), and only over a floor that exists (no ceiling hanging in the air outside the house)
-        float s_ = sinf(w.yaw), c_ = cosf(w.yaw), y0 = w.y + WHT[1] - CSINK; int ps = ((px - w.x)*s_ + (pz - w.z)*c_ > 0) ? 1 : -1;
+      if (isWallK(w.type)) {   // a wall socket: the ceiling lies on the top of that wall (on a half / low wall at its own height), and only over a floor that exists (no ceiling hanging in the air outside the house)
+        float s_ = sinf(w.yaw), c_ = cosf(w.yaw), y0 = w.y + WHT[w.type] - CSINK, base = w.y; int ps = ((px - w.x)*s_ + (pz - w.z)*c_ > 0) ? 1 : -1;
+        for (int n = 0; n < 8; n++) { bool under = false; for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - w.x) < .3f && fabsf(q.z - w.z) < .3f && fabsf(q.y + WHT[q.type] - base) < .2f) { base = q.y; under = true; break; } if (!under) break; }   // the walls under it: the floor of the room is at the bottom of the stack
+        float de = 1e9f; for (int k = -1; k <= 1; k++) { float wx, wz; loc2w(w, k*hh*.65f, 0, wx, wz); de = fminf(de, rayD(rr, wx, w.y + WHT[w.type], wz)); }   // looking at the top of the wall itself
         for (int sg = -1; sg <= 1; sg += 2) {
           float x = w.x + sg*s_*inr, z = w.z + sg*c_*inr, yw = sel == 9 ? edgeYaw(sg*s_, sg*c_) : w.yaw; bool sup = false;
-          for (const auto& q : nearPcs) if ((isFloorK(q.type) || isCeilK(q.type)) && fabsf(topOf(q) - w.y) < .3f && onFloorPc(q, x, z, 0.f)) { sup = true; break; }
+          for (const auto& q : nearPcs) if ((isFloorK(q.type) || isCeilK(q.type)) && topOf(q) > base - .3f && topOf(q) < w.y + .3f && onFloorPc(q, x, z, 0.f)) { sup = true; break; }
           if (!sup) { hang = true; continue; }
-          float d = rayArea(rr, x, z, yw, y0) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = yw; gh.y = y0; }
+          float d = fminf(rayArea(rr, x, z, yw, y0), de + .1f) + (sg == ps ? 0.f : .7f); if (d < bd) { bd = d; found = true; gh.x = x; gh.z = z; gh.yaw = yw; gh.y = y0; }
         }
       } else if (isCeilK(w.type)) {
         float e[4][4]; int ne = pcEdges(w, e);
@@ -1711,7 +1727,8 @@ static void updGhost() {
       }
     }
     if (!found) WHY(hang ? "Потолок ставится над комнатой" : "Наведите на верх стены или потолка");
-    else { bool occ = false; for (const auto& q : nearPcs) if (isCeilK(q.type) && fabsf(q.y - gh.y) < .5f && ((sel == 9 || q.type == 9) ? hypotf(q.x - gh.x, q.z - gh.z) < .9f : (fabsf(q.x - gh.x) < CELLW*.3f && fabsf(q.z - gh.z) < CELLW*.3f))) occ = true; if (occ) WHY("Здесь уже потолок"); else okp = true; }
+    else { bool occ = false; for (const auto& q : nearPcs) if (isCeilK(q.type) && fabsf(q.y - gh.y) < .5f && ((sel == 9 || q.type == 9) ? hypotf(q.x - gh.x, q.z - gh.z) < .9f : (fabsf(q.x - gh.x) < CELLW*.3f && fabsf(q.z - gh.z) < CELLW*.3f))) occ = true; bool furn = false; { Pc c = {sel, gh.x, gh.y, gh.z, gh.yaw, 1, 0, 0}; float A[4][2]; int na = pcPoly(c, A); for (const auto& q : nearPcs) if (isItemK(q.type) && q.y < gh.y && q.y + IHT[q.type - 12] > gh.y + .02f) { float B[4][2]; pcItemPoly(q, B); if (polyHit(A, na, B, 4, .02f)) furn = true; } }
+      if (occ) WHY("Здесь уже потолок"); else if (furn) WHY("Мешает мебель"); else okp = true; }
   } else if (isItemK(sel)) {   // a wardrobe / a furnace / a sleeping bag: on the floor of a foundation or a ceiling, where the crosshair is; kept inside the cell, its front to the player
     int it = sel - 12; float hx = IHX[it], hz = IHZ[it], ht = IHT[it]; const Pc* fl = 0;
     if (hit) for (const auto& q : nearPcs) if ((isFloorK(q.type) || isCeilK(q.type)) && fabsf(topOf(q) - ay) < .25f && onFloorPc(q, ax, az, 0.f)) { fl = &q; break; }
@@ -1864,21 +1881,24 @@ static void pcRebuild(const vector<char>& dead) {   // drop the pieces marked de
   vector<Pc> keep; keep.reserve(pcs.size()); for (size_t i = 0; i < pcs.size(); i++) if (!dead[i]) keep.push_back(pcs[i]);
   pcClear(); for (const Pc& q : keep) pcAdd(q); shDirty = true;
 }
-static void demolish(int idx) {   // removes the piece and everything that no longer has a support (doors, walls, ceilings)
-  size_t n = pcs.size(); vector<char> dead(n, 0); dead[idx] = 1; bool ch = true; float hh = CELLW*.5f;
+static void demolish(int idx) {   // removes the piece and everything that no longer has a support: the support is counted from the foundations up, so pieces cannot hold each other in the air
+  size_t n = pcs.size(); vector<char> ok(n, 0); bool ch = true; float hh = CELLW*.5f;
+  for (size_t i = 0; i < n; i++) ok[i] = (int)i != idx && isFloorK(pcs[i].type);
+  auto same = [](const Pc& a, const Pc& b) { return fabsf(a.x - b.x) < .3f && fabsf(a.z - b.z) < .3f && fabsf(a.y - b.y) < .5f; };
   while (ch) { ch = false;
-    for (size_t i = 0; i < n; i++) { if (dead[i]) continue; const Pc& q = pcs[i]; bool sup = true;
-      if (q.type == 7) { sup = false; for (size_t j = 0; j < n; j++) { const Pc& r = pcs[j]; if (!dead[j] && r.type == 2 && fabsf(r.x - q.x) < .3f && fabsf(r.z - q.z) < .3f && fabsf(r.y - q.y) < .5f) sup = true; } }
-      else if (q.type == 11) { sup = false; for (size_t j = 0; j < n; j++) { const Pc& r = pcs[j]; if (!dead[j] && r.type == 10 && fabsf(r.x - q.x) < .3f && fabsf(r.z - q.z) < .3f && fabsf(r.y - q.y) < .5f) sup = true; } }
-      else if (isItemK(q.type)) { sup = false; for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || !(isFloorK(r.type) || isCeilK(r.type)) || fabsf(topOf(r) - q.y) > .3f) continue; if (onFloorPc(r, q.x, q.z, .05f)) sup = true; } }
-      else if (isWallK(q.type)) { sup = false;
-        for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || j == i || !(isFloorK(r.type) || isCeilK(r.type)) || fabsf(topOf(r) - q.y) > .4f) continue;
-          float e[4][4]; int ne = pcEdges(r, e); for (int k = 0; k < ne; k++) if (hypotf(e[k][0] - q.x, e[k][1] - q.z) < .6f) sup = true; } }
-      else if (isCeilK(q.type)) { sup = false;
-        for (size_t j = 0; j < n && !sup; j++) { const Pc& r = pcs[j]; if (dead[j] || j == i) continue;
-          if (isWallK(r.type) && fabsf(r.y + WHT[1] - CSINK - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f) sup = true;
-          else if (isCeilK(r.type) && fabsf(r.y - q.y) < .3f && hypotf(r.x - q.x, r.z - q.z) < CELLW*1.2f) sup = true; } }
-      if (!sup) { dead[i] = 1; ch = true; } } }
+    for (size_t i = 0; i < n; i++) { if (ok[i] || (int)i == idx) continue; const Pc& q = pcs[i]; bool sup = false;
+      for (size_t j = 0; j < n && !sup; j++) { if (!ok[j]) continue; const Pc& r = pcs[j];
+        if (q.type == 7) sup = r.type == 2 && same(r, q);
+        else if (q.type == 11) sup = r.type == 10 && same(r, q);
+        else if (isItemK(q.type)) sup = (isFloorK(r.type) || isCeilK(r.type)) && fabsf(topOf(r) - q.y) <= .3f && onFloorPc(r, q.x, q.z, .05f);
+        else if (isWallK(q.type)) {
+          if (isWallK(r.type)) sup = fabsf(r.x - q.x) < .3f && fabsf(r.z - q.z) < .3f && fabsf(r.y + WHT[r.type] - q.y) < .2f;
+          else if ((isFloorK(r.type) || isCeilK(r.type)) && fabsf(topOf(r) - q.y) <= .4f) { float e[4][4]; int ne = pcEdges(r, e); for (int k = 0; k < ne; k++) if (hypotf(e[k][0] - q.x, e[k][1] - q.z) < .6f) sup = true; } }
+        else if (isCeilK(q.type)) {
+          if (isWallK(r.type)) sup = fabsf(r.y + WHT[r.type] - CSINK - q.y) < .4f && hypotf(r.x - q.x, r.z - q.z) < hh + .5f;
+          else if (isCeilK(r.type)) sup = fabsf(r.y - q.y) < .3f && hypotf(r.x - q.x, r.z - q.z) < CELLW*1.2f; } }
+      if (sup) { ok[i] = 1; ch = true; } } }
+  vector<char> dead(n, 0); for (size_t i = 0; i < n; i++) dead[i] = !ok[i];
   { int nd = 0; for (size_t i = 0; i < n && nd < 8; i++) if (dead[i]) { dustPiece(pcs[i], 2); nd++; } }
   pcRebuild(dead);
 }
