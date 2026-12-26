@@ -1685,15 +1685,19 @@ static void updGhost() {
     // like in Rust: the wall goes to the side the crosshair is on. Each free side of a floor / ceiling is a wall-sized rectangle, and so is the place on top
     // of every wall (a half wall on a half wall, a wall on a wall); the one the view ray passes through (or, looking at the floor, the one nearest to the point
     // it hits) is taken, sides that are behind the player never take part
-    float bd = 1.6f, od = 1e9f, H = WHT[sel]; bool found = false;
+    float bd = 1.6f, od = 1e9f, H = WHT[sel], tw = 1e9f; bool found = false;
+    for (float t = .3f; t <= 9.f && tw > 1e8f; t += .1f) {   // where the view runs into a solid wall: nothing behind it can be seen, so nothing is placed there
+      float x = rr.e[0] + rr.d[0]*t, y = rr.e[1] + rr.d[1]*t, z = rr.e[2] + rr.d[2]*t;
+      for (const auto& q : nearPcs) if (q.type == 1 || q.type == 4 || q.type == 5) { float lx, lz; w2l(q, x, z, lx, lz); if (fabsf(lx) < HW[q.type] && fabsf(lz) < .2f && y > q.y && y < q.y + WHT[q.type]) { tw = t; break; } }
+    }
     auto side = [&](float wx, float wz, float top, float yw, float lim) {
-      float best = 1e9f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
+      float best = 1e9f, tb = 0.f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
       for (float t = .5f; t <= 9.f; t += .2f) {
         float x = rr.e[0] + rr.d[0]*t, y = rr.e[1] + rr.d[1]*t, z = rr.e[2] + rr.d[2]*t, lx, lz; w2l(e, x, z, lx, lz);
         float ox = fmaxf(fabsf(lx) - hh, 0.f), oy = y < top ? top - y : y > top + H ? y - top - H : 0.f, d = sqrtf(ox*ox + oy*oy + lz*lz) + .02f*t;
-        if (d < best) best = d;
+        if (d < best) { best = d; tb = t; }
       }
-      if (best >= lim) return;
+      if (best >= lim || tb > tw + .4f) return;
       for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - wx) < .4f && fabsf(q.z - wz) < .4f && q.y < top + H - .2f && top < q.y + WHT[q.type] - .2f) { od = fminf(od, best); return; }   // a wall already stands there
       if (best < bd) { bd = best; found = true; gh.x = wx; gh.z = wz; gh.y = top; gh.yaw = yw; }
     };
@@ -1706,7 +1710,8 @@ static void updGhost() {
       for (const auto& c : nearPcs) if (isCeilK(c.type) && fabsf(topOf(c) - top) < .3f && hypotf(c.x - w.x, c.z - w.z) < CELLW*.6f && onFloorPc(c, w.x, w.z, .1f)) { lid = true; break; }
       if (!lid) side(w.x, w.z, top, w.yaw, .9f);
     }
-    if (!found) WHY(od < .6f ? "Здесь уже стена" : "Наведите на край фундамента"); else okp = true;
+    if (found && bd > od + .6f) found = false;   // the view points at a wall that is already there: no jumping to some other side
+    if (!found) WHY(od < .8f ? "Здесь уже стена" : "Наведите на край фундамента"); else okp = true;
   } else if (isCeilK(sel)) {
     float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false, hang = false;
     for (const auto& w : nearPcs) {
