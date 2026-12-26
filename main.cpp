@@ -2006,6 +2006,13 @@ static void plyLoad() {
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c; else if (!strcmp(k.name, "sleep1")) ply.sl[0] = c; else if (!strcmp(k.name, "sleep2")) ply.sl[1] = c;
     ply.c.push_back(k);
   }
+  if (ply.jump > 0 && ply.idle >= 0 && ply.nB == 65) {   // the clip flings both arms overhead (in first person the hands fly across the screen): bones 14..37 and 41..64 are the arms, they keep a fifth of that swing
+    PlyClip& k = ply.c[ply.jump]; const PlyClip& id = ply.c[ply.idle];
+    for (int f = 0; f < k.nF; f++) for (int b = 14; b < 65; b++) if (b <= 37 || b >= 41) {
+      short* r = &k.rot[((size_t)f*65 + b)*4]; const short* r0 = &id.rot[(size_t)b*4]; float dt = 0.f, q[4], l = 0.f;
+      for (int i = 0; i < 4; i++) dt += (float)r[i]*r0[i];
+      for (int i = 0; i < 4; i++) { q[i] = r0[i]*.8f + (dt < 0.f ? -.2f : .2f)*r[i]; l += q[i]*q[i]; }
+      l = 32767.f/sqrtf(l + 1e-6f); for (int i = 0; i < 4; i++) r[i] = (short)lroundf(q[i]*l); } }
   if (ply.jump > 0 && ply.idle >= 0 && !ply.c[ply.jump].tr.empty()) {
     auto low = [&](int clip, int f) {   // the lowest joint of the pose of frame f
       static float Q[80*4], T[80*3], Gq[80*4], Gt[80*3]; plyPose(clip, (f + .001f)/ply.c[clip].fps, Q, T); float m = 1e9f;
