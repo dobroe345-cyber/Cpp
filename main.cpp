@@ -1690,6 +1690,7 @@ static void updGhost() {
       float x = rr.e[0] + rr.d[0]*t, y = rr.e[1] + rr.d[1]*t, z = rr.e[2] + rr.d[2]*t;
       for (const auto& q : nearPcs) if (q.type == 1 || q.type == 4 || q.type == 5) { float lx, lz; w2l(q, x, z, lx, lz); if (fabsf(lx) < HW[q.type] && fabsf(lz) < .2f && y > q.y && y < q.y + WHT[q.type]) { tw = t; break; } }
     }
+    float bx = 0.f, by = 0.f, bz = 0.f, bw = 0.f;   // the taken place the view points at (the red ghost shows on it)
     auto side = [&](float wx, float wz, float top, float yw, float lim) {
       float best = 1e9f, tb = 0.f; Pc e = {1, wx, 0, wz, yw, 1, 0, 0};
       for (float t = .5f; t <= 9.f; t += .2f) {
@@ -1698,7 +1699,7 @@ static void updGhost() {
         if (d < best) { best = d; tb = t; }
       }
       if (best >= lim || tb > tw + .4f) return;
-      for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - wx) < .4f && fabsf(q.z - wz) < .4f && q.y < top + H - .2f && top < q.y + WHT[q.type] - .2f) { od = fminf(od, best); return; }   // a wall already stands there
+      for (const auto& q : nearPcs) if (isWallK(q.type) && fabsf(q.x - wx) < .4f && fabsf(q.z - wz) < .4f && q.y < top + H - .2f && top < q.y + WHT[q.type] - .2f) { if (best < od) { od = best; bx = wx; bz = wz; by = top; bw = yw; } return; }   // a wall already stands there
       if (best < bd) { bd = best; found = true; gh.x = wx; gh.z = wz; gh.y = top; gh.yaw = yw; }
     };
     for (const auto& s : nearPcs) if ((isFloorK(s.type) || isCeilK(s.type)) && hypotf(s.x - px, s.z - pz) < 16.f) {
@@ -1711,7 +1712,7 @@ static void updGhost() {
       if (!lid) side(w.x, w.z, top, w.yaw, .9f);
     }
     if (found && bd > od + .6f) found = false;   // the view points at a wall that is already there: no jumping to some other side
-    if (!found) WHY(od < .8f ? "Здесь уже стена" : "Наведите на край фундамента"); else okp = true;
+    if (!found && od < .8f) { gh.x = bx; gh.z = bz; gh.y = by; gh.yaw = bw; WHY("Здесь уже стена"); } else if (!found) WHY("Наведите на край фундамента"); else okp = true;
   } else if (isCeilK(sel)) {
     float bd = 2.1f, inr = sel == 9 ? triIn() : hh; bool found = false, hang = false;
     for (const auto& w : nearPcs) {
