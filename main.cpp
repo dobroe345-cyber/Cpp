@@ -2422,12 +2422,13 @@ static float t3Edge(int sd, int L, int k) { float a = t3Rnd(sd, L, 92)*6.2832f +
 static float t3Mid(int sd, int L, int w) { return (t3Edge(sd, L, w) + t3Edge(sd, L, w + 1))*.5f; }
 template<class F> static void t3Wedge(float x, float y, float z, int sd, int L, int w, int mask, bool whole, F emit) {   // whole: every face (a loose piece), else only what shows
   float ox, oz; t3Centre(sd, L, ox, oz); float cx = x + ox, cz = z + oz, y0 = y + T3Y[L], H = T3H[L], C[3][3][3];   // [left edge, middle, right edge][foot, belly, shoulder]
+  float ft = whole ? (L ? 0.f : .16f) : (L ? -.07f : -.3f);   // the foot of a standing tier is sunk into what is under it (the lowest one deep into the ground), a loose piece ends at its own underside
   for (int s = 0; s < 3; s++) {
     int key = L*32 + (s == 1 ? (w & 7)*2 + 1 : ((w + s/2) & 7)*2); float a = s == 1 ? t3Mid(sd, L, w) : t3Edge(sd, L, w + s/2), rc = T3R[L]*(.86f + .3f*t3Rnd(sd, key, 1));
-    float rr[3] = {rc*.9f, rc*1.07f, rc*(.72f + .18f*t3Rnd(sd, key, 2))}, hh[3] = {0.f, H*(.36f + .3f*t3Rnd(sd, key, 3)), H*(.86f + .22f*t3Rnd(sd, key, 4))};
+    float rr[3] = {rc*(L ? 1.f : 1.04f), rc*1.07f, rc*(.72f + .18f*t3Rnd(sd, key, 2))}, hh[3] = {ft, H*(.36f + .3f*t3Rnd(sd, key, 3)), H*(.86f + .22f*t3Rnd(sd, key, 4))};
     for (int r = 0; r < 3; r++) { C[s][r][0] = cx + cosf(a)*rr[r]*1.07f; C[s][r][1] = y0 + hh[r]; C[s][r][2] = cz + sinf(a)*rr[r]*.93f; }
   }
-  float top[3] = {cx, y0 + H*(1.f + .1f*t3Rnd(sd, L, 94)), cz}, bot[3] = {cx, y0, cz}, g = L + 1.f;   // g: which tier (the shader colours it), + .3: a broken face
+  float top[3] = {cx, y0 + H*(1.f + .1f*t3Rnd(sd, L, 94)), cz}, bot[3] = {cx, y0 + ft, cz}, g = L + 1.f;   // g: which tier (the shader colours it), + .3: a broken face
   for (int s = 0; s < 2; s++) for (int r = 0; r < 2; r++) { emit(C[s][r], C[s + 1][r], C[s + 1][r + 1], g); emit(C[s][r], C[s + 1][r + 1], C[s][r + 1], g); }
   emit(top, C[0][2], C[1][2], g); emit(top, C[1][2], C[2][2], g);
   for (int side = 0; side < 2; side++) {   // the two cut faces show once the neighbour is gone: a rough break, the same from both sides
