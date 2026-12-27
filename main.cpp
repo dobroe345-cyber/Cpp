@@ -2425,7 +2425,7 @@ static void t3Pts(float x, float y, float z, int sd, int L, int w, bool whole, f
   float ft = whole ? (L ? 0.f : .16f) : (L ? -.07f : -.3f);   // the foot of a standing tier is sunk into what is under it (the lowest one deep into the ground), a loose piece ends at its own underside
   for (int s = 0; s < 3; s++) {
     int key = L*32 + (s == 1 ? (w & 7)*2 + 1 : ((w + s/2) & 7)*2); float a = s == 1 ? t3Mid(sd, L, w) : t3Edge(sd, L, w + s/2), rc = T3R[L]*(.86f + .3f*t3Rnd(sd, key, 1));
-    float rr[3] = {rc*(L ? 1.f : 1.04f), rc*1.07f, rc*(.72f + .18f*t3Rnd(sd, key, 2))}, hh[3] = {ft, H*(.36f + .3f*t3Rnd(sd, key, 3)), H*(.86f + .22f*t3Rnd(sd, key, 4))};
+    float rr[3] = {rc*1.13f, rc*1.05f, rc*(.72f + .18f*t3Rnd(sd, key, 2))}, hh[3] = {ft, H*(.36f + .3f*t3Rnd(sd, key, 3)), H*(.86f + .22f*t3Rnd(sd, key, 4))};
     for (int r = 0; r < 3; r++) { C[s][r][0] = cx + cosf(a)*rr[r]*1.07f; C[s][r][1] = y0 + hh[r]; C[s][r][2] = cz + sinf(a)*rr[r]*.93f; }
   }
   top[0] = bot[0] = cx; top[2] = bot[2] = cz; top[1] = y0 + H*(1.f + .1f*t3Rnd(sd, L, 94)); bot[1] = y0 + ft;
