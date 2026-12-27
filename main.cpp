@@ -3319,7 +3319,7 @@ static bool pickNode(const float* o, const float* d, float reach, NChunk*& bc, i
   }
   return bc != 0;
 }
-struct Spark { bool on; int cx, cz, k, hp, ty; float p[3], hr; vector<V> v; };   // the weak spot of the tree / boulder the player faces: its place, radius and the patch that shows it
+struct Spark { bool on; int cx, cz, k, hp, ty; float p[3], hr; vector<V> v; float gp[49][3]; float born; };   // gp: the 7 x 7 points of the surface under the mark   // the weak spot of the tree / boulder the player faces: its place, radius and the patch that shows it
 static Spark spk = {false, 0, 0, -1, -1, 0, {0.f, 0.f, 0.f}, .2f, vector<V>()};
 static void sparkBuild(NChunk* c, int k) {
   spk.on = false; spk.v.clear(); spk.cx = c->cx; spk.cz = c->cz; spk.k = k; spk.hp = c->hp[k];
@@ -3347,7 +3347,7 @@ static void sparkBuild(NChunk* c, int k) {
         float tb; rayMesh(T, nt, E, d, dl + .05f, tb, 0); if (tb > dl - .04f) { vis = true; break; }   // nothing in front of it: the player sees this place
       }
     }
-    float hs = .18f, up[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .9f) { up[0] = 1.f; up[1] = 0.f; }
+    float hs = .21f, up[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .9f) { up[0] = 1.f; up[1] = 0.f; }
     float t1[3] = {n[1]*up[2] - n[2]*up[1], n[2]*up[0] - n[0]*up[2], n[0]*up[1] - n[1]*up[0]}, l1 = sqrtf(t1[0]*t1[0] + t1[1]*t1[1] + t1[2]*t1[2]) + 1e-9f; for (int e = 0; e < 3; e++) t1[e] /= l1;
     float t2[3] = {t1[1]*n[2] - t1[2]*n[1], t1[2]*n[0] - t1[0]*n[2], t1[0]*n[1] - t1[1]*n[0]};   // up along the surface
     vector<float> loc; float r2 = 1.f/(sc*sc); for (int i = 0; i < nt; i++) { const float* q = T + i*9; bool near = false;   // only the triangles within a metre of the mark take part in the 49 rays
@@ -3369,7 +3369,7 @@ static void sparkBuild(NChunk* c, int k) {
     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = vis ? 1.f : 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   } else if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
-    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.17f, fmaxf(.08f, R)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
+    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.23f, fmaxf(.11f, R*1.1f)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
     float lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f;
     if (ts.hok) { double sx = 0, sz = 0; int n = 0; for (size_t i = 0; i + 8 < ts.hit.size(); i += 9) { float my = (ts.hit[i + 1] + ts.hit[i + 4] + ts.hit[i + 7])/3.f; if (fabsf(my - hm) < .3f) { sx += (ts.hit[i] + ts.hit[i + 3] + ts.hit[i + 6])/3.f; sz += (ts.hit[i + 2] + ts.hit[i + 5] + ts.hit[i + 8])/3.f; n++; } } if (n > 3) { lx = (float)(sx/n); lz = (float)(sz/n); } }   // where the trunk really is at that height (a leaning birch)
     float wdx = cosf(ang), wdz = sinf(ang), mdx = ca*wdx - sa*wdz, mdz = sa*wdx + ca*wdz, th = atan2f(mdz, mdx), psi = fminf(hs/fmaxf(R, .05f), 1.1f);
@@ -3394,9 +3394,11 @@ static void sparkBuild(NChunk* c, int k) {
     spk.hr = hs;
   }
   const float* ce = gp[(G/2)*(G + 1) + G/2]; spk.p[0] = ce[0]; spk.p[1] = ce[1]; spk.p[2] = ce[2];
+  memcpy(spk.gp, gp, sizeof spk.gp); spk.born = -1.f;
+  int cell = (int)(h1*997.f) & 3; bool mir = ((int)(h2*991.f) & 1) != 0;
   for (int j = 0; j < G; j++) for (int i = 0; i < G; i++) {
     int q[4] = {j*(G + 1) + i, j*(G + 1) + i + 1, (j + 1)*(G + 1) + i + 1, (j + 1)*(G + 1) + i}; int uu[4] = {i, i + 1, i + 1, i}, vv[4] = {j, j, j + 1, j + 1}; int tri[6] = {0, 1, 2, 0, 2, 3};
-    for (int m = 0; m < 6; m++) { int e = tri[m]; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], uu[e]/(float)G, vv[e]/(float)G, ty >= 20 ? 0.f : 1.f}); }   // z: 0 = red X (trees, cacti), 1 = star (boulders)
+    for (int m = 0; m < 6; m++) { int e = tri[m]; float tu = uu[e]/(float)G; if (mir) tu = 1.f - tu; spk.v.push_back({gp[q[e]][0], gp[q[e]][1], gp[q[e]][2], (tu + (cell & 1))*.5f, (vv[e]/(float)G + (cell >> 1))*.5f, 0.f}); }   // the colour slot carries the place in the atlas of crosses (boulders are drawn by starMesh from gp)
   }
   spk.on = true; spk.ty = ty; sparkInfo(spk.p[0], spk.p[1], spk.p[2], spk.hr, 1, spk.ty);
 }
@@ -3410,10 +3412,12 @@ static void sparkFocus() {   // every frame: the nearest tree / boulder in front
       if (d < bd && dx*fx + dz*fz > .8f*d) { bd = d; bc = c; bi = k; }
     }
   }
+  if (bc && bc->hp[bi] >= nodeHp(bc->type[bi])) bc = 0;   // nothing shows until it has been struck once
   if (!bc) { if (spk.on) sparkInfo(0.f, 0.f, 0.f, 0.f, 0, 0); spk.on = false; spk.cx = spk.cz = 0; spk.k = -1; return; }
   if (!(spk.on && spk.cx == bc->cx && spk.cz == bc->cz && spk.k == bi && spk.hp == bc->hp[bi])) sparkBuild(bc, bi);
 }
-static bool sparkHit(NChunk* c, int k, const float* o, const float* d, float bt) {   // does the swing pass through the weak spot? The ray (eye o, direction d) must go within the radius of its centre, and what it hit (at bt) must not be a surface well in front of it
+static bool sparkHit(NChunk* c, int k, const float* o, const float* d, float bt) {
+  if (c->hp[k] >= nodeHp(c->type[k])) return false;   // the first blow only brings the mark out   // does the swing pass through the weak spot? The ray (eye o, direction d) must go within the radius of its centre, and what it hit (at bt) must not be a surface well in front of it
   if (!(spk.on && spk.cx == c->cx && spk.cz == c->cz && spk.k == k && spk.hp == c->hp[k])) sparkBuild(c, k);
   float w[3] = {spk.p[0] - o[0], spk.p[1] - o[1], spk.p[2] - o[2]}, tc = w[0]*d[0] + w[1]*d[1] + w[2]*d[2]; if (tc < 0.f) return false;
   return w[0]*w[0] + w[1]*w[1] + w[2]*w[2] - tc*tc < spk.hr*spk.hr && tc <= bt + .2f;   // (the ribbed skin of a cactus has cracks: the ray can slip through to the far wall right at the spot)
@@ -3703,29 +3707,110 @@ static void grassBend(float dt) {
   for (int i = 32; i < 64; i++) gpv[i] = 0.f;
   uSet(U_GP, gpv, 64);
 }
-// ---- the spark: a small glowing patch on the weak spot (alpha blended over the surface, depth tested but not written, pushed a little towards the camera) ----
-static GLuint spProg = 0; static GLint spM = -1, spT = -1;
+// ---- the hit marks (shown only on a tree / boulder that has been struck): a red cross daubed on the bark with a brush, and a solid faceted star standing on the rock ----
+static GLuint spProg = 0, mkTex = 0; static GLint spM = -1, spK = -1, spL = -1;
 static const char* SPVS = "attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 q;void main(){q=c;gl_Position=m*vec4(p,1.);}";
-static const char* SPFS = "precision mediump float;varying vec3 q;uniform float tm;"
-  "float nd(vec2 a,vec2 b){return a.x*b.x-a.y*b.y;}"
-  "float rh(vec2 p,vec2 b){p=abs(p);float h=clamp(nd(b-2.*p,b)/dot(b,b),-1.,1.);return length(p-.5*b*vec2(1.-h,1.+h))*sign(p.x*b.y+p.y*b.x-b.x*b.y);}"   // distance to a rhombus
-  "float sg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}"
-  "float F(vec2 u,float k){if(k>.5){vec2 r=vec2(u.x+u.y,u.x-u.y)*.7071;return min(min(rh(u,vec2(.92,.3)),rh(u.yx,vec2(.92,.3))),min(rh(r,vec2(.6,.22)),rh(r.yx,vec2(.6,.22))));}"   // star: four long rays and four short ones between them
-  "return min(sg(u,vec2(-.6,-.6),vec2(.6,.6)),sg(u,vec2(-.6,.6),vec2(.6,-.6)))-.17;}"   // red X: two thick bars
-  "void main(){vec2 u=q.xy*2.-1.;float k=q.z,s=F(u,k);if(s>.07)discard;float e=.02;"
-  "vec2 g=vec2(F(u+vec2(e,0.),k)-F(u-vec2(e,0.),k),F(u+vec2(0.,e),k)-F(u-vec2(0.,e),k))/(2.*e);"
-  "float dp=clamp(-s/(k>.5?.2:.12),0.,1.);vec3 N=normalize(vec3(-g*(1.-dp)*1.15,.3+dp*1.3));"   // the distance to the edge is a height: the middle is raised, the rim is a bevel
-  "vec3 L=normalize(vec3(-.5,.7,.55));float df=max(dot(N,L),0.),sp=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),20.),pl=.93+.07*sin(tm*5.);"
-  "vec3 b=k>.5?mix(vec3(.8,.34,.03),vec3(1.,.8,.28),dp):mix(vec3(.5,.02,.015),vec3(.92,.09,.05),dp);"
-  "vec3 col=b*(.4+.8*df)*pl+vec3(1.,.88,.7)*sp*.55;float al=smoothstep(.03,-.01,s),ha=(1.-al)*smoothstep(.07,0.,s)*.45;"   // dark rim outside the edge keeps it readable on any bark / rock
-  "gl_FragColor=vec4(col*al,al+ha*(1.-al));}";
-static void sparkInit() { spProg = cProg(SPVS, SPFS); spM = glGetUniformLocation(spProg, "m"); spT = glGetUniformLocation(spProg, "tm"); }
-static void drawSpark(const float* A, float tm) {
+static const char* SPFS = "precision mediump float;varying vec3 q;uniform sampler2D mt;uniform float md;uniform float li;"
+  "void main(){if(md<.5){vec4 c=texture2D(mt,q.xy);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb*li,c.a);}else gl_FragColor=vec4(q,1.);}";
+static float mkN(float x, int seed) { int i = (int)floorf(x); float f = x - i; f = f*f*(3.f - 2.f*f); float a = hsh(i, seed, 7), b = hsh(i + 1, seed, 7); return a + (b - a)*f; }
+static const int MKS = 256;   // one cross of the atlas (2 x 2 different ones)
+static void mkDot(float* A, float* S, float x, float y, float r, float a, float sh) {
+  for (int j = max((int)(y - r - 1.f), 0); j <= min((int)(y + r + 1.f), MKS - 1); j++) for (int i = max((int)(x - r - 1.f), 0); i <= min((int)(x + r + 1.f), MKS - 1); i++) {
+    float v = a*fminf(fmaxf(r - hypotf(i - x, j - y) + .5f, 0.f), 1.f); if (v > A[j*MKS + i]) { A[j*MKS + i] = v; S[j*MKS + i] = sh; } }
+}
+static void mkStroke(float* A, float* S, const float* P, float w0, int seed) {   // one pull of a loaded brush along a curve: many bristles, heavy where it starts, dry and ragged where it ends
+  const int NB = 34; float len = hypotf(P[2] - P[0], P[3] - P[1]) + hypotf(P[4] - P[2], P[5] - P[3]); int steps = (int)(len*.9f);
+  for (int b = 0; b < NB; b++) {
+    float s = (b + .5f)/NB*2.f - 1.f + (hsh(b, seed, 1) - .5f)*.08f, load = .72f + .28f*hsh(b, seed, 2), sh = .74f + .42f*hsh(b, seed, 3), br = w0/NB*(1.f + .9f*hsh(b, seed, 4));
+    float t0 = fabsf(s)*.09f*hsh(b, seed, 5), te = 1.f - hsh(b, seed, 6)*.2f*(.3f + fabsf(s));   // every bristle starts and ends in its own place
+    for (int k = 0; k <= steps; k++) {
+      float t = (float)k/steps, mt = 1.f - t; if (t < t0 || t > te) continue;
+      float x = mt*mt*P[0] + 2.f*mt*t*P[2] + t*t*P[4], y = mt*mt*P[1] + 2.f*mt*t*P[3] + t*t*P[5], tx = mt*(P[2] - P[0]) + t*(P[4] - P[2]), ty = mt*(P[3] - P[1]) + t*(P[5] - P[3]), tl = hypotf(tx, ty) + 1e-6f;
+      float w = w0*(1.08f - .46f*t + .34f*(mkN(t*4.5f, seed + 11) - .5f)) + w0*.5f*(mkN(t*17.f, seed + (s > 0.f ? 23 : 37)) - .5f)*s*s;   // the pressure changes on the way, the edges are uneven
+      if (mkN(t*14.f + b*3.1f, seed + 101 + b) < sst(.5f, 1.f, t)*.62f + s*s*s*s*.2f) continue;   // dry brush: the bark shows through in streaks
+      mkDot(A, S, x - ty/tl*s*w*.5f, y + tx/tl*s*w*.5f, br, load, sh);
+    }
+  }
+  for (int k = 0; k < 16; k++) {   // spatter round both ends
+    int e = k & 1; float ex = e ? P[4] : P[0], ey = e ? P[5] : P[1], an = hsh(k, seed, 8)*6.2832f, d = w0*(.55f + .8f*hsh(k, seed, 9));
+    mkDot(A, S, fminf(fmaxf(ex + cosf(an)*d, 6.f), MKS - 7.f), fminf(fmaxf(ey + sinf(an)*d, 6.f), MKS - 7.f), .7f + 2.6f*hsh(k, seed, 10)*hsh(k, seed, 12), .9f, .9f);
+  }
+  float td = .35f + .4f*hsh(seed, 3, 13), mt = 1.f - td, x = mt*mt*P[0] + 2.f*mt*td*P[2] + td*td*P[4], y = mt*mt*P[1] + 2.f*mt*td*P[3] + td*td*P[5], dl = 26.f + 34.f*hsh(seed, 5, 14);   // a run of paint
+  for (float k = 0.f; k < dl && y - w0*.3f - k > 8.f; k += 1.f) mkDot(A, S, x + 1.2f*(mkN(k*.12f, seed + 51) - .5f), y - w0*.3f - k, 2.6f - 1.5f*k/dl + (k > dl - 4.f ? 1.f : 0.f), .93f, .85f);
+}
+static void mkBuild() {
+  static unsigned char px4[4*MKS*MKS*4]; vector<float> A(MKS*MKS), S(MKS*MKS);
+  for (int c = 0; c < 4; c++) {
+    std::fill(A.begin(), A.end(), 0.f); std::fill(S.begin(), S.end(), 1.f);
+    auto r = [&](int k) { return (hsh(c, k, 15) - .5f)*MKS; };
+    float P1[6] = {MKS*.2f + r(1)*.1f, MKS*.83f + r(2)*.09f, MKS*.5f + r(3)*.14f, MKS*.52f + r(4)*.14f, MKS*.82f + r(5)*.1f, MKS*.17f + r(6)*.1f};
+    float P2[6] = {MKS*.79f + r(7)*.12f, MKS*.81f + r(8)*.14f, MKS*.5f + r(9)*.14f, MKS*.47f + r(10)*.14f, MKS*.22f + r(11)*.14f, MKS*.22f + r(12)*.14f};
+    mkStroke(A.data(), S.data(), P1, 34.f + 12.f*hsh(c, 13, 15), c*977 + 5); mkStroke(A.data(), S.data(), P2, 23.f + 11.f*hsh(c, 14, 15), c*977 + 431);
+    for (int j = 0; j < MKS; j++) for (int i = 0; i < MKS; i++) {
+      float n1 = vn(i/3 + c*311, j/3), n2 = mkN(i*.045f + mkN(j*.06f, c + 3)*3.f, c + 9)*.5f + mkN(j*.05f, c + 17)*.5f;
+      float a = fminf(A[j*MKS + i]*(.84f + .3f*n1), 1.f)*.97f, sh = S[j*MKS + i]*(.76f + .46f*n2)*(.9f + .2f*n1);
+      unsigned char* o = px4 + (((c >> 1)*MKS + j)*MKS*2 + (c & 1)*MKS + i)*4;   // premultiplied
+      o[0] = (unsigned char)(fminf(.6f*sh, 1.f)*a*255.f); o[1] = (unsigned char)(fminf(.052f*sh, 1.f)*a*255.f); o[2] = (unsigned char)(fminf(.035f*sh, 1.f)*a*255.f); o[3] = (unsigned char)(a*255.f);
+    }
+  }
+  glActiveTexture(GL_TEXTURE0 + 13); glGenTextures(1, &mkTex); glBindTexture(GL_TEXTURE_2D, mkTex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, MKS*2, MKS*2, 0, GL_RGBA, GL_UNSIGNED_BYTE, px4); glGenerateMipmap(GL_TEXTURE_2D);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glActiveTexture(GL_TEXTURE0);   // it stays on unit 13
+}
+static void sparkInit() { spProg = cProg(SPVS, SPFS); spM = glGetUniformLocation(spProg, "m"); spK = glGetUniformLocation(spProg, "md"); spL = glGetUniformLocation(spProg, "li"); glUseProgram(spProg); glUniform1i(glGetUniformLocation(spProg, "mt"), 13); curV = -1; mkBuild(); }
+static void starMesh(vector<V>& body, vector<V>& glow, float tm) {   // the faceted star of a boulder: four long and four short rays with a ridge along each, standing ~10 cm out of the rock
+  auto at = [&](float u, float w, float h, const float* n, float* o) {   // a point over the patch: (u, w) in -1..1, h above the surface
+    float fi = fminf(fmaxf((u + 1.f)*3.f, 0.f), 5.999f), fj = fminf(fmaxf((w + 1.f)*3.f, 0.f), 5.999f); int i = (int)fi, j = (int)fj; fi -= i; fj -= j;
+    for (int e = 0; e < 3; e++) o[e] = (spk.gp[j*7 + i][e]*(1.f - fi) + spk.gp[j*7 + i + 1][e]*fi)*(1.f - fj) + (spk.gp[(j + 1)*7 + i][e]*(1.f - fi) + spk.gp[(j + 1)*7 + i + 1][e]*fi)*fj + n[e]*h; };
+  float e1[3], e2[3], n[3]; for (int e = 0; e < 3; e++) { e1[e] = spk.gp[3*7 + 6][e] - spk.gp[3*7][e]; e2[e] = spk.gp[6*7 + 3][e] - spk.gp[3][e]; }
+  n[0] = e1[1]*e2[2] - e1[2]*e2[1]; n[1] = e1[2]*e2[0] - e1[0]*e2[2]; n[2] = e1[0]*e2[1] - e1[1]*e2[0]; float l = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]) + 1e-9f; for (int e = 0; e < 3; e++) n[e] /= l;
+  float V3[3] = {px - spk.p[0], py + eyeH() - spk.p[1], pz - spk.p[2]}; l = sqrtf(V3[0]*V3[0] + V3[1]*V3[1] + V3[2]*V3[2]) + 1e-6f; for (int e = 0; e < 3; e++) V3[e] /= l;
+  if (n[0]*V3[0] + n[1]*V3[1] + n[2]*V3[2] < 0.f) for (int e = 0; e < 3; e++) n[e] = -n[e];
+  float rt[3] = {V3[2], 0.f, -V3[0]}, L[3]; l = hypotf(rt[0], rt[2]) + 1e-6f; rt[0] /= l; rt[2] /= l;
+  for (int e = 0; e < 3; e++) L[e] = V3[e]*.55f - rt[e]*.75f + (e == 1 ? .8f : 0.f); l = sqrtf(L[0]*L[0] + L[1]*L[1] + L[2]*L[2]); for (int e = 0; e < 3; e++) L[e] /= l;   // a key light from the upper left of the viewer: the facets differ from any side
+  float g = fminf((tm - spk.born)/.22f, 1.f), pop = g < 1.f ? g*(2.2f - 1.2f*g) : 1.f, pl = .5f + .5f*sinf(tm*4.2f), sz = pop*(.96f + .06f*pl);
+  float tip[8][2], in[8][2]; for (int i = 0; i < 8; i++) { float a = i*.7853982f, a2 = a + .3926991f, len = (i & 1) ? .56f : .98f; tip[i][0] = cosf(a)*len*sz; tip[i][1] = sinf(a)*len*sz; in[i][0] = cosf(a2)*.23f*sz; in[i][1] = sinf(a2)*.23f*sz; }
+  auto facet = [&](const float* a, const float* b, const float* c, const float* out, float cr, float cg, float cb, float gl) {   // one flat triangle, lit as a whole; out: a direction that surely points out of the solid
+    float x[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, y[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]}, m[3] = {x[1]*y[2] - x[2]*y[1], x[2]*y[0] - x[0]*y[2], x[0]*y[1] - x[1]*y[0]}, ml = sqrtf(m[0]*m[0] + m[1]*m[1] + m[2]*m[2]) + 1e-9f;
+    float sg = (m[0]*out[0] + m[1]*out[1] + m[2]*out[2] < 0.f ? -1.f : 1.f)/ml; for (int e = 0; e < 3; e++) m[e] *= sg;
+    float d = m[0]*L[0] + m[1]*L[1] + m[2]*L[2], df = fmaxf(d, 0.f), rv = 2.f*d*(m[0]*V3[0] + m[1]*V3[1] + m[2]*V3[2]) - (L[0]*V3[0] + L[1]*V3[1] + L[2]*V3[2]), sp = powf(fmaxf(rv, 0.f), 12.f)*(.6f + .5f*pl)*gl;
+    float k = .34f + .82f*df, r = fminf(cr*k + sp, 1.f), gg = fminf(cg*k + sp*.95f, 1.f), bb = fminf(cb*k + sp*.7f, 1.f);
+    body.push_back({a[0], a[1], a[2], r, gg, bb}); body.push_back({b[0], b[1], b[2], r*.93f, gg*.9f, bb*.85f}); body.push_back({c[0], c[1], c[2], r, gg, bb}); };
+  float ap[3]; at(0.f, 0.f, .115f*sz, n, ap);
+  for (int i = 0; i < 8; i++) {
+    float T[3], Tb[3], out[3]; at(tip[i][0], tip[i][1], .034f*sz, n, T); at(tip[i][0], tip[i][1], -.02f, n, Tb);
+    for (int side = 0; side < 2; side++) { const float* q = in[side ? i : (i + 7) & 7]; float I[3], Ib[3]; at(q[0], q[1], .04f*sz, n, I); at(q[0], q[1], -.02f, n, Ib);
+      facet(ap, I, T, n, 1.f, .76f, .16f, 1.f);   // the face
+      for (int e = 0; e < 3; e++) out[e] = (I[e] + T[e])*.5f - (ap[e] - n[e]*.08f);
+      facet(I, T, Tb, out, .72f, .42f, .04f, .4f); facet(I, Tb, Ib, out, .62f, .34f, .03f, .3f); }   // the side wall down to the rock: this is what gives it body
+  }
+  float gk = pop*(.7f + .3f*pl), c0[3]; at(0.f, 0.f, .03f, n, c0);   // a soft glow that follows the shape of the star
+  for (int i = 0; i < 8; i++) for (int side = 0; side < 2; side++) { const float* q = in[side ? i : (i + 7) & 7]; float T[3], I[3]; at(tip[i][0]*1.3f, tip[i][1]*1.3f, .012f, n, T); at(q[0]*2.1f, q[1]*2.1f, .012f, n, I);
+    glow.push_back({c0[0], c0[1], c0[2], .5f*gk, .33f*gk, .07f*gk}); glow.push_back({I[0], I[1], I[2], 0.f, 0.f, 0.f}); glow.push_back({T[0], T[1], T[2], 0.f, 0.f, 0.f}); }
+  for (int k = 0; k < 3; k++) {   // little glints that wink round it
+    float ph = tm*.85f + k*.37f, f = ph - floorf(ph); int cyc = (int)floorf(ph); float a = sinf(f*3.14159265f); a = a*a*a*pop; if (a < .05f) continue;
+    float c1[3]; at((hsh(cyc, k, 31) - .5f)*1.7f, (hsh(cyc, k, 32) - .5f)*1.7f, .13f, n, c1); float up[3] = {V3[1]*rt[2] - V3[2]*rt[1], V3[2]*rt[0] - V3[0]*rt[2], V3[0]*rt[1] - V3[1]*rt[0]};
+    for (int d = 0; d < 4; d++) { const float* m1 = (d & 1) ? up : rt; const float* m2 = (d & 1) ? rt : up; float sg = d < 2 ? 1.f : -1.f, lr = .055f*a, th = .007f*a, T[3], A1[3], B1[3];
+      for (int e = 0; e < 3; e++) { T[e] = c1[e] + m1[e]*lr*sg; A1[e] = c1[e] + m2[e]*th; B1[e] = c1[e] - m2[e]*th; }
+      glow.push_back({A1[0], A1[1], A1[2], a, .9f*a, .55f*a}); glow.push_back({B1[0], B1[1], B1[2], a, .9f*a, .55f*a}); glow.push_back({T[0], T[1], T[2], 0.f, 0.f, 0.f}); }
+  }
+}
+static void drawSpark(const float* A, float tm, float lt) {
   if (!spk.on || spk.v.empty() || !spProg) return;
-  glUseProgram(spProg); curV = -1; glUniformMatrix4fv(spM, 1, 0, A); glUniform1f(spT, tm);
-  glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.f, -2.f);
-  glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs(); glBufferData(GL_ARRAY_BUFFER, spk.v.size()*sizeof(V), spk.v.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)spk.v.size());
-  glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+  if (spk.born < 0.f) spk.born = tm;
+  glUseProgram(spProg); curV = -1; glUniformMatrix4fv(spM, 1, 0, A); glUniform1f(spL, fminf(fmaxf(lt*1.12f, .4f), 1.05f));
+  glEnable(GL_DEPTH_TEST); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
+  if (spk.ty >= 20) {   // the painted cross: a patch that follows the bark
+    glUniform1f(spK, 0.f); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.f, -2.f);
+    glBufferData(GL_ARRAY_BUFFER, spk.v.size()*sizeof(V), spk.v.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)spk.v.size());
+    glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+  } else {
+    static vector<V> body, glow; body.clear(); glow.clear(); starMesh(body, glow, tm); glUniform1f(spK, 1.f);
+    glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBufferData(GL_ARRAY_BUFFER, body.size()*sizeof(V), body.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)body.size());
+    glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
+    glBufferData(GL_ARRAY_BUFFER, glow.size()*sizeof(V), glow.data(), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, (GLsizei)glow.size());
+    glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+  }
 }
 // ---- snowfall: the winter biome has weather. snowI (0..1) follows the winter weight at the player (+ a slow cycle between light and heavy snow); it greys the sky,
 // thickens the clouds, shortens the fog and drives the flakes (point sprites around the camera, wrapped in a box, all work in the vertex shader). ----
@@ -3913,7 +3998,7 @@ static void render(float dt) {
   if (shOn) { uMat(U_LM, shLM); { const float* M = shLM; uV3(U_LSE, M[0]*cxp + M[4]*cyp + M[8]*czp + M[12], M[1]*cxp + M[5]*cyp + M[9]*czp + M[13], M[2]*cxp + M[6]*cyp + M[10]*czp + M[14]); } uF(U_SM, 1.f); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shTex); glActiveTexture(GL_TEXTURE0); }
   uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, (.25f + .75f*k)*(1.f - .15f*snowI));
-  sparkFocus(); drawSpark(A, tt);
+  sparkFocus(); drawSpark(A, tt, lt);
   if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
