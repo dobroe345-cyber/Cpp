@@ -2352,6 +2352,7 @@ static void update(float dt) {
       else ply.tc = 1.46f + fminf(landT, .36f); }
   } else plyLoad();
   emK = fminf(1.f, fmaxf(0.f, emK + (emote ? 1.f : -1.f)*dt/.4f));
+  if (emote && emK >= 1.f && slp == 0) pitch = fminf(fmaxf(pitch, -1.1f), -.14f);   // fully behind him: the look-around stays in the range the camera uses (no dead zone when dragging back)
   { float mag = hypotf(sx, sy), b2 = biomeAt(px, pz); bool grd = !airS;   // audio is event driven: the JS side is only called when something changed
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
     int a0 = ugDeep(py) ? 1 : (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
@@ -3824,6 +3825,9 @@ static void seaMirror(const float* P, float cxp, float cyp, float czp, const flo
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H); useTx();
 }
 static void render(float dt) {
+  // the third person view of an emote looks slightly DOWN at him from about eye level, whatever the pitch was before: a camera down at his waist (or, after looking up, at
+  // the ground) makes the whole world tower over him. pitch is changed only while the frame is drawn.
+  struct CamPitch { float keep; CamPitch() : keep(pitch) { float k = plyTpv() == 0 && ugP < 0 ? emK*emK*(3.f - 2.f*emK)*(1.f - slK*slK*(3.f - 2.f*slK)) : 0.f; pitch += (fminf(fmaxf(pitch, -1.1f), -.14f) - pitch)*k; } ~CamPitch() { pitch = keep; } } camPitch;
   PROF_SCOPE(0);
   snowTick(dt); dustTick(dt); rpTick(dt);
   grassBend(dt);
@@ -3856,8 +3860,9 @@ static void render(float dt) {
   float c = cosf(-yaw), s = sinf(-yaw), c2 = cosf(-pitch), s2 = sinf(-pitch);
   float Ry[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1}, Rx[16] = {1,0,0,0, 0,c2,s2,0, 0,-s2,c2,0, 0,0,0,1};
   static float tt = 0; tt += dt;
-  float cxp = px, cyp = pyB + (tpf ? 1.7f : (1.7f - .75f*emE - .45f*crK + eyeS + dipY)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .014f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f)), czp = pz;   // an emote orbits the camera around the player's chest, so he stays in the middle of the screen
-  if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (3.6f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : .1f*emE); czp += cosf(yaw)*cosf(pitch)*dd;
+  float fpE = 1.7f - .45f*crK + eyeS + dipY;
+  float cxp = px, cyp = pyB + (tpf ? 1.7f : (fpE + (1.35f - fpE)*emE)*(1.f - slE) + .4f*slE) + (tpf ? 0.f : (wetMv ? .014f*sinf(tt*(10.f + (runOn ? 4.f : 0.f))) : 0.f)), czp = pz;   // an emote orbits the camera around the player's chest (1.35 up), so he stays in the middle of the screen
+  if (tpf || tE > 0.f) { float dd = tpf ? 3.2f : (2.8f*emE)*(1.f - slE) + (2.25f + 1.4f*slDk)*slE; cxp += sinf(yaw)*cosf(pitch)*dd; cyp += -sinf(pitch)*dd + (tpf ? .35f : 0.f); czp += cosf(yaw)*cosf(pitch)*dd;
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
