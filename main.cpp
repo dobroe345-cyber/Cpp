@@ -3437,7 +3437,13 @@ static bool nodeRay(NChunk* c, int k, const float* o, const float* d, float tmax
     if (rayMesh(ts.hit.data(), (int)ts.hit.size()/9, Om, Dm, tmax/sc, tm, 0) < 0) return false; t = tm*sc; return true;
   }
   if (segD2(o[0], o[2], d[0], d[2], tmax, c->x[k], c->z[k]) > 1.7f*1.7f) return false;
-  rockMesh(c, k); return rayMesh(rkTri.data(), (int)rkTri.size()/9, o, d, tmax, t, 0) >= 0;
+  rockMesh(c, k); if (rayMesh(rkTri.data(), (int)rkTri.size()/9, o, d, tmax, t, 0) >= 0) return true;
+  if (c->type[k] != 7) return false;
+  int L = t3Tier(c->hp[k]); float r = T3R[L], yt = c->y[k] + T3Y[L] + T3H[L];   // a tier 3 stone: a blow through a gap already broken out still counts against the tier
+  float ex = o[0] - c->x[k], ez = o[2] - c->z[k], a2 = d[0]*d[0] + d[2]*d[2], b2 = 2.f*(ex*d[0] + ez*d[2]), ds = b2*b2 - 4.f*a2*(ex*ex + ez*ez - r*r); if (a2 < 1e-8f || ds < 0.f) return false;
+  float t0 = (-b2 - sqrtf(ds))/(2.f*a2), t1 = (-b2 + sqrtf(ds))/(2.f*a2), y0 = o[1] + d[1]*t0;
+  if (y0 > yt && d[1] < 0.f) { t0 = (yt - o[1])/d[1]; if (t0 > t1) return false; y0 = yt; }   // through the top
+  if (t0 < 0.f || t0 > tmax || y0 > yt + .01f || y0 < c->y[k]) return false; t = t0; return true;
 }
 static bool pickNode(const float* o, const float* d, float reach, NChunk*& bc, int& bi, float& bt) {   // the nearest tree / boulder the ray touches within the reach
   bc = 0; bi = -1; bt = reach; int cxn = (int)floorf(px/NCS), czn = (int)floorf(pz/NCS);
