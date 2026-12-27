@@ -2239,6 +2239,11 @@ static void update(float dt) {
           for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 1) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
         if (bd < 1e8f) { t[0] = bx; t[1] = bz; t[2] = t[3]; t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
         t[4] = 0.f; }
+      else if (t[4] > 7.5f && t[4] < 8.5f) { float bd = 1e9f, bx = 0.f, bz = 0.f; int cx8 = (int)floorf(px/NCS), cz8 = (int)floorf(pz/NCS);   // 8 = 2.2 units south of the nearest whole tree of the loaded chunks, looking at it (t[5]: pitch)
+        for (int j = cz8 - 2; j <= cz8 + 2; j++) for (int i = cx8 - 2; i <= cx8 + 2; i++) { NChunk* c = ncFind(i, j); if (!c) continue;
+          for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 0) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
+        if (bd < 1e8f) { t[0] = bx; t[1] = bz + 2.2f; t[2] = 0.f; t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
+        t[4] = 0.f; }
       else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
         for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
           float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
