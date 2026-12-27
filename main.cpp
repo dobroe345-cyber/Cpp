@@ -2523,14 +2523,14 @@ static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) 
     int best = -1; float bd = 1e9f; for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1)) { float da = fabsf(fmodf(t3Mid(sd, L, w) - ah + 31.4159265f, 6.2831853f) - 3.14159265f); da = 3.14159265f - da; if (da < bd) { bd = da; best = w; } }
     if (best < 0) break; mask |= 1 << (L*8 + best);
     float C[3][3][3], top[3], bot[3]; t3Pts(x, y, z, sd, L, best, true, C, top, bot);
-    float mid[3] = {bot[0], (bot[1] + top[1])*.5f, bot[2]}; int cut = t3Frand() < .5f ? 0 : 1;   // every wedge crumbles into three: one half whole, the other split across
-    for (int q = 0; q < 3; q++) {
+    float mid[3] = {bot[0], (bot[1] + top[1])*.5f, bot[2]}; int cut = t3Frand() < .5f ? 0 : 1;   // every wedge crumbles into three (one half whole, the other split across), the big bottom ones into four
+    for (int q = 0; q < (L ? 3 : 4); q++) {
       vector<V> tri; auto put = [&](const float* a, const float* b, const float* cc, float g) { const float* v[3] = {a, b, cc}; for (int i = 0; i < 3; i++) tri.push_back({v[i][0], v[i][1], v[i][2], mr, g, 0.f}); };
-      int col = q == 0 ? 1 - cut : cut, r0 = q == 2 ? 1 : 0, r1 = q == 1 ? 1 : 2;
+      int col = L ? (q == 0 ? 1 - cut : cut) : q/2, r0 = L ? (q == 2 ? 1 : 0) : q & 1, r1 = L ? (q == 1 ? 1 : 2) : r0 + 1;
       t3Piece(C[col], C[col + 1], r0, r1, r0 ? mid : bot, r1 < 2 ? mid : top, L + 1.f, put);
       float px2 = 0, pz2 = 0; for (const V& v : tri) { px2 += v.x; pz2 += v.z; } px2 /= tri.size(); pz2 /= tri.size();
-      float am = atan2f(pz2 - (z + oz), px2 - (x + ox)) + (t3Frand() - .5f)*.5f, sp = .45f + .8f*t3Frand() + (L ? .35f : 0.f), vel[3] = {cosf(am)*sp, .6f + 1.4f*t3Frand(), sinf(am)*sp};
-      shardAdd(tri, vel, 7.f, x + ox, z + oz, L ? T3R[L - 1]*1.12f : 0.f, L ? y + T3Y[L - 1] + T3H[L - 1] - .05f : -1e9f, L > 1 ? T3R[0]*1.14f : 0.f, L > 1 ? y + T3Y[0] + T3H[0] - .05f : -1e9f);
+      float am = atan2f(pz2 - (z + oz), px2 - (x + ox)) + (t3Frand() - .5f)*.5f, sp = (L ? .8f : .9f) + .9f*t3Frand(), vel[3] = {cosf(am)*sp, (L ? .6f : 1.2f) + 1.4f*t3Frand() + r0*.6f, sinf(am)*sp};
+      shardAdd(tri, vel, 9.f, x + ox, z + oz, L ? T3R[L - 1]*1.12f : 0.f, L ? y + T3Y[L - 1] + T3H[L - 1] - .05f : -1e9f, L > 1 ? T3R[0]*1.14f : 0.f, L > 1 ? y + T3Y[0] + T3H[0] - .05f : -1e9f);
     }
   }
   c->rt[k] = (float)mask;
