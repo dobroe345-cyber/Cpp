@@ -210,7 +210,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float gv=step(1.5,vc.g)*(1.-step(2.5,vc.g)),br=step(2.5,vc.g);"
   "if(mt<.5){al*=vec3(1.08,1.11,1.18);al=mix(al,vec3(.24,.36,.14),smoothstep(.66,.92,N.y)*smoothstep(.55,.75,n(wp.xz*5.))*.4*(1.-sn)*(1.-br));al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.4);al=mix(al,vec3(.5,.52,.26),smoothstep(.62,.74,n(wp.xz*3.3+wp.y*2.7))*(.15+.3*sp)*(1.-br));al*=(1.-.36*gv)*(1.+.1*br);}"
   "else if(mt<1.5){al*=vec3(.92,.86,.82)*(1.+.1*br)*(1.-.2*gv);float ru=max(max(gv*smoothstep(.5,.62,sp+.12*bo),vein*smoothstep(.3,.7,bo)*.9),smoothstep(.6,.68,sp)*bo*.85);al=mix(al,vec3(.66,.31,.09),ru*.92);al=mix(al,vec3(.2,.16,.15),smoothstep(.7,.76,sp2)*.3);}"
-  "else{al*=vec3(1.04,1.02,.96)*(1.+.08*br)*(1.-.16*gv);float ye=max(max(gv*smoothstep(.44,.58,sp+.14*bo),vein*smoothstep(.2,.6,bo)),smoothstep(.61,.69,sp)*bo*.85);al=mix(al,vec3(.86,.8,.08),ye*.93);al=mix(al,vec3(.98,.95,.45),smoothstep(.62,.7,sp2)*ye*.6);}"
+  "else{al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.45)*vec3(1.02,1.02,1.)*(1.+.08*br)*(1.-.16*gv);float ye=max(max(gv*smoothstep(.44,.58,sp+.14*bo),vein*smoothstep(.2,.6,bo)),smoothstep(.61,.69,sp)*bo*.85);al=mix(al,vec3(.86,.8,.08),ye*.93);al=mix(al,vec3(.98,.95,.45),smoothstep(.62,.7,sp2)*ye*.6);}"
   "}else if(mt>3.5&&mt<4.5){al*=.78+.3*abs(sin(vc.g*50.27))+.15*h(floor(wp.xz*11.+wp.y*7.));}"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.25)-h0)*t1+(hf(wp+t2*.25)-h0)*t2)*.8*(1.-smoothstep(20.,45.,d)));}float pw2=max(length(dFdx(wp)),length(dFdy(wp)));vec3 cb=rkn(wp,pw2,1.-smoothstep(40.,90.,d));if(d<45.)N=normalize(N+vec3(rcr-.5,rfn-.5,rbb-.5)*.5*(1.-smoothstep(15.,45.,d)));al=cb*(.8+.4*vc.b)*(.92+.16*st)*(.94+.12*gr);al=mix(al,vec3(.2,.33,.1),smoothstep(.68,.92,N.y)*smoothstep(.45,.65,n(wp.xz*3.))*.55*(1.-sn));al*=mix(1.,.15,smoothstep(1.2,1.8,vc.g));}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
   "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.93,.96,1.),smoothstep(.1,.6,N.y)*vsn*(lq?.95:.5));}"
@@ -2500,9 +2500,9 @@ static void shardAdd(const vector<V>& tri, const float* vel, float spin, float n
 static void t3Step(float dt) {
   for (size_t i = 0; i < shards.size();) {
     Shard& s = shards[i]; s.age += dt;
-    if (s.age > 10.f) { shards.erase(shards.begin() + i); continue; }
+    if (s.age > 6.5f) { shards.erase(shards.begin() + i); continue; }
     i++;
-    if (s.age > 8.f) { s.p[1] -= .3f*s.rad*2.f*dt + .05f*dt; continue; }   // sinking into the ground
+    if (s.age > 4.5f) { s.p[1] -= .4f*s.rad*2.f*dt + .06f*dt; continue; }   // sinking into the ground
     if (s.rest) continue;
     for (int sub = 0; sub < 3; sub++) {
       float h = dt/3.f; s.v[1] -= 15.f*h; for (int e = 0; e < 3; e++) s.p[e] += s.v[e]*h;
@@ -2552,8 +2552,9 @@ static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) 
     for (int part = 1; part <= 2; part++) {
       vector<V> tri; ndBlock(n, best, L, part, [&](const float* a, const float* b, const float* cc, float g) { const float* v[3] = {a, b, cc}; for (int i = 0; i < 3; i++) tri.push_back({v[i][0], v[i][1], v[i][2], mr, g, 0.f}); });
       if (tri.empty()) continue;
-      float cx = 0, cz = 0; for (const V& v : tri) { cx += v.x; cz += v.z; } cx /= tri.size(); cz /= tri.size();
-      float am = atan2f(cz - z, cx - x) + (t3Frand() - .5f)*.6f, sp = .55f + .9f*t3Frand(), vel[3] = {cosf(am)*sp, (L ? .8f : 1.1f) + 1.4f*t3Frand(), sinf(am)*sp};
+      float cx = 0, cy = 0, cz = 0; for (const V& v : tri) { cx += v.x; cy += v.y; cz += v.z; } cx /= tri.size(); cy /= tri.size(); cz /= tri.size();
+      float f = .55f + .16f*t3Frand(); for (V& v : tri) { v.x = cx + (v.x - cx)*f; v.y = cy + (v.y - cy)*f; v.z = cz + (v.z - cz)*f; }   // it crumbles as it comes off: the loose stone is smaller than the place it leaves
+      float am = atan2f(cz - z, cx - x) + (t3Frand() - .5f)*.6f, sp = .4f + .7f*t3Frand(), vel[3] = {cosf(am)*sp, (L ? .8f : 1.1f) + 1.4f*t3Frand(), sinf(am)*sp};
       shardAdd(tri, vel, 7.f, x, z, L ? .95f : 0.f, L ? y + NH*(L == 2 ? .58f : .28f) : -1e9f, L > 1 ? 1.08f : 0.f, L > 1 ? y + NH*.28f : -1e9f);
     }
   }
@@ -3935,7 +3936,7 @@ static void glintMesh(vector<V>& g, float tm) {   // the glint on a boulder: a q
   float a = fminf((tm - spk.born)/.25f, 1.f), pop = a < 1.f ? a*(2.6f - 1.6f*a) : 1.f, pl = .5f + .5f*sinf(tm*5.4f);
   auto quad = [&](float ox, float oy, float h, float I) { static const float Q[6][2] = {{-1,-1},{1,-1},{1,1},{-1,-1},{1,1},{-1,1}};
     for (int i = 0; i < 6; i++) { float u = ox + Q[i][0]*h, w = oy + Q[i][1]*h; g.push_back({c[0] + rt[0]*u + up[0]*w, c[1] + rt[1]*u + up[1]*w, c[2] + rt[2]*u + up[2]*w, Q[i][0], Q[i][1], I}); } };
-  quad(0.f, 0.f, .34f*pop*(.9f + .13f*pl), .85f + .15f*pl);
+  quad(0.f, 0.f, .44f*pop*(.9f + .13f*pl), .85f + .15f*pl);
   for (int k = 0; k < 3; k++) {
     float ph = tm*.8f + k*.37f, f = ph - floorf(ph); int cyc = (int)floorf(ph); float s = sinf(f*3.14159265f); s = s*s*s*pop; if (s < .06f) continue;
     quad((hsh(cyc, k, 31) - .5f)*.6f, (hsh(cyc, k, 32) - .5f)*.46f, .12f*s, s);
