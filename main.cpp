@@ -207,7 +207,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt<2.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.3)-h0)*t1+(hf(wp+t2*.3)-h0)*t2)*.7*(1.-smoothstep(18.,45.,d)));}"
   "vec2 mp=wp.xz*.8+wp.y*vec2(.9,.4);float pw2=max(length(dFdx(wp)),length(dFdy(wp)));al=rkn(wp,pw2,1.-smoothstep(30.,70.,d))*1.15*(.9+.2*st)*(.92+.16*gr);if(d<45.)N=normalize(N+vec3(rcr-.5,rfn-.5,rbb-.5)*.35*(1.-smoothstep(15.,45.,d)));"
   "float bo=smoothstep(.35,.7,n(mp*.9+5.)),sp=n(wp.xz*16.+wp.y*vec2(11.,-8.))*.6+n(wp.xz*33.+wp.y*vec2(-14.,21.))*.4,sp2=n(wp.xz*26.+wp.y*vec2(9.,15.));"
-  "if(mt<.5){al=mix(al,vec3(.24,.36,.14),smoothstep(.62,.9,N.y)*smoothstep(.5,.7,n(wp.xz*5.))*.45*(1.-sn));}"
+  "if(mt<.5){al=mix(al,vec3(.24,.36,.14),smoothstep(.62,.9,N.y)*smoothstep(.5,.7,n(wp.xz*5.))*.45*(1.-sn));if(vc.g>.5){float ly=floor(vc.g+.5),fr=step(.1,vc.g-ly);al*=(ly<1.5?vec3(.6,.57,.55):(ly<2.5?vec3(1.04,.86,.66):vec3(1.24,1.25,1.24)))*(1.+.24*fr)*(1.-.24*smoothstep(.55,.75,n(vec2(wp.y*13.,(wp.x+wp.z)*1.2))));}}"
   "else if(mt<1.5){al*=vec3(1.,.9,.82);al=mix(al,vec3(.74,.37,.14),smoothstep(.47,.55,sp)*(.4+.6*bo)*.95);al=mix(al,vec3(.2,.16,.15),smoothstep(.7,.76,sp2)*.35);}"
   "else{al*=vec3(1.,.97,.88);al=mix(al,vec3(.95,.85,.12),smoothstep(.47,.55,sp)*(.25+.75*bo)*.97);al=mix(al,vec3(.99,.95,.55),smoothstep(.64,.7,sp2)*.5);}"
   "}else if(mt>3.5&&mt<4.5){al*=.78+.3*abs(sin(vc.g*50.27))+.15*h(floor(wp.xz*11.+wp.y*7.));}"
@@ -1539,7 +1539,7 @@ struct NChunk { int cx, cz, n, dead; bool mod; vector<float> x, z, y, t, sc, rt,
     vector<signed char> cell; Cell c[4]; };
 static unordered_map<long long, NChunk*> nchm;
 struct DeadRef { NChunk* c; int i; }; static vector<DeadRef> deadList;   // harvested nodes waiting to respawn (event driven, nothing else is touched)
-static int nodeHp(int ty) { if (ty >= 20) { int k = SPC[ty - 20].kind; return k == 1 ? 1 : k == 2 ? 3 : 5; } return ty == 1 || ty == 5 || ty == 6 ? 7 : 1; }
+static int nodeHp(int ty) { if (ty >= 20) { int k = SPC[ty - 20].kind; return k == 1 ? 1 : k == 2 ? 3 : 5; } return ty == 7 ? 12 : ty == 1 || ty == 5 || ty == 6 ? 7 : 1; }
 static NChunk* ncFind(int cx, int cz) { auto it = nchm.find(ckey(cx, cz)); return it == nchm.end() ? 0 : it->second; }
 static void nodeStep(float dt) {   // collision with the nodes around the player (3x3 chunks) + respawn timers
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);
@@ -1552,12 +1552,12 @@ static void nodeStep(float dt) {   // collision with the nodes around the player
         if (sp.kind == 1) { float bx = px - nx, bz = pz - nz; if (bx*bx + bz*bz < r*r*.6f) inBush = true; }   // bushes are soft: walk through, the leaves rustle
         else { float dx = px - nx, dz = pz - nz, d2 = dx*dx + dz*dz, rr = r + .4f; if (d2 < rr*rr && d2 > 1e-8f) { float d = sqrtf(d2); px = nx + dx/d*rr; pz = nz + dz/d*rr; } } }   // a round trunk: a round collider
       else { float dx = px - nx, dz = pz - nz, d2 = dx*dx + dz*dz;   // ore boulder: a round collider that matches the mesh
-        if (d2 < ORR*ORR) { float d = sqrtf(d2); if (d > 1e-4f) { px = nx + dx/d*ORR; pz = nz + dz/d*ORR; } else px = nx + ORR; } }
+        float R = ty == 7 ? 1.38f : ORR; if (d2 < R*R) { float d = sqrtf(d2); if (d > 1e-4f) { px = nx + dx/d*R; pz = nz + dz/d*R; } else px = nx + R; } }
     }
   }
   for (size_t q = 0; q < deadList.size();) {
     NChunk* c = deadList[q].c; int i = deadList[q].i;
-    if ((c->t[i] -= dt) <= 0) { c->hp[i] = nodeHp(c->type[i]); c->c[c->cell[i]].dirty = true; c->dead--; deadList[q] = deadList.back(); deadList.pop_back(); shDirty = true; } else q++;
+    if ((c->t[i] -= dt) <= 0) { c->hp[i] = nodeHp(c->type[i]); if (c->type[i] == 7) c->rt[i] = 0.f; c->c[c->cell[i]].dirty = true; c->dead--; deadList[q] = deadList.back(); deadList.pop_back(); shDirty = true; } else q++;
   }
 }
 static bool aimPoint(float& ax, float& ay, float& az) {   // view ray against terrain, floor slabs and walls (only the pieces near the ray are tested)
@@ -1933,6 +1933,7 @@ static void hammerAct() {
   } else if (a == 6) { hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(10); say("Снесено"); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
+static void t3Step(float dt);   // the loose pieces of the big stone: defined with its mesh
 static void useAct();   // the «Использовать» button: a door, a drink
 static EM_BOOL tc(int type, const EmscriptenTouchEvent* e, void*) {
   for (int i = 0; i < e->numTouches; i++) {
@@ -2141,6 +2142,7 @@ static int oreCell(int i, int j, float* ox, float* oz, int* ot) {   // boulders 
     bool near = false; for (int q = 0; q < n; q++) if (hypotf(x - ox[q], z - oz[q]) < 4.f) near = true; if (near) continue;
     float q = vn(i*41 + k*3, j*29 + k*17), bi = biomeAt(x, z);
     int t = bi > 1.3f ? (q < .38f ? 1 : q < .76f ? 5 : 6) : bi > .3f ? (q < .28f ? 1 : q < .5f ? 5 : 6) : rk > .5f ? (q < .42f ? 1 : q < .82f ? 5 : 6) : (q < .72f ? 1 : q < .92f ? 5 : 6);
+    if (t == 1 && vn(i*43 + k*7, j*37 + k*5 + 3) < .4f) t = 7;   // the big layered stone
     ox[n] = x; oz[n] = z; ot[n] = t; n++;
   }
   return n;
@@ -2302,7 +2304,7 @@ static void update(float dt) {
     else if (wx*wx + wz*wz > .01f) { float dx = wx - hvx, dz = wz - hvz, d = hypotf(dx, dz), st = AIRACC*dt; if (d <= st) { hvx = wx; hvz = wz; } else { hvx += dx/d*st; hvz += dz/d*st; } }
     px += hvx*dt; pz += hvz*dt; }
   bool deep = ugDeep(py);   // in the tunnel under a monument: trees, rocks and buildings above do not push him
-  { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); if (!deep) fellCollide(); } { PROF_SCOPE(21); if (!deep) cragStep(); }
+  { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); t3Step(dt); if (!deep) fellCollide(); } { PROF_SCOPE(21); if (!deep) cragStep(); }
   { PROF_SCOPE(22); if (!deep) { for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
   collidePcs(); } monCollide(); }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
@@ -2408,6 +2410,110 @@ static void blob(float x, float y, float z, float rx, float ry, float rz, int se
 static void ore(float x, float y, float z, int t, int seed, int lod) {   // 0 stone, 1 metal, 2 sulfur: one fused boulder (+8 = snow-capped)
   if (biomeAt(x, z) > 1.3f) t += 8;
   blob(x, y - .25f, z, ORX, ORY, ORZ, seed, t, .36f, 0);   // about the size of the player (1.8 high): ~2.3 wide, ~1.3 high
+}
+// ---- tier 3 stone (node type 7): three tiers of rock, each a ring of eight wedges with its own colour. A blow knocks two wedges off the top tier on the side where it landed
+// (the fourth blow takes what is left of that tier), and they are real loose pieces: thrown, tumbling, bouncing, coming to rest on their faces, then sinking away. c->rt holds
+// the bits of the wedges that are gone (24 bits are exact in a float). ----
+static const float T3R[3] = {1.14f, .86f, .58f}, T3Y[3] = {-.16f, .4f, .86f}, T3H[3] = {.7f, .57f, .5f}, T3RAD = 1.38f;   // radius, underside and thickness of the tiers; the collider
+static inline int t3Tier(int hp) { return hp > 8 ? 2 : hp > 4 ? 1 : 0; }   // 12 blows: four for each tier, from the top
+static float t3Rnd(int sd, int a, int b) { return vn(sd*37 + a*11 + b*101 + 7, sd + a*53 - b*29); }
+static void t3Centre(int sd, int L, float& ox, float& oz) { ox = L ? (t3Rnd(sd, L, 90) - .5f)*.24f : 0.f; oz = L ? (t3Rnd(sd, L, 91) - .5f)*.24f : 0.f; }
+static float t3Edge(int sd, int L, int k) { float a = t3Rnd(sd, L, 92)*6.2832f + (k & 7)*.7853982f + (t3Rnd(sd, L*16 + (k & 7), 93) - .5f)*.34f; return k > 7 ? a + 6.2832f : a; }
+static float t3Mid(int sd, int L, int w) { return (t3Edge(sd, L, w) + t3Edge(sd, L, w + 1))*.5f; }
+template<class F> static void t3Wedge(float x, float y, float z, int sd, int L, int w, int mask, bool whole, F emit) {   // whole: every face (a loose piece), else only what shows
+  float ox, oz; t3Centre(sd, L, ox, oz); float cx = x + ox, cz = z + oz, y0 = y + T3Y[L], H = T3H[L], C[3][3][3];   // [left edge, middle, right edge][foot, belly, shoulder]
+  for (int s = 0; s < 3; s++) {
+    int key = L*32 + (s == 1 ? (w & 7)*2 + 1 : ((w + s/2) & 7)*2); float a = s == 1 ? t3Mid(sd, L, w) : t3Edge(sd, L, w + s/2), rc = T3R[L]*(.86f + .3f*t3Rnd(sd, key, 1));
+    float rr[3] = {rc*.9f, rc*1.07f, rc*(.72f + .18f*t3Rnd(sd, key, 2))}, hh[3] = {0.f, H*(.36f + .3f*t3Rnd(sd, key, 3)), H*(.86f + .22f*t3Rnd(sd, key, 4))};
+    for (int r = 0; r < 3; r++) { C[s][r][0] = cx + cosf(a)*rr[r]*1.07f; C[s][r][1] = y0 + hh[r]; C[s][r][2] = cz + sinf(a)*rr[r]*.93f; }
+  }
+  float top[3] = {cx, y0 + H*(1.f + .1f*t3Rnd(sd, L, 94)), cz}, bot[3] = {cx, y0, cz}, g = L + 1.f;   // g: which tier (the shader colours it), + .3: a broken face
+  for (int s = 0; s < 2; s++) for (int r = 0; r < 2; r++) { emit(C[s][r], C[s + 1][r], C[s + 1][r + 1], g); emit(C[s][r], C[s + 1][r + 1], C[s][r + 1], g); }
+  emit(top, C[0][2], C[1][2], g); emit(top, C[1][2], C[2][2], g);
+  for (int side = 0; side < 2; side++) {   // the two cut faces show once the neighbour is gone: a rough break, the same from both sides
+    if (!whole && !((mask >> (L*8 + ((w + (side ? 1 : 7)) & 7))) & 1)) continue;
+    int e = (w + side) & 7; float a = t3Edge(sd, L, e), t = (t3Rnd(sd, L*32 + e, 5) - .5f)*.18f;
+    float Q[3] = {cx + cosf(a)*T3R[L]*.46f - sinf(a)*t, y0 + H*(.33f + .36f*t3Rnd(sd, L*32 + e, 6)), cz + sinf(a)*T3R[L]*.46f + cosf(a)*t}; float (*S)[3] = C[side ? 2 : 0];
+    emit(Q, bot, S[0], g + .3f); emit(Q, S[0], S[1], g + .3f); emit(Q, S[1], S[2], g + .3f); emit(Q, S[2], top, g + .3f); emit(Q, top, bot, g + .3f);
+  }
+  if (whole) { emit(bot, C[0][0], C[1][0], g + .3f); emit(bot, C[1][0], C[2][0], g + .3f); }
+}
+static void t3Bake(float x, float y, float z, int sd, int mask, bool snow) {
+  float mr = 10.f*((snow ? 8 : 0) + 1) + .9f;
+  for (int L = 0; L < 3; L++) for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1))
+    t3Wedge(x, y, z, sd, L, w, mask, false, [&](const float* a, const float* b, const float* c, float g) { const float* v[3] = {a, b, c};
+      for (int i = 0; i < 3; i++) { if (rcol) { rcol->push_back(v[i][0]); rcol->push_back(v[i][1]); rcol->push_back(v[i][2]); } else tv(v[i][0], v[i][1], v[i][2], mr, g, 0.f); } });
+}
+struct Shard { float p[3], v[3], q[4], w[3], age, rad, nx, nz, hold, top, hold2, top2; bool rest; vector<V> m; };   // m: the triangles about the centre | hold / top (and 2): the tiers left under it
+static vector<Shard> shards;
+static float t3Frand() { static unsigned s = 2463534242u; s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xffffff)/16777216.f; }
+static void shardAdd(const vector<V>& tri, const float* vel, float spin, float nx, float nz, float hold, float top, float hold2 = 0.f, float top2 = -1e9f) {
+  if (tri.empty()) return; if (shards.size() >= 90) shards.erase(shards.begin());
+  Shard s = Shard(); float cx = 0, cy = 0, cz = 0; for (const V& v : tri) { cx += v.x; cy += v.y; cz += v.z; } cx /= tri.size(); cy /= tri.size(); cz /= tri.size();
+  s.m = tri; float rr = 0; for (V& v : s.m) { v.x -= cx; v.y -= cy; v.z -= cz; rr += sqrtf(v.x*v.x + v.y*v.y + v.z*v.z); } s.rad = fmaxf(rr/s.m.size(), .03f);
+  s.p[0] = cx; s.p[1] = cy; s.p[2] = cz; for (int e = 0; e < 3; e++) { s.v[e] = vel[e]; s.w[e] = (t3Frand() - .5f)*spin; } s.q[3] = 1.f; s.nx = nx; s.nz = nz; s.hold = hold; s.top = top; s.hold2 = hold2; s.top2 = top2;
+  shards.push_back(s);
+}
+static void t3Step(float dt) {
+  for (size_t i = 0; i < shards.size();) {
+    Shard& s = shards[i]; s.age += dt;
+    if (s.age > 10.f) { shards.erase(shards.begin() + i); continue; }
+    i++;
+    if (s.age > 8.f) { s.p[1] -= .3f*s.rad*2.f*dt + .05f*dt; continue; }   // sinking into the ground
+    if (s.rest) continue;
+    for (int sub = 0; sub < 3; sub++) {
+      float h = dt/3.f; s.v[1] -= 15.f*h; for (int e = 0; e < 3; e++) s.p[e] += s.v[e]*h;
+      { float q[4] = {s.w[0]*h*.5f, s.w[1]*h*.5f, s.w[2]*h*.5f, 1.f}, o[4]; qmul(q, s.q, o); float l = sqrtf(o[0]*o[0] + o[1]*o[1] + o[2]*o[2] + o[3]*o[3]); for (int e = 0; e < 4; e++) s.q[e] = o[e]/l; }
+      float mn = 1e9f, ax = 1e9f, bx = -1e9f, az = 1e9f, bz = -1e9f; static vector<float> rot; rot.resize(s.m.size()*3);
+      for (size_t k = 0; k < s.m.size(); k++) { float* r = &rot[k*3]; qrot(s.q, &s.m[k].x, r); mn = fminf(mn, r[1]); }
+      for (size_t k = 0; k < s.m.size(); k++) if (rot[k*3 + 1] < mn + .03f) { ax = fminf(ax, rot[k*3]); bx = fmaxf(bx, rot[k*3]); az = fminf(az, rot[k*3 + 2]); bz = fmaxf(bz, rot[k*3 + 2]); }   // the corners it stands on
+      float rx = fminf(fmaxf(0.f, ax), bx), rz = fminf(fmaxf(0.f, az), bz);   // the nearest point of that support to its weight (0 when the weight is above it)
+      float dx = s.p[0] - s.nx, dz = s.p[2] - s.nz, d = hypotf(dx, dz);
+      float keep = d < s.hold && s.p[1] + mn < s.top ? s.hold : s.p[1] + mn < s.top2 && d < s.hold2 ? s.hold2 : 0.f;
+      if (keep > 0.f && d > 1e-4f) { float push = fminf(keep - d, 2.5f*h); s.p[0] += dx/d*push; s.p[2] += dz/d*push; s.v[0] += dx/d*6.f*h; s.v[2] += dz/d*6.f*h; }   // it slides off what is left of the stone
+      float gy = meshH(s.p[0], s.p[2]);
+      if (s.p[1] + mn < gy) {
+        s.p[1] = gy - mn; if (s.v[1] < 0.f) s.v[1] = s.v[1] < -1.3f ? -s.v[1]*.3f : 0.f;
+        float fr = fmaxf(1.f - 4.5f*h, 0.f); s.v[0] *= fr; s.v[2] *= fr;
+        float k = 30.f/(s.rad*s.rad + .02f); s.w[0] += -rz*k*h; s.w[2] += rx*k*h;   // its weight turns it about the corners it rests on until it lies on a face
+        float fw = fmaxf(1.f - 4.f*h, 0.f); for (int e = 0; e < 3; e++) s.w[e] *= fw;
+        if (s.age > .6f && s.v[0]*s.v[0] + s.v[2]*s.v[2] < .06f && s.w[0]*s.w[0] + s.w[1]*s.w[1] + s.w[2]*s.w[2] < .5f) { s.rest = true; break; }
+      }
+    }
+  }
+}
+static void t3Draw() {
+  for (const Shard& s : shards) {
+    float dx = s.p[0] - px, dz = s.p[2] - pz; if (dx*dx + dz*dz > 3600.f) continue;
+    for (const V& v : s.m) { float r[3]; qrot(s.q, &v.x, r); tv(s.p[0] + r[0], s.p[1] + r[1], s.p[2] + r[2], v.r, v.g, v.b); }
+  }
+}
+static void t3Chips(const float* hit, const float* d, float mr, float g, int count, float nx, float nz) {   // splinters spray back from the place of the blow
+  for (int c = 0; c < count; c++) {
+    float r = .035f + .05f*t3Frand(), P[4][3]; for (int k = 0; k < 4; k++) for (int e = 0; e < 3; e++) P[k][e] = hit[e] - d[e]*.08f + (k == e ? r : -r*.35f) + (t3Frand() - .5f)*r;
+    static const int F[4][3] = {{0, 1, 2}, {0, 1, 3}, {0, 2, 3}, {1, 2, 3}}; vector<V> tri;
+    for (int f = 0; f < 4; f++) for (int k = 0; k < 3; k++) tri.push_back({P[F[f][k]][0], P[F[f][k]][1], P[F[f][k]][2], mr, g, 0.f});
+    float vel[3] = {-d[0]*(.6f + 1.6f*t3Frand()) + (t3Frand() - .5f)*2.2f, 1.f + 2.f*t3Frand(), -d[2]*(.6f + 1.6f*t3Frand()) + (t3Frand() - .5f)*2.2f};
+    shardAdd(tri, vel, 18.f, nx, nz, 0.f, -1e9f);
+  }
+}
+static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) {   // the blow (from hp = c->hp before it is counted): wedges break off and fly
+  float x = c->x[k], y = c->y[k], z = c->z[k]; int sd = (int)(x*7) ^ (int)(z*13), hp = c->hp[k], L = t3Tier(hp), mask = (int)c->rt[k], left = 0;
+  float hit[3] = {o[0] + d[0]*bt, o[1] + d[1]*bt, o[2] + d[2]*bt}, ox, oz; t3Centre(sd, L, ox, oz);
+  float me = atan2f(o[2] - (z + oz), o[0] - (x + ox)), off = atan2f(hit[2] - (z + oz), hit[0] - (x + ox)) - me;
+  while (off > 3.14159265f) off -= 6.2831853f; while (off < -3.14159265f) off += 6.2831853f;
+  float ah = me + off*.65f;   // mostly where it struck, partly towards him
+  for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1)) left++;
+  int take = (hp - 1) % 4 == 0 ? left : min(2, left); float mr = 10.f*((biomeAt(x, z) > 1.3f ? 8 : 0) + 1) + .9f;
+  for (int n = 0; n < take; n++) {
+    int best = -1; float bd = 1e9f; for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1)) { float da = fabsf(fmodf(t3Mid(sd, L, w) - ah + 31.4159265f, 6.2831853f) - 3.14159265f); da = 3.14159265f - da; if (da < bd) { bd = da; best = w; } }
+    if (best < 0) break; mask |= 1 << (L*8 + best);
+    vector<V> tri; t3Wedge(x, y, z, sd, L, best, mask, true, [&](const float* a, const float* b, const float* cc, float g) { const float* v[3] = {a, b, cc}; for (int i = 0; i < 3; i++) tri.push_back({v[i][0], v[i][1], v[i][2], mr, g, 0.f}); });
+    float am = t3Mid(sd, L, best), sp = 1.1f + .9f*t3Frand() + (L ? .5f : 0.f), vel[3] = {cosf(am)*sp, 1.2f + 1.3f*t3Frand(), sinf(am)*sp};
+    shardAdd(tri, vel, 6.f, x + ox, z + oz, L ? T3R[L - 1]*1.12f : 0.f, L ? y + T3Y[L - 1] + T3H[L - 1] - .05f : -1e9f, L > 1 ? T3R[0]*1.14f : 0.f, L > 1 ? y + T3Y[0] + T3H[0] - .05f : -1e9f);
+  }
+  c->rt[k] = (float)mask;
+  t3Chips(hit, d, mr, L + 1.3f, 6, x, z);
 }
 // ---- decorative angular rocks: big chunks (solid, many are split by a real crack) on the mountain flanks, boulders standing in the shallows under the sea cliffs, a few on
 // rocky hills, plus a fine scree of small stones on the slopes. Jittered lattices, pure functions of the seed (the plants of ncGen keep off the big ones, cellBuild bakes
@@ -2653,9 +2759,9 @@ static void cellBuild(NChunk* c, int k, int band) {
   Cell& e = c->c[k]; vb.clear(); int lod = band > 2 ? 2 : band;
   for (int i = 0; i < c->n; i++) {
     if (c->cell[i] != k || c->hp[i] <= 0) continue;
-    int ty = c->type[i]; if (ty != 1 && ty != 5 && ty != 6) continue;   // plants are not baked: they are drawn instanced from their models
+    int ty = c->type[i]; if (ty != 1 && ty != 5 && ty != 6 && ty != 7) continue;   // plants are not baked: they are drawn instanced from their models
     float nx = c->x[i], ny = c->y[i], nz = c->z[i]; int sd0 = (int)(nx*7) ^ (int)(nz*13);
-    ore(nx, ny, nz, ty == 1 ? 0 : ty - 4, sd0, lod);
+    if (ty == 7) t3Bake(nx, ny, nz, sd0, (int)c->rt[i], biomeAt(nx, nz) > 1.3f); else ore(nx, ny, nz, ty == 1 ? 0 : ty - 4, sd0, lod);
   }
   { static vector<Crag> cg; cg.clear(); float x0 = c->cx*64.f + (k & 1)*32.f, z0 = c->cz*64.f + (k >> 1)*32.f; cragsIn(x0, z0, x0 + 32.f, z0 + 32.f, cg, band < 2);
     for (size_t q = 0; q < cg.size(); q++) { const Crag& g = cg[q]; if (band >= 2 && g.r < 2.2f) continue; cragBake(g, g.solid && band < 2 ? 1 : 0); } }
@@ -3102,10 +3208,10 @@ static float segD2(float ox, float oz, float dx, float dz, float tm, float cx, f
   float qx = ox + dx*t - cx, qz = oz + dz*t - cz; return qx*qx + qz*qz;
 }
 static float hsh(int a, int b, int c) { unsigned h = a*374761393u + b*668265263u + c*2246822519u + 12345u; h = (h ^ (h >> 13))*1274126177u; return ((h ^ (h >> 16)) & 0xffff)/65535.f; }
-static vector<float> rkTri; static float rkX = 1e30f, rkZ = 1e30f;   // the triangles of the last ore boulder that was asked for (world space, the same mesh the cell batch draws)
+static vector<float> rkTri; static float rkX = 1e30f, rkZ = 1e30f; static int rkM = 0;   // the triangles of the last ore boulder that was asked for (world space, the same mesh the cell batch draws)
 static void rockMesh(NChunk* c, int k) {
-  float nx = c->x[k], ny = c->y[k], nz = c->z[k]; if (rkX == nx && rkZ == nz) return;
-  rkTri.clear(); rcol = &rkTri; blob(nx, ny - .25f, nz, ORX, ORY, ORZ, (int)(nx*7) ^ (int)(nz*13), 0, .36f, 0); rcol = 0; rkX = nx; rkZ = nz;
+  float nx = c->x[k], ny = c->y[k], nz = c->z[k]; int m = c->type[k] == 7 ? (int)c->rt[k] : -1; if (rkX == nx && rkZ == nz && rkM == m) return;
+  int sd = (int)(nx*7) ^ (int)(nz*13); rkTri.clear(); rcol = &rkTri; if (m >= 0) t3Bake(nx, ny, nz, sd, m, false); else blob(nx, ny - .25f, nz, ORX, ORY, ORZ, sd, 0, .36f, 0); rcol = 0; rkX = nx; rkZ = nz; rkM = m;
 }
 static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk axle in the world
   int s = c->type[k] - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), tx = ts.hok ? ts.tcx : 0.f, tz = ts.hok ? ts.tcz : 0.f;
@@ -3173,7 +3279,7 @@ static void logHitNature(Fell& f, float dt) {   // a log does not pass through s
       if (c->hp[k] <= 0 || fabsf(c->x[k] - f.mx) > R || fabsf(c->z[k] - f.mz) > R) continue;
       int ty = c->type[k];
       if (ty >= 20) { if (SPC[ty - 20].kind == 1) continue; const TrSp& ts = TS[ty - 20]; float ax, az; treeAxle(c, k, ax, az); hit(ax, az, (ts.hok ? ts.tr : SPC[ty - 20].rad*.6f)*c->sc[k]); }
-      else if (ty == 1 || ty == 5 || ty == 6) hit(c->x[k], c->z[k], 1.15f);
+      else if (ty == 1 || ty == 5 || ty == 6 || ty == 7) hit(c->x[k], c->z[k], ty == 7 ? 1.3f : 1.15f);
     } }
   static vector<Crag> cg; cg.clear(); cragsIn(f.mx - R, f.mz - R, f.mx + R, f.mz + R, cg);
   for (const Crag& g : cg) if (g.solid) hit(g.x, g.z, .75f*sqrtf(g.rx*g.rz));
@@ -3387,7 +3493,11 @@ static void sparkBuild(NChunk* c, int k) {
     spk.hr = hs;
   } else {
     rockMesh(c, k); const float* M = rkTri.data(); int nt = (int)rkTri.size()/9; float C[3] = {nx, ny + .09f, nz};
-    float ang = atan2f(pz - nz, px - nx) + (h1 - .5f)*1.4f, el = .25f + .6f*h2, u0[3] = {cosf(ang)*cosf(el), sinf(el), sinf(ang)*cosf(el)};
+    float ang = atan2f(pz - nz, px - nx) + (h1 - .5f)*1.4f, el = .25f + .6f*h2;
+    if (ty == 7) { int sd = (int)(nx*7) ^ (int)(nz*13), L = t3Tier(c->hp[k]), mask = (int)c->rt[k]; float ox, oz; t3Centre(sd, L, ox, oz); C[0] = nx + ox; C[1] = ny + T3Y[L] + T3H[L]*.55f; C[2] = nz + oz;
+      float want = atan2f(pz - C[2], px - C[0]) + (h1 - .5f)*.9f, bd = 1e9f; ang = want; el = .02f + .26f*h2;
+      for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1)) { float a = t3Mid(sd, L, w), da = 3.14159265f - fabsf(fmodf(a - want + 31.4159265f, 6.2831853f) - 3.14159265f); if (da < bd) { bd = da; ang = da < .3f ? want : a + (h2 - .5f)*.3f; } } }
+    float u0[3] = {cosf(ang)*cosf(el), sinf(el), sinf(ang)*cosf(el)};
     float t1[3] = {u0[2], 0.f, -u0[0]}, l1 = sqrtf(t1[0]*t1[0] + t1[2]*t1[2]) + 1e-6f; t1[0] /= l1; t1[2] /= l1;
     float t2[3] = {u0[1]*t1[2] - u0[2]*t1[1], u0[2]*t1[0] - u0[0]*t1[2], u0[0]*t1[1] - u0[1]*t1[0]}, hs = .27f, ha = hs/1.1f;
     for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
@@ -3441,11 +3551,14 @@ static void act() {
   }
   int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
   bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, o, d, bt), last = false;
+  bool tierDown = ty == 7 && (bc->hp[bi] - 1) % 4 == 0;
+  if (ty == 7) { t3Knock(bc, bi, o, d, bt); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
   if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); if (kd == 0 || kd == 3) fellStart(bc, bi); }
   int m = bonus ? 2 : 1; char b[64];
   if (kd == 0 || kd == 3) { wood += 10*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d дерева" : "+%d дерева", 10*m); say(b); }
   else if (kd == 2) { thirst = fminf(100.f, thirst + 22); say("+22 воды"); }
   else if (ty == 1) { stone += 8*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d камня" : "+%d камня", 8*m); say(b); }
+  else if (ty == 7) { int got = 12*m + (tierDown ? 20 : 0); stone += got; snprintf(b, sizeof b, tierDown ? "Слой разбит! +%d камня" : bonus ? "Точно в цель! +%d камня" : "+%d камня", got); say(b); if (tierDown && !last) sfx(10); }
   else if (ty == 5) { mOre += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d металлической руды" : "+%d металлической руды", 6*m); say(b); }
   else if (ty == 6) { sOre += 6*m; snprintf(b, sizeof b, bonus ? "Точно в цель! +%d серной руды" : "+%d серной руды", 6*m); say(b); }
   sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
@@ -3463,7 +3576,7 @@ static void resetWorldCaches() {
   if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
-  pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f;
+  pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f; shards.clear();
 }
 static void unloadFar() {
   for (auto it = tcm.begin(); it != tcm.end();) { TChunk* c = it->second; float dx = (c->cx + .5f)*80.f - px, dz = (c->cz + .5f)*80.f - pz;
@@ -3670,6 +3783,7 @@ static void drawWorld(const float* A, const float* sky, float lt, float lo) {
   setU(A, sky, lt, 1.f); if (!(dbgF & 4)) for (size_t i = 0; i < tvis.size(); i++) tcDraw(tvis[i]);  // 4. terrain
   setU(A, sky, lo, 0.f); if (!(dbgF & 8)) trDraw(fr, false);                                          // 5. plants (GLB models, instanced, alpha-tested leaves)
   if (!fells.empty() && !(dbgF & 8)) { setU(A, sky, lo, 0.f); fellDraw(); if (!vb.empty()) flush(A, sky, lo); }   // 5b. the cut ends of the felled trees
+  if (!shards.empty()) { setU(A, sky, lo, 0.f); t3Draw(); if (!vb.empty()) flush(A, sky, lo); }   // 5c. the loose pieces of a broken stone
   if (cloudOn) cloudComp();                                                          // 6. clouds (ray-marched at frame start), only where the sky is still visible
   setU(A, sky, lt, 2.f); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); if (!(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) tcWater(tvis[i]); glDisable(GL_BLEND);   // 7. water
   setU(A, sky, lt, 0.f);
