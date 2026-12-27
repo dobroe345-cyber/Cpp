@@ -2432,7 +2432,7 @@ static void ndShape(float x, float y, float z, int sd, Node& n) {
 static float t3Frand() { static unsigned s = 2463534242u; s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xffffff)/16777216.f; }
 // one stone of a slab (L = -1: the whole slab). part 0: all of it; 1 / 2: its front / back half (the pieces it breaks into). The three stones of a slab are cut from
 // one outline (7 corners in front, 7 behind, shared where they touch), so an untouched boulder is one smooth slab. emit(a, b, c, flag): 1 weathered face, 2 groove, 3 fresh break
-template<class F> static void ndBlock(const Node& n, int i, int L, int part, F emit) {
+template<class F> static void ndBlock(const Node& n, int i, int L, int part, F emit, int det = 0) {
   float y01 = n.yy[i][1], y12 = n.yy[i][2], H = n.yy[i][3], D = n.dp[i];
   float hy[7] = {n.yy[i][0], fmaxf(y01*.55f, .14f), y01, (y01 + y12)*.5f, y12, y12 + (H - y12)*.62f, H};
   float fy[7], fz[7], by[7], bz[7];
@@ -2466,12 +2466,13 @@ template<class F> static void ndBlock(const Node& n, int i, int L, int part, F e
       R[r][p][0] = n.x + x*n.ca + z*n.sa; R[r][p][1] = n.y + y; R[r][p][2] = n.z - x*n.sa + z*n.ca;
     }
   }
-  for (int r = 0; r < 4; r++) {
-    bool gr = r == 0 || r == 3, cap = (i == 0 && r == 0) || (i == NSL - 1 && r == 3);
+  static const int RL[3][5] = {{0, 1, 2, 3, 4}, {0, 1, 3, 4, 0}, {0, 2, 4, 0, 0}}; const int* rl = RL[det]; int nr = 5 - det;   // far away: fewer rings
+  for (int k = 0; k + 1 < nr; k++) {
+    int r = rl[k], r2 = rl[k + 1]; bool gr = det < 2 && (r == 0 || r2 == 4), cap = (i == 0 && r == 0) || (i == NSL - 1 && r2 == 4);
     for (int p = 0; p < m; p++) {
       int q = (p + 1) % m; if (part == 0 && L <= 0 && q == 0) continue;   // the underside of the lowest stones is in the ground
       float fl = fv[p] > 2.5f ? 3.f : gr && !cap ? 2.f : 1.f;
-      emit(R[r][p], R[r + 1][p], R[r + 1][q], fl); emit(R[r][p], R[r + 1][q], R[r][q], fl);
+      emit(R[r][p], R[r2][p], R[r2][q], fl); emit(R[r][p], R[r2][q], R[r][q], fl);
     }
   }
   for (int r = 0; r < 5; r += 4) {
@@ -2485,7 +2486,7 @@ static void ndBake(float x, float y, float z, int ty, int mask, bool snow, int l
   Node n; ndShape(x, y, z, ndSeed(x, z), n); float mr = ndMat(ty, snow);
   auto put = [&](const float* a, const float* b, const float* c, float g) { const float* v[3] = {a, b, c};
     for (int i = 0; i < 3; i++) { if (rcol) { rcol->push_back(v[i][0]); rcol->push_back(v[i][1]); rcol->push_back(v[i][2]); } else tv(v[i][0], v[i][1], v[i][2], mr, g, 0.f); } };
-  if (!mask && !rcol) { for (int i = 0; i < NSL; i++) ndBlock(n, i, -1, 0, put); return; }
+  if (!mask && !rcol) { for (int i = 0; i < NSL; i++) ndBlock(n, i, -1, 0, put, min(lod, 2)); return; }   // untouched: whole slabs
   for (int L = 0; L < 3; L++) for (int i = 0; i < NSL; i++) if (!((mask >> (L*NSL + i)) & 1)) ndBlock(n, i, L, 0, put);
 }
 struct Shard { float p[3], v[3], q[4], w[3], age, rad, nx, nz, hold, top, hold2, top2; bool rest; vector<V> m; };   // m: the triangles about the centre | hold / top (and 2): the tiers left under it
@@ -3878,11 +3879,11 @@ static void grassBend(float dt) {
 static GLuint spProg = 0, mkTex = 0; static GLint spM = -1, spK = -1, spL = -1, spR = -1;
 static const char* SPVS = "attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 q;void main(){q=c;gl_Position=m*vec4(p,1.);}";
 static const char* SPFS = "precision mediump float;varying vec3 q;uniform sampler2D mt;uniform float md;uniform float li;uniform vec4 rt;"
-  "float ray(float al,float ac,float len,float w){float f=max(1.-abs(al)/len,0.);return f*(1.-smoothstep(0.,w*f+.012,abs(ac)));}"   // a thin tapering ray both ways along an axis
+  "float ray(float al,float ac,float len,float w){float f=max(1.-abs(al)/len,0.);return f*(1.-smoothstep(0.,w*f+.01,abs(ac)));}"   // a thin tapering ray both ways along an axis
   "void main(){if(md<.5){vec4 c=texture2D(mt,q.xy);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb*li,c.a);return;}"
   "vec2 p=q.xy,s=vec2(p.x*rt.x+p.y*rt.y,p.y*rt.x-p.x*rt.y),t=vec2(p.x*rt.z+p.y*rt.w,p.y*rt.z-p.x*rt.w);float r2=dot(p,p);"
-  "float ry=ray(s.x,s.y,.98,.085)+ray(s.y,s.x,.98,.085)+.8*(ray(t.x,t.y,.6,.06)+ray(t.y,t.x,.6,.06)),core=exp(-r2*40.),halo=exp(-r2*7.)*(1.-r2*.5);halo=max(halo,0.);"
-  "vec3 c=vec3(1.,.9,.5)*min(ry*1.5,1.)+vec3(1.,1.,.9)*core+vec3(1.,.6,.08)*halo*.62;float a=clamp(ry*.8+core+halo*.3,0.,1.)*.85;"
+  "float ry=ray(s.x,s.y,.99,.075)+ray(s.y,s.x,.99,.075)+.8*(ray(t.x,t.y,.64,.055)+ray(t.y,t.x,.64,.055)),core=exp(-r2*75.),halo=exp(-r2*13.);"
+  "vec3 c=vec3(1.,.88,.42)*min(ry*1.6,1.)+vec3(1.,1.,.9)*core+vec3(1.,.52,.02)*halo*.55;float a=clamp(ry*.9+core+halo*.5,0.,1.)*.88;"
   "gl_FragColor=vec4(min(c,vec3(1.))*q.z,a*q.z);}";
 static float mkN(float x, int seed) { int i = (int)floorf(x); float f = x - i; f = f*f*(3.f - 2.f*f); float a = hsh(i, seed, 7), b = hsh(i + 1, seed, 7); return a + (b - a)*f; }
 static const int MKS = 256;   // one cross of the atlas (2 x 2 different ones)
