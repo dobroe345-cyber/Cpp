@@ -2443,15 +2443,14 @@ template<class F> static void t3Wedge(float x, float y, float z, int sd, int L, 
   }
 }
 static float t3Frand() { static unsigned s = 2463534242u; s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xffffff)/16777216.f; }
-// a loose piece: the outer skin between two columns of corners from ring r0 to ring r1, closed with a bottom, a top and two rough broken sides
-template<class F> static void t3Piece(const float (*A)[3], const float (*B)[3], int r0, int r1, const float* lo, const float* hi, float g, F emit) {
-  for (int r = r0; r < r1; r++) { emit(A[r], B[r], B[r + 1], g); emit(A[r], B[r + 1], A[r + 1], g); }
-  emit(lo, A[r0], B[r0], g + .3f); emit(hi, A[r1], B[r1], r1 == 2 ? g : g + .3f);
-  for (int side = 0; side < 2; side++) {
-    const float (*S)[3] = side ? B : A; float Q[3];
-    for (int e = 0; e < 3; e++) Q[e] = (lo[e] + hi[e] + S[r0][e] + S[r1][e])*.25f + (t3Frand() - .5f)*.07f;
-    emit(Q, lo, S[r0], g + .3f); for (int r = r0; r < r1; r++) emit(Q, S[r], S[r + 1], g + .3f); emit(Q, S[r1], hi, g + .3f); emit(Q, hi, lo, g + .3f);
+// a loose piece: a block between two grids of corners (P outer, Q inner) from ring r0 to ring r1, closed on all sides; only the old weathered faces keep the layer's colour
+template<class F> static void t3Piece(const float (*P)[3][3], const float (*Q)[3][3], int r0, int r1, float g, F emit) {
+  auto quad = [&](const float* a, const float* b, const float* c, const float* d, float gg) { emit(a, b, c, gg); emit(a, c, d, gg); };
+  for (int s = 0; s < 2; s++) {
+    for (int r = r0; r < r1; r++) { quad(P[s][r], P[s + 1][r], P[s + 1][r + 1], P[s][r + 1], g); quad(Q[s][r], Q[s + 1][r], Q[s + 1][r + 1], Q[s][r + 1], g + .3f); }
+    quad(P[s][r0], P[s + 1][r0], Q[s + 1][r0], Q[s][r0], g + .3f); quad(P[s][r1], P[s + 1][r1], Q[s + 1][r1], Q[s][r1], r1 == 2 ? g : g + .3f);
   }
+  for (int s = 0; s < 3; s += 2) for (int r = r0; r < r1; r++) quad(P[s][r], P[s][r + 1], Q[s][r + 1], Q[s][r], g + .3f);
 }
 static void t3Bake(float x, float y, float z, int sd, int mask, bool snow) {
   float mr = 10.f*((snow ? 8 : 0) + 1) + .9f;
@@ -2523,14 +2522,16 @@ static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) 
     int best = -1; float bd = 1e9f; for (int w = 0; w < 8; w++) if (!((mask >> (L*8 + w)) & 1)) { float da = fabsf(fmodf(t3Mid(sd, L, w) - ah + 31.4159265f, 6.2831853f) - 3.14159265f); da = 3.14159265f - da; if (da < bd) { bd = da; best = w; } }
     if (best < 0) break; mask |= 1 << (L*8 + best);
     float C[3][3][3], top[3], bot[3]; t3Pts(x, y, z, sd, L, best, true, C, top, bot);
-    float mid[3] = {bot[0], (bot[1] + top[1])*.5f, bot[2]}; int cut = t3Frand() < .5f ? 0 : 1;   // every wedge crumbles into three (one half whole, the other split across), the big bottom ones into four
-    for (int q = 0; q < (L ? 3 : 4); q++) {
+    // every wedge breaks into compact stones: an outer block (the big bottom ones: two, one on the other) and the inner core
+    float A[3][3][3], M[3][3][3], ay[3] = {bot[1], (bot[1] + top[1])*.5f, top[1]};
+    for (int sc = 0; sc < 3; sc++) for (int r = 0; r < 3; r++) { A[sc][r][0] = bot[0]; A[sc][r][1] = ay[r]; A[sc][r][2] = bot[2]; float f = .5f + .14f*t3Frand(); for (int e = 0; e < 3; e++) M[sc][r][e] = A[sc][r][e] + (C[sc][r][e] - A[sc][r][e])*f; }
+    for (int q = 0; q < (L ? 2 : 3); q++) {
       vector<V> tri; auto put = [&](const float* a, const float* b, const float* cc, float g) { const float* v[3] = {a, b, cc}; for (int i = 0; i < 3; i++) tri.push_back({v[i][0], v[i][1], v[i][2], mr, g, 0.f}); };
-      int col = L ? (q == 0 ? 1 - cut : cut) : q/2, r0 = L ? (q == 2 ? 1 : 0) : q & 1, r1 = L ? (q == 1 ? 1 : 2) : r0 + 1;
-      t3Piece(C[col], C[col + 1], r0, r1, r0 ? mid : bot, r1 < 2 ? mid : top, L + 1.f, put);
+      bool core = q == (L ? 1 : 2); int r0 = !L && q == 1 ? 1 : 0, r1 = !L && q == 0 ? 1 : 2;
+      t3Piece(core ? M : C, core ? A : M, r0, r1, L + 1.f, put);
       float px2 = 0, pz2 = 0; for (const V& v : tri) { px2 += v.x; pz2 += v.z; } px2 /= tri.size(); pz2 /= tri.size();
-      float am = atan2f(pz2 - (z + oz), px2 - (x + ox)) + (t3Frand() - .5f)*.5f, sp = (L ? .8f : .9f) + .9f*t3Frand(), vel[3] = {cosf(am)*sp, (L ? .6f : 1.2f) + 1.4f*t3Frand() + r0*.6f, sinf(am)*sp};
-      shardAdd(tri, vel, 9.f, x + ox, z + oz, L ? T3R[L - 1]*1.12f : 0.f, L ? y + T3Y[L - 1] + T3H[L - 1] - .05f : -1e9f, L > 1 ? T3R[0]*1.14f : 0.f, L > 1 ? y + T3Y[0] + T3H[0] - .05f : -1e9f);
+      float am = atan2f(pz2 - (z + oz), px2 - (x + ox)) + (t3Frand() - .5f)*.6f, sp = ((L ? .8f : .7f) + .8f*t3Frand())*(core ? .6f : 1.f), vel[3] = {cosf(am)*sp, (L ? .6f : 1.f) + 1.4f*t3Frand() + r0*.6f, sinf(am)*sp};
+      shardAdd(tri, vel, 8.f, x + ox, z + oz, L ? T3R[L - 1]*1.12f : 0.f, L ? y + T3Y[L - 1] + T3H[L - 1] - .05f : -1e9f, L > 1 ? T3R[0]*1.14f : 0.f, L > 1 ? y + T3Y[0] + T3H[0] - .05f : -1e9f);
     }
   }
   c->rt[k] = (float)mask;
