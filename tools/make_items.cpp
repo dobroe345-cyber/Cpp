@@ -37,7 +37,7 @@ static float vn(float x, float y, int s) { int i = (int)floorf(x), j = (int)floo
 static float fbm(float x, float y, int s, int o = 4) { float a = .5f, r = 0.f, n = 0.f; for (int k = 0; k < o; k++) { r += a*vn(x, y, s + k*17); n += a; a *= .5f; x = x*2.03f + 3.1f; y = y*2.03f + 1.7f; } return r/n; }
 static float worley(float x, float y, int s, float* id = 0) { int i = (int)floorf(x), j = (int)floorf(y); float d1 = 9, d2 = 9; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { float cx = i + a + h1(i + a, j + b, s), cy = j + b + h1(i + a, j + b, s + 7), d = hypotf(x - cx, y - cy); if (d < d1) { d2 = d1; d1 = d; if (id) *id = h1(i + a, j + b, s + 13); } else if (d < d2) d2 = d; } return d2 - d1; }
 // ---- materials ----
-enum { WOOD, WOOD_D, WOOD_W, BATTEN, CLAY, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS, STEEL };
+enum { WOOD, WOOD_D, WOOD_W, BATTEN, CLAY, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS, STEEL, LOCKB };
 struct Ctx { float s, t, L, W, e; int sd; v3 P, N; };   // s across, t along the grain (metres) of a patch L long, W wide; e distance to the nearest worn edge
 typedef function<void(const Ctx&, v3&, float&)> Mat;
 static v3 rgb(int r, int g, int b) { return {r/255.f, g/255.f, b/255.f}; }
@@ -94,8 +94,9 @@ static Mat mats(int m) {
     case WOOD_W: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(98, 71, 47), rgb(150, 114, 77), rgb(184, 147, 105), .40f); };   // the light boards of the wardrobe
     case IRON: return ironM;
     case CLAY: return clayM;
-    case STEEL: return [](const Ctx& c, v3& o, float& h) { v3 r; ironM(c, r, h); float n = fbm(c.P.x*30.f + 3.f, c.P.y*30.f, 77, 4); o = mix(r, rgb(158, 162, 164)*(.86f + .28f*n), .86f - .45f*sst(.58f, .74f, n)); };
+    case STEEL: return [](const Ctx& c, v3& o, float& h) { float n = fbm(c.s*60.f, c.t*60.f, c.sd + 5, 3), g = fbm(c.s*22.f, c.t*22.f, c.sd + 9, 4), b = vn(c.s*900.f, c.t*70.f, c.sd + 3); o = mix(rgb(108, 112, 117), rgb(160, 164, 168), cl(n*.6f + b*.4f)); o = mix(o, rgb(96, 84, 74), sst(.60f, .82f, g)*.45f); h = (n - .5f)*.0006f; };
     case BRASS: return [](const Ctx& c, v3& o, float& h) { ironM(c, o, h); o = mix(o, rgb(204, 160, 78), .82f); };
+    case LOCKB: return [](const Ctx& c, v3& o, float& h) { v3 p = c.P*30.f; float n = fbm(p.x + p.z*.7f, p.y*1.1f - p.z*.4f, 41, 4), b = vn(c.P.x*620.f + c.P.z*400.f, c.P.y*26.f, 43); o = mix(rgb(134, 98, 48), rgb(182, 140, 74), cl(n*.7f + b*.3f)); o = mix(o, rgb(88, 66, 42), sst(.50f, .74f, fbm(p.x*.5f + 7.f, p.y*.5f + p.z*.5f, 47, 4))*.6f); h = (n - .5f)*.0004f; };   // brushed, a little tarnished
     case STONE: return stoneM;
     case MORTAR: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*22.f, c.t*22.f, c.sd, 4), f = vn(c.s*300.f, c.t*300.f, 7); o = mix(rgb(74, 66, 57), rgb(112, 101, 87), a)*(.88f + .24f*f); h = (a - .5f)*.01f + (f - .5f)*.0015f; };
     case SOOT: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*14.f, c.t*14.f, c.sd, 4); o = mix(rgb(17, 15, 14), rgb(48, 41, 36), a); h = (a - .5f)*.01f; };
