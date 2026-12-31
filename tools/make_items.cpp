@@ -37,25 +37,25 @@ static float vn(float x, float y, int s) { int i = (int)floorf(x), j = (int)floo
 static float fbm(float x, float y, int s, int o = 4) { float a = .5f, r = 0.f, n = 0.f; for (int k = 0; k < o; k++) { r += a*vn(x, y, s + k*17); n += a; a *= .5f; x = x*2.03f + 3.1f; y = y*2.03f + 1.7f; } return r/n; }
 static float worley(float x, float y, int s, float* id = 0) { int i = (int)floorf(x), j = (int)floorf(y); float d1 = 9, d2 = 9; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { float cx = i + a + h1(i + a, j + b, s), cy = j + b + h1(i + a, j + b, s + 7), d = hypotf(x - cx, y - cy); if (d < d1) { d2 = d1; d1 = d; if (id) *id = h1(i + a, j + b, s + 13); } else if (d < d2) d2 = d; } return d2 - d1; }
 // ---- materials ----
-enum { WOOD, WOOD_D, WOOD_W, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS };
+enum { WOOD, WOOD_D, WOOD_W, BATTEN, CLAY, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS, STEEL };
 struct Ctx { float s, t, L, W, e; int sd; v3 P, N; };   // s across, t along the grain (metres) of a patch L long, W wide; e distance to the nearest worn edge
 typedef function<void(const Ctx&, v3&, float&)> Mat;
 static v3 rgb(int r, int g, int b) { return {r/255.f, g/255.f, b/255.f}; }
 static void woodM(const Ctx& c, v3& col, float& h, v3 lo, v3 mid, v3 hi, float worn) {
   float s = c.s*1.f, t = c.t; int sd = c.sd;
   float kx = 0.f, dk = 1e9f;   // knots: the grain flows round them
-  for (int k = 0; k < 4; k++) { if (h1(sd, k, 5) > .55f) continue; float ks = (.18f + .64f*h1(sd, k, 6))*c.W, kt = h1(sd, k, 7)*c.L, r = .008f + .012f*h1(sd, k, 8), dx = (s - ks)/r, dy = (t - kt)/(r*1.7f), d = sqrtf(dx*dx + dy*dy); dk = min(dk, d); kx += (dx > 0 ? 1.f : -1.f)*r*1.6f*expf(-d*.62f)*(1.f - expf(-d*2.f)); }
+  for (int k = 0; k < 2; k++) { if (h1(sd, k, 5) > .40f) continue; float ks = (.18f + .64f*h1(sd, k, 6))*c.W, kt = h1(sd, k, 7)*c.L, r = .008f + .012f*h1(sd, k, 8), dx = (s - ks)/r, dy = (t - kt)/(r*1.7f), d = sqrtf(dx*dx + dy*dy); dk = min(dk, d); kx += (dx > 0 ? 1.f : -1.f)*r*1.6f*expf(-d*.62f)*(1.f - expf(-d*2.f)); }
   float x = s - kx + .010f*(fbm(t*2.1f, s*3.f, sd + 3, 3) - .5f)*2.f;
   float ring = fbm(x*46.f, t*1.6f, sd + 21, 3), fine = vn(x*330.f, t*9.f, sd + 31), fine2 = vn(x*150.f, t*4.f, sd + 41), big = fbm(s*5.f, t*1.4f, sd + 51, 3);
-  float g = .5f + (ring - .5f)*1.5f + (fine - .5f)*.34f + (fine2 - .5f)*.3f;
+  float g = .5f + (ring - .5f)*1.15f + (fine - .5f)*.30f + (fine2 - .5f)*.24f;
   float lines = powf(1.f - fabsf(2.f*vn(x*75.f, t*1.1f, sd + 61) - 1.f), 5.f);   // dark growth lines
-  g -= lines*.32f; h = (g - .5f)*.0014f;
+  g -= lines*.20f; h = (g - .5f)*.0014f;
   col = g < .5f ? mix(lo, mid, cl(g*2.f)) : mix(mid, hi, cl(g*2.f - 1.f));
-  float tone = .86f + .28f*h1(sd, 1, 71); col = col*tone*(.86f + .28f*big);
+  float tone = .90f + .20f*h1(sd, 1, 71); col = col*tone*(.86f + .28f*big);
   col = mix(col, col*v3{1.06f, .98f, .88f}, h1(sd, 2, 72));
-  if (dk < 3.f) { float k = expf(-dk*dk*.9f); col = mix(col, lo*.55f, k*.85f); float rg = sst(.75f, 1.f, dk)*sst(1.45f, 1.1f, dk); col = mix(col, lo*.5f, rg*.5f); h -= k*.0012f; }
+  if (dk < 3.f) { float k = expf(-dk*dk*.9f); col = mix(col, lo*.75f, k*.65f); float rg = sst(.75f, 1.f, dk)*sst(1.45f, 1.1f, dk); col = mix(col, lo*.7f, rg*.4f); h -= k*.0012f; }
   float cr = 0.f;   // cracks along the grain, from the ends mostly
-  for (int k = 0; k < 3; k++) { float cs = (.12f + .76f*h1(sd, k, 81))*c.W, len0 = (.1f + .22f*h1(sd, k, 82))*c.L, end = h1(sd, k, 83) > .5f ? 0.f : c.L, dt = fabsf(t - end)/len0; if (h1(sd, k, 84) < .3f || dt > 1.f) continue; float w = .0016f*(1.f - dt), dx = fabsf(x - cs - .004f*(vn(t*22.f, 0.f, sd + k) - .5f)); cr = max(cr, sst(w + .0012f, w*.4f, dx)); }
+  for (int k = 0; k < 3; k++) { float cs = (.12f + .76f*h1(sd, k, 81))*c.W, len0 = (.1f + .22f*h1(sd, k, 82))*c.L, end = h1(sd, k, 83) > .5f ? 0.f : c.L, dt = fabsf(t - end)/len0; if (h1(sd, k, 84) < .6f || dt > 1.f) continue; float w = .0016f*(1.f - dt), dx = fabsf(x - cs - .004f*(vn(t*22.f, 0.f, sd + k) - .5f)); cr = max(cr, sst(w + .0012f, w*.4f, dx)); }
   col = mix(col, lo*.3f, cr*.9f); h -= cr*.002f;
   float dirt = sst(.52f, .8f, fbm(s*9.f + 7.f, t*4.f, sd + 91, 4)); col = mix(col, col*v3{.62f, .58f, .55f}, dirt*.5f);
   float w = sst(.0065f, .0f, c.e + .005f*(fbm(s*30.f, t*30.f, sd + 95, 3) - .55f)*2.f); col = mix(col, hi*1.12f, w*worn);
@@ -78,22 +78,32 @@ static void clothM(const Ctx& c, v3& col, float& h, v3 a, v3 b) {
   float m = fbm(c.s*5.f, c.t*5.f, c.sd + 3, 4), f = vn(c.s*360.f, c.t*360.f, c.sd + 5), wv = .5f + .25f*sinf(c.s*1250.f) + .25f*sinf(c.t*1250.f), fold = fbm(c.s*11.f, c.t*26.f, c.sd + 9, 3);
   col = mix(a, b, cl(.5f + (m - .5f)*1.6f))*(.92f + .10f*f + .07f*wv); h = (fold - .5f)*.010f + (f - .5f)*.0006f; float st = sst(.62f, .78f, fbm(c.s*4.f + 9.f, c.t*4.f, c.sd + 13, 4)); col = mix(col, col*v3{.66f, .6f, .52f}, st*.45f);
 }
+static void clayAt(float s, float t, v3& o, float& h) {
+  float a = fbm(s*5.f, t*6.f, 6, 4), b = fbm(s*26.f, t*34.f, 8, 4), f = vn(s*380.f, t*380.f, 10), sm = fbm(s*9.f, t*80.f, 12, 3), id, w = worley(s*6.5f + .5f*a, t*6.5f + .5f*b, 14, &id);
+  o = mix(rgb(108, 70, 52), rgb(168, 118, 87), cl(.5f + (a - .5f)*1.4f + (b - .5f)*.5f)); o = mix(o, rgb(152, 131, 112), sst(.55f, .78f, fbm(s*8.f + 4.f, t*7.f, 16, 4))*.55f); o = o*(.90f + .10f*f)*(.93f + .14f*sm);
+  float cr = sst(.026f, .008f, w)*sst(.57f, .68f, fbm(s*4.f + 2.f, t*4.f, 20, 3)); o = mix(o, rgb(62, 42, 34), cr*.75f); h = (b - .5f)*.006f + (sm - .5f)*.0030f + (a - .5f)*.010f - cr*.0018f;
+}
+static void clayM(const Ctx& c, v3& o, float& h) {   // clay smoothed by hand and burnt: brown-red, ashen spots, hairline cracks. Painted round the pot (not along a patch), so its parts have no seams between them
+  float a = atan2f(c.P.x, c.P.z), k = .5f*sst(2.55f, 3.1416f, fabsf(a)); clayAt(a*.36f, c.P.y, o, h); if (k > 0.f) { v3 o2; float h2; clayAt((a > 0 ? a - 6.28318f : a + 6.28318f)*.36f, c.P.y, o2, h2); o = mix(o, o2, k); h = mixf(h, h2, k); }
+}
 static Mat mats(int m) {
   switch (m) {
-    case WOOD: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(62, 43, 30), rgb(113, 82, 56), rgb(154, 119, 84), .55f); };      // doors: warm brown planks
-    case WOOD_D: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(41, 28, 20), rgb(82, 57, 39), rgb(118, 86, 60), .6f); };       // dark frames, battens
-    case WOOD_W: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(92, 63, 38), rgb(152, 111, 70), rgb(190, 149, 101), .45f); };   // the light boards of the wardrobe
+    case WOOD: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(78, 58, 44), rgb(126, 98, 75), rgb(160, 130, 102), .40f); };      // doors: plain weathered planks
+    case BATTEN: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(92, 71, 52), rgb(142, 113, 84), rgb(174, 144, 110), .45f); };   // the rails and braces nailed on their inner side: lighter
+    case WOOD_D: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(56, 40, 29), rgb(98, 71, 50), rgb(132, 100, 72), .5f); };       // dark frames
+    case WOOD_W: return [](const Ctx& c, v3& o, float& h) { woodM(c, o, h, rgb(98, 71, 47), rgb(150, 114, 77), rgb(184, 147, 105), .40f); };   // the light boards of the wardrobe
     case IRON: return ironM;
-    case BRASS: return [](const Ctx& c, v3& o, float& h) { ironM(c, o, h); o = mix(o, rgb(176, 138, 70), .75f); };
+    case CLAY: return clayM;
+    case STEEL: return [](const Ctx& c, v3& o, float& h) { v3 r; ironM(c, r, h); float n = fbm(c.P.x*30.f + 3.f, c.P.y*30.f, 77, 4); o = mix(r, rgb(158, 162, 164)*(.86f + .28f*n), .86f - .45f*sst(.58f, .74f, n)); };
+    case BRASS: return [](const Ctx& c, v3& o, float& h) { ironM(c, o, h); o = mix(o, rgb(204, 160, 78), .82f); };
     case STONE: return stoneM;
     case MORTAR: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*22.f, c.t*22.f, c.sd, 4), f = vn(c.s*300.f, c.t*300.f, 7); o = mix(rgb(74, 66, 57), rgb(112, 101, 87), a)*(.88f + .24f*f); h = (a - .5f)*.01f + (f - .5f)*.0015f; };
     case SOOT: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*14.f, c.t*14.f, c.sd, 4); o = mix(rgb(17, 15, 14), rgb(48, 41, 36), a); h = (a - .5f)*.01f; };
     case BLACK: return [](const Ctx&, v3& o, float& h) { o = rgb(12, 11, 11); h = 0; };
     case ASH: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*30.f, c.t*30.f, c.sd, 4); o = mix(rgb(42, 38, 35), rgb(132, 126, 118), a*a*1.5f); h = (a - .5f)*.02f; };
     case LOGB: return [](const Ctx& c, v3& o, float& h) { float id, w = worley(c.s*46.f, c.t*24.f, c.sd, &id), a = fbm(c.s*40.f, c.t*20.f, c.sd + 3, 3); o = mix(rgb(24, 20, 18), rgb(74, 62, 53), a*(.5f + .7f*id)); o = mix(o, rgb(10, 9, 8), sst(.16f, 0.f, w)*.85f); h = -sst(.2f, 0.f, w)*.004f; };
-    case CANVAS: return [](const Ctx& c, v3& o, float& h) { clothM(c, o, h, rgb(66, 71, 51), rgb(95, 98, 71)); };
-    case LINING: return [](const Ctx& c, v3& o, float& h) {   // a tartan of wool
-      clothM(c, o, h, rgb(116, 52, 40), rgb(141, 68, 51)); auto band = [](float v, float p, float a, float w) { float f = v/p - floorf(v/p); return sst(w + .01f, w - .01f, fabsf(f - a)); }; float p = .115f; float A = band(c.s, p, .5f, .2f), B = band(c.t, p, .5f, .2f); o = o*(1.f - .33f*A)*(1.f - .33f*B); float a = band(c.s, p, .12f, .018f), b = band(c.t, p, .12f, .018f); o = mix(o, rgb(196, 178, 138), max(a, b)*.7f); };
+    case CANVAS: return [](const Ctx& c, v3& o, float& h) { clothM(c, o, h, rgb(88, 84, 60), rgb(121, 114, 83)); };   // coarse olive cloth
+    case LINING: return [](const Ctx& c, v3& o, float& h) { clothM(c, o, h, rgb(132, 118, 93), rgb(166, 151, 121)); };   // undyed
     case LINEN: return [](const Ctx& c, v3& o, float& h) { clothM(c, o, h, rgb(163, 151, 125), rgb(192, 180, 153)); float f = c.s/.052f - floorf(c.s/.052f); o = mix(o, rgb(120, 122, 118), sst(.09f, .06f, fabsf(f - .5f))*.55f); };
     case LEATHER: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*60.f, c.t*30.f, c.sd, 4), id, w = worley(c.s*120.f, c.t*120.f, c.sd + 3, &id); o = mix(rgb(74, 45, 27), rgb(118, 76, 46), a); o = mix(o, o*.7f, sst(.2f, 0.f, w)*.5f); h = -sst(.2f, 0.f, w)*.0006f; float e = min(c.s, c.W - c.s), q = c.t/.012f - floorf(c.t/.012f); if (e > .004f && e < .0062f && q < .6f) o = rgb(206, 184, 140); o = mix(o, rgb(156, 110, 72), sst(.003f, 0.f, c.e)*.5f); };
     case PAPER: return [](const Ctx& c, v3& o, float& h) {
@@ -160,9 +170,6 @@ static void rivet(Scene& S, v3 c, v3 n, float r, float h, int mat = IRON) {   //
   grid(S, 6, 1, mat, 1.f, [&](float u, float v) { float a = -u*6.28318f, k = v < .5f ? r : r*.45f; return f.at(cosf(a)*k, sinf(a)*k, v < .5f ? 0.f : h); }, true, 0, "rivet" + to_string(mat));
   vector<v3> t; for (int i = 0; i < 6; i++) { float a = i*1.0472f; t.push_back(f.at(cosf(a)*r*.45f, sinf(a)*r*.45f, h)); } if (dot(cross(t[1] - t[0], t[2] - t[0]), n) < 0) reverse(t.begin(), t.end()); poly(S, t, mat, 1.f, 0, "rivtop" + to_string(mat));
 }
-static void ringT(Scene& S, const Fr& f, float R, float r, int na, int nb, int mat, float a0 = 0.f, float a1 = 6.28318f, const string& key = "") {   // a torus (or a part of it) in the x, y plane of the frame
-  grid(S, nb, na, mat, 1.f, [&](float u, float v) { float a = mixf(a0, a1, v), b = u*6.28318f, q = R + r*cosf(b); return f.at(cosf(a)*q, sinf(a)*q, r*sinf(b)); }, true, 0, key);
-}
 static void disc(Scene& S, const Fr& f, float R, float h, int n, int mat, float ch, const string& key = "") {   // a flat round plate with a bevel
   grid(S, n, 2, mat, 1.f, [&](float u, float v) { float a = u*6.28318f, k = v > .75f ? R - ch : R, z = v < .25f ? 0.f : v < .75f ? h - ch : h; return f.at(cosf(a)*k, sinf(a)*k, z); }, false, 8, key);
   vector<v3> t; for (int i = 0; i < n; i++) { float a = i*6.28318f/n; t.push_back(f.at(cosf(a)*(R - ch), sinf(a)*(R - ch), h)); } if (dot(cross(t[1] - t[0], t[2] - t[0]), f.z) < 0) reverse(t.begin(), t.end()); poly(S, t, mat, 1.f, 0, key.empty() ? key : key + "t");
@@ -191,15 +198,15 @@ static void patchTris(Scene& S, int i, vector<Tri>& T) { Patch& q = S.P[i]; if (
   int W = q.ns + 1; for (int j = 0; j < q.nt; j++) for (int k = 0; k < q.ns; k++) { if (!q.hole.empty() && q.hole[j*q.ns + k]) continue; v3 a = q.p[j*W + k], b = q.p[j*W + k + 1], c = q.p[(j + 1)*W + k + 1], d = q.p[(j + 1)*W + k]; if (q.flip) swap(b, d); if (len(cross(b - a, c - a)) > 1e-9f) T.push_back({a, b, c}); if (len(cross(c - a, d - a)) > 1e-9f) T.push_back({a, c, d}); } }
 static Img bake(Scene& S) {
   float lo = 20, hi = 4000; for (int i = 0; i < 24; i++) { float m = (lo + hi)*.5f; if (pack(S, m, 3)) lo = m; else hi = m; } pack(S, lo, 3); fprintf(stderr, "%s: %zu charts, %.0f texels per metre\n", S.name.c_str(), S.C.size(), lo);
-  Bvh BN[2]; for (size_t i = 0; i < S.P.size(); i++) patchTris(S, (int)i, BN[S.P[i].node & 1].t); for (Bvh& b : BN) if (!b.t.empty()) b.build(0, (int)b.t.size());   // the models of one file do not shade each other
+  vector<Bvh> BN(8); for (size_t i = 0; i < S.P.size(); i++) patchTris(S, (int)i, BN[S.P[i].node & 7].t); for (Bvh& b : BN) if (!b.t.empty()) b.build(0, (int)b.t.size());   // the models of one file do not shade each other
   Img I; I.w = S.TW; I.c.assign(S.TW*S.TW, {0, 0, 0}); I.on.assign(S.TW*S.TW, 0);
   static const int NR = 64; static v3 dir[NR]; for (int k = 0; k < NR; k++) { float u = (k + .5f)/NR, a = k*2.399963f, r = sqrtf(u); dir[k] = {r*cosf(a), r*sinf(a), sqrtf(1.f - u)}; }
   const v3 LB = nrm({.22f, .9f, .0f});
-  par((int)S.C.size(), [&](int ci) { const Chart& c = S.C[ci]; const Patch& q = S.P[c.patch]; const Bvh& B = BN[q.node & 1]; Mat M = mats(q.mat); float W = q.ks.back(), L = q.kt.back(); int w = c.rot ? c.ph : c.pw, h = c.rot ? c.pw : c.ph, GW = q.ns + 1;
+  par((int)S.C.size(), [&](int ci) { const Chart& c = S.C[ci]; const Patch& q = S.P[c.patch]; const Bvh& B = BN[q.node & 7]; Mat M = mats(q.mat); float W = q.ks.back(), L = q.kt.back(); int w = c.rot ? c.ph : c.pw, h = c.rot ? c.pw : c.ph, GW = q.ns + 1;
     auto pos = [&](float s, float t, v3& P, v3& ds, v3& dt) { int i = 0, j = 0; while (i < q.ns - 1 && s > q.ks[i + 1]) i++; while (j < q.nt - 1 && t > q.kt[j + 1]) j++; float u = (s - q.ks[i])/(q.ks[i + 1] - q.ks[i]), v = (t - q.kt[j])/(q.kt[j + 1] - q.kt[j]); u = cl(u); v = cl(v); v3 a = q.p[j*GW + i], b = q.p[j*GW + i + 1], e = q.p[(j + 1)*GW + i + 1], d = q.p[(j + 1)*GW + i]; if (u >= v) { P = a + (b - a)*u + (e - b)*v; ds = nrm(b - a); dt = nrm(e - b); } else { P = a + (d - a)*v + (e - d)*u; ds = nrm(e - d); dt = nrm(d - a); } if (len(cross(ds, dt)) < 1e-4f) { ds = nrm(mix(b - a, e - d, v)); dt = nrm(mix(d - a, e - b, u)); } };   // on the triangles that are drawn (a cell is split from a to e)
     auto ctx = [&](float s, float t, Ctx& x) { x.s = s; x.t = t; x.W = W; x.L = L; x.sd = q.sd; float e = 1e9; if (q.worn & 1) e = min(e, s); if (q.worn & 2) e = min(e, W - s); if (q.worn & 4) e = min(e, t); if (q.worn & 8) e = min(e, L - t); for (size_t k = 0; k < q.wk.size(); k++) if (q.wk[k]) e = min(e, fabsf(s - q.ks[k])); x.e = e; };
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float s = (x + .5f)/w*W, t = (y + .5f)/h*L; Ctx k; ctx(s, t, k); v3 ds, dt; pos(s, t, k.P, ds, dt); v3 N = nrm(cross(ds, dt)); if (q.flip) N = N*-1.f; k.N = N; v3 col; float h0; M(k, col, h0);
-      if (!q.glow) { float e = .0022f, ha, hb; v3 dm; Ctx k2 = k; k2.s = min(s + e, W); M(k2, dm, ha); k2 = k; k2.t = min(t + e, L); M(k2, dm, hb); v3 nb = nrm(N - ds*((ha - h0)/e) - dt*((hb - h0)/e)); float sh = 1.f + 1.15f*dot(nb - N, LB); v3 F = nrm({0.f, .25f, 1.f}); sh += .25f*(dot(nb, F*(N.z < 0 ? -1.f : 1.f)) - dot(N, F*(N.z < 0 ? -1.f : 1.f))); col = col*cl(sh, .45f, 1.6f);
+      if (!q.glow) { float e = .0022f, ha, hb; v3 dm; Ctx k2 = k; k2.s = min(s + e, W); k2.P = k.P + ds*e; M(k2, dm, ha); k2 = k; k2.t = min(t + e, L); k2.P = k.P + dt*e; M(k2, dm, hb); v3 nb = nrm(N - ds*((ha - h0)/e) - dt*((hb - h0)/e)); float sh = 1.f + 1.15f*dot(nb - N, LB); v3 F = nrm({0.f, .25f, 1.f}); sh += .25f*(dot(nb, F*(N.z < 0 ? -1.f : 1.f)) - dot(N, F*(N.z < 0 ? -1.f : 1.f))); col = col*cl(sh, .45f, 1.6f);
         float ao = 0.f; int nr = 0; v3 X = nrm(fabsf(N.x) > .8f ? cross(N, v3{0, 1, 0}) : cross(N, v3{1, 0, 0})), Y = cross(N, X), O = k.P + N*.0015f; int rs = (x*7 + y*13) & 15; float ca = cosf(rs*.3927f), sa = sinf(rs*.3927f), MX = .55f;
         for (int r = 0; r < NR; r += 1) { float a = dir[r].x*ca - dir[r].y*sa, b = dir[r].x*sa + dir[r].y*ca; v3 d = X*a + Y*b + N*dir[r].z; float mx = MX; if (d.y < 0) { float g = (O.y - S.ground)/-d.y; if (g < mx) mx = max(g, 1e-4f); } float z = B.hit(O, d, mx); ao += sqrtf(z/MX); nr++; }
         ao /= nr; float A = mixf(.34f, 1.f, sst(0.f, .92f, ao)); if (S.post) S.post(k, q.mat, col); col = col*mix(v3{A*.98f, A*.96f, A*.95f}, {A, A, A}, A); }

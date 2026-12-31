@@ -11,7 +11,7 @@
   03_stone/      камень  19 файлов (10 деталей + угловые варианты _left/_right/_both);  tri_trimmed/ — 24 запечённых варианта стен
   04_metal/      железо  10 файлов (10 деталей);  tri_trimmed/ — 24 запечённых варианта стен
   05_hqm/        МВК     10 файлов (10 деталей);  tri_trimmed/ — 24 запечённых варианта стен
-  06_doors/      двери и замок: door, double_door_leaves, double_door_leaves_n, double_door (витрина), lock_key (5)
+  06_doors/      двери и замок: door, double_door_leaves_n, lock_key
   07_items/      вещи: wardrobe, furnace, sleeping_bag (3)
   textures/      66 JPEG (пары <имя>_c / <имя>_n), общие для всех GLB
   reference/     viewer_head.html + viewer_builder.js (весь код просмотрщика и стройки), build_viewer.py (собирает HTML из набора)
@@ -113,7 +113,6 @@
    wood_ceiling.glb       x  -3.240 ... 3.240    y   0.000 ... 0.274    z  -3.240 ... 3.240      156 треуг.
    wood_ceiling_tri.glb   x  -3.240 ... 3.240    y   0.000 ... 0.274    z  -3.741 ... 1.871       26 треуг.
    door.glb               x  -1.106 ... 1.106    y   0.171 ... 4.722    z  -0.155 ... 0.155     1814 треуг.
-   double_door_leaves.glb x  -3.153 ... 3.153    y  -0.136 ... 5.278    z  -0.175 ... 0.175     5180 треуг.
    double_door_leaves_n.glb x  -2.205 ... 2.205    y  -0.136 ... 4.721    z  -0.175 ... 0.175     5140 треуг.
    lock_key.glb           x  -0.136 ... 0.136    y  -0.136 ... 0.136    z   0.000 ... 0.078     2400 треуг.
    wardrobe.glb           x  -0.774 ... 0.774    y   0.000 ... 3.226    z  -0.605 ... 0.659      630 треуг.
@@ -126,8 +125,7 @@
                            translation x = -1.1062). Габарит x +-1.106, y 0.171...4.722, z +-0.156.
                            Анимации 'Open' и 'Close': 1.0 с, 25 ключей, LINEAR, вращение узла DoorHinge вокруг Y:
                            Open 0 -> -100 град (с лёгким перелётом до -100.9 и возвратом), Close -100 -> 0.
-  double_door_leaves.glb   створки двойной двери СОЛОМЫ (проём шире: полуширина 3.08, высота 5.27)
-  double_door_leaves_n.glb створки двойной двери дерева / камня / железа (полуширина 2.22, высота 4.72)
+  double_door_leaves_n.glb створки двойной двери для проёмов из любого материала (полуширина 2.22, высота 4.72)
                            Узлы: LeafR_hinge (x = +3.1606) -> LeafR;  LeafL_hinge (x = -3.1606) -> LeafL;
                            KeyLock_in (готовый замок, дочерний узел LeafR_hinge). Анимации Open / Close: 1 с;
                            правая створка вращается на -100 град, левая на +100 град вокруг Y.
@@ -144,7 +142,7 @@
  Хитбокс для нажатия на проём: одиночная — полуширина 1.17, y 0.12...4.78; двойная — 2.28, y 0.12...4.78.
  Размер свободного проёма (полуширина x высота):
    doorway:        солома 1.11 x 4.72 | дерево 1.12 | камень 1.115 | железо 1.11 | МВК 1.10  (высота 4.72)
-   double_doorway: солома 3.08 x 5.27 | дерево 2.22 | камень 2.225 | железо 2.22 | МВК 2.21  (высота 4.72)
+   double_doorway: солома 2.22 | дерево 2.22 | камень 2.225 | железо 2.22 | МВК 2.21  (высота 4.72)
 
 5. МАТЕРИАЛЫ И ТЕКСТУРЫ
  Материалы — glTF PBR metallicRoughness: baseColorTexture (+ baseColorFactor), normalTexture (scale 1), metallic / roughness.
@@ -158,11 +156,12 @@
    камень: stone_back, stone_cut, stone_dark, stone_found, stone_front, stone_mortar, stone_paving
    железо: metal_grate, metal_rim, metal_sheet
    МВК:    hqm_mesh, hqm_plate, hqm_rust
-   lock_key.glb             steel
-   С версии игры 53 двери и вещи новые: их делает tools/make_items.sh (описание моделей — tools/make_items_models.h).
+   Двери, замок и вещи игры делает tools/make_items.sh (описание моделей — tools/make_items_models.h).
    У каждой одна текстура 1024x1024 без карты нормалей, тени уже запечены в неё:
-   door.glb — item_door;  double_door_leaves.glb, double_door_leaves_n.glb — item_double_door;  wardrobe.glb — item_wardrobe;
+   door.glb, double_door_leaves_n.glb, lock_key.glb — item_door;  wardrobe.glb — item_wardrobe;
    furnace.glb, furnace_fire.glb (угли и пламя, рисуется, пока печь горит) — item_furnace;  sleeping_bag.glb — item_sleeping_bag.
+   Соломенный двойной проём (lv0/thatch_double_doorway.glb) делает tools/make_thatch_double_doorway.py из thatch_doorway.glb:
+   с версии игры 54 он такой же ширины и высоты, как у остальных материалов.
    Размеры и описание дверей и вещей ниже в тексте и в manifest.json — от старых моделей.
 
 6. ТРЕУГОЛЬНИКИ И РЕШЁТКА ТОЧЕК (код: reference/viewer_builder.js, блок «triangles live on a lattice»: triGeo, sqGeo, bGeo)
@@ -266,7 +265,7 @@
      main.cpp уже есть для загрузки моделей/рендера, и встроиться в это, а не тащить второй рендер.
   3) Загрузка: GLB из папок + textures/ (cgltf / tinygltf читают images[i].uri относительно файла) либо вшить текстуры
      tools/embed_textures.py. Выбор файла по (деталь, материал) — функция bmk() в коде: дверь 'door' (МВК нет), двойная
-     дверь -> double_door_leaves (солома) / double_door_leaves_n, вещи по имени, остальное = префикс материала + деталь
+     дверь -> double_door_leaves_n, вещи по имени, остальное = префикс материала + деталь
      (+ '_both' у камня для wall/doorway/window_wall). Соответствие ключей и файлов — manifest.json.
   4) Перенести ЛОГИКУ как есть (ключи и формат сохранения не менять — тогда сохранения из просмотрщика откроются в игре):
      решётка и фигуры (triGeo, sqGeo, bGeo, bTriAcross, bShapes, bEdgeMap), позы (раздел 3, ePose, wallPose), слоты

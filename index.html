@@ -746,10 +746,10 @@ function glbParse(buf,reg,base,only){
 /* Building models: models/Building/lv0..lv4 (thatch, wood, stone, metal, high-quality metal) + Subjects/door.glb. Every tier is a model set with its own textures
    (models/Building/textures). Texture slots of a tier: 0..4 = textures that repeat (UV outside 0..1: logs, planks, bricks ...), slot 5 = a 1024x1024 atlas: up to 3 single-use textures (UV inside 0..1, e.g. the front and the back of a brick wall)
    in the three upper quarters + the colour palette (untextured materials, textures that did not fit) in the lower right quarter; the game gets the models as window.GL3['<set>_<piece>']
-   The things (doors, wardrobe, furnace, sleeping bag; tools/make_items.cpp makes them) have one 1024x1024 texture per file with everything on it: slots 0, 1. Their material "glow" (the fire) shines by itself: code 20.46 */
-(function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway','leaf_r','leaf_l','leafw_r','leafw_l','item'],BASE='models/Building/',IT=['wardrobe','furnace','sleeping_bag'],NSET=9,REG=[],jobs=[],s,m;
+   The things (doors with their lock, wardrobe, furnace, sleeping bag; tools/make_items.cpp makes them) have one 1024x1024 texture per file with everything on it: slots 0, 1. Their material "glow" (the fire) shines by itself: code 20.46 */
+(function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway','leaf_r','leaf_l','lock','fire','item'],BASE='models/Building/',IT=['wardrobe','furnace','sleeping_bag'],NSET=9,REG=[],jobs=[],s,m;
 window.GL3={};window.TSLOT=[];for(s=0;s<NSET;s++)REG[s]={n:0,h:{},atl:{},atc:{},pal:[],avg:{},order:[]};
-function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':m===11||m===12?BASE+'Subjects/double_door_leaves_n.glb':m===13||m===14?BASE+'Subjects/double_door_leaves.glb':null;if(s>5)return m===15?BASE+'Subjects/'+IT[s-6]+'.glb':s===7&&m===14?BASE+'Subjects/furnace_fire.glb':null;if(m===7||m>10)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
+function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':m===11||m===12?BASE+'Subjects/double_door_leaves_n.glb':m===13?BASE+'Subjects/lock_key.glb':null;if(s>5)return m===15?BASE+'Subjects/'+IT[s-6]+'.glb':s===7&&m===14?BASE+'Subjects/furnace_fire.glb':null;if(m===7||m>10)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
 function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));else if(ct===0x004E4942)bin=new DataView(buf,off+8,cl);off+=8+cl;}
   if(!js)return;
   function out(ai){var a=js.accessors[ai];if(a.componentType!==5126||!bin)return true;if(a.min&&a.max)return a.min[0]<-.02||a.min[1]<-.02||a.max[0]>1.02||a.max[1]>1.02;   /* do the UVs leave the 0..1 square (then the texture has to repeat) */
@@ -758,7 +758,7 @@ function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;whi
     var k=new URL(im.uri,new URL(base,location.href)).href,e=cnt[k]||(cnt[k]={n:0,rep:false});e.n+=(p.indices!==undefined?js.accessors[p.indices].count:js.accessors[p.attributes.POSITION].count);if(p.attributes.TEXCOORD_0===undefined||out(p.attributes.TEXCOORD_0))e.rep=true;});});}
 function img(u,px){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=px;var g=c.getContext('2d');g.drawImage(bm,0,0,px,px);
   var c1=document.createElement('canvas');c1.width=c1.height=1;var g1=c1.getContext('2d');g1.drawImage(bm,0,0,1,1);var d=g1.getImageData(0,0,1,1).data;return {c:c,avg:d[0]+','+d[1]+','+d[2]};});}
-var ON={11:/^LeafR/,12:/^LeafL/,13:/^LeafR/,14:/^LeafL/},seen={};for(s=0;s<NSET;s++)for(m=0;m<16;m++){var u=url(s,m);if(u){jobs.push({s:s,m:m,u:u,only:s===5?ON[m]:undefined,dup:!!seen[s+u]});seen[s+u]=1;}}
+var ON={11:/^LeafR/,12:/^LeafL/},seen={};for(s=0;s<NSET;s++)for(m=0;m<16;m++){var u=url(s,m);if(u){jobs.push({s:s,m:m,u:u,only:s===5?ON[m]:undefined,dup:!!seen[s+u]});seen[s+u]=1;}}
 var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fetch(j.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}))).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
   var cnt=[];for(var q=0;q<NSET;q++)cnt[q]={};
   jobs.forEach(function(j){if(j.b&&!j.dup)try{uris(j.b,j.u,cnt[j.s]);}catch(e){}});
@@ -792,23 +792,25 @@ function build(){sv.innerHTML='';icos.forEach(function(m){m.remove();});secs=[];
   items.forEach(function(p,i){var a0=i*360/N+1.5,a1=(i+1)*360/N-1.5,o0=pt(100,a0),o1=pt(100,a1),i1=pt(60,a1),i0=pt(60,a0),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     path.setAttribute('d','M'+o0+' A100 100 0 0 1 '+o1+' L'+i1+' A60 60 0 0 0 '+i0+' Z');path.setAttribute('class','sec');sv.appendChild(path);secs.push(path);
     var m=pt(80,(a0+a1)/2),im=document.createElement('i');im.className='ico';im.style.setProperty('--ic','url(icons/'+p.ic+'.png)');im.style.left=(m[0]/2)+'%';im.style.top=(m[1]/2)+'%';ring.appendChild(im);icos.push(im);});}
-/* doors and things: the game tells the page what is under the crosshair (window.UT = [number, piece kind, 1 = open / burning]); the button does the main thing, held down it opens this ring with the actions of the thing */
+/* doors and things: the game tells the page what is under the crosshair (window.UT = [number, piece kind, 1 = open / burning, the lock: 0 none, 1 unlocked, 2 locked]); the button does the main thing, held down it opens this ring with the actions of the thing */
 var opn=document.getElementById('opn'),opt=document.getElementById('opt'),oIc=opn.querySelector('i'),oTx=opn.querySelector('span'),uT=null,oh=null;
 var UN={7:'Дверь',11:'Двойная дверь',12:'Шкаф',13:'Печь',14:'Спальный мешок'};window.UC=window.UC||[];
 function cmd(a){if(uT)window.UC.push([uT[0],a]);}
-function uMain(t){if(t[1]===7||t[1]===11)return [t[2]?'Закрыть':'Открыть',t[2]?'door_close':'door'];if(t[1]===12)return ['Открыть','chest'];if(t[1]===13)return ['Открыть','chest'];return ['Спать','moon'];}
-function useMain(){if(!uT)return false;if(uT[1]===7||uT[1]===11)cmd(1);else if(uT[1]===12||uT[1]===13)window.THG.open(uT[0],uT[1]);else cmd(7);return true;}
-function useItems(){var t=uT,T=window.THG,m=uMain(t),l=[{n:m[0],d:t[1]<12?(t[2]?'Закрыть дверь':'Открыть дверь'):t[1]===14?'Лечь спать, ночь пройдёт быстрее':'Посмотреть, что внутри',ic:'ui/'+m[1],ok:true,f:useMain}],b=T.info(t[0],t[1]);
+function uMain(t){if(t[1]===7||t[1]===11)return t[3]===2?['Отпереть','unlock']:[t[2]?'Закрыть':'Открыть',t[2]?'door_close':'door'];if(t[1]===14)return ['Главный','star'];return ['Открыть','chest'];}
+function useMain(){var t=uT,T=window.THG;if(!t)return false;if(t[1]===7||t[1]===11)cmd(t[3]===2?11:1);else if(t[1]===12||t[1]===13)T.open(t[0],t[1]);else{if(T.info(t[0],t[1]).main)window.toast('После смерти проснёшься здесь');else T.bagMain(t[0]);uT=null;window.useTarget();}return true;}
+function useItems(){var t=uT,T=window.THG,m=uMain(t),b=T.info(t[0],t[1]),dr=t[1]===7||t[1]===11,l=[];
   function a(n,d,ic,f,no){l.push({n:n,d:d,ic:'ui/'+ic,ok:!no,why:no||'',f:f});}
-  if(t[1]===7||t[1]===11){a('Постучать','Тук-тук','knock',function(){cmd(8);});if(t[1]===7)a('Петли','Повесить на другую сторону','hinge',function(){cmd(2);});}
+  if(t[1]===14)a(b.main?'Главный спальник':'Сделать главным','Первый в списке после смерти',m[1],useMain,b.main?'Уже главный':'');
+  else a(m[0],dr?(t[3]===2?'Открыть замок своим ключом':t[2]?'Закрыть дверь':'Открыть дверь'):'Посмотреть, что внутри',m[1],useMain);
+  if(dr){if(!t[3])a('Поставить замок','Замок из инвентаря','lock',function(){cmd(9);},T.has('lock')?'':'Нет замка: создай его');
+    if(t[3]===1){a('Запереть','Дверь не откроется без ключа','lock',function(){cmd(10);});a('Снять замок','Вернуть замок в инвентарь','key',function(){T.lockOff(t[0]);});}
+    a('Постучать','Тук-тук','knock',function(){cmd(8);});}
   if(t[1]===13){if(t[2])a('Потушить','Погасить огонь','nofire',function(){T.fire(t[0]);});else a('Зажечь','Начать плавить руду','fire',function(){T.fire(t[0]);});a('Забрать готовое','Металл и сера — в инвентарь','take',function(){T.takeAll(t[0],t[1]);},b.out?'':'Пока ничего не готово');}
-  if(t[1]===12){a('Сложить ресурсы','Все ресурсы — в шкаф','put',function(){T.stash(t[0],t[1]);});a('Забрать всё','Всё из шкафа — в инвентарь','take',function(){T.takeAll(t[0],t[1]);},b.n?'':'Шкаф пустой');}
-  if(t[1]===14)a(b.main?'Главный спальник':'Сделать главным','Первый в списке после смерти','star',function(){T.bagMain(t[0]);},b.main?'Уже главный':'');
-  if(t[1]>=12)a('Повернуть','Развернуть на месте','rotate',function(){cmd(3);});
-  a('Подобрать','Убрать в инвентарь','bag',function(){T.pickup(t[0],t[1]);},b.room?'':'Нет места в инвентаре');return l;}
-window.useMain=useMain;
-window.useTarget=function(){var t=window.UT;if(t&&uT&&t[0]===uT[0]&&t[2]===uT[2])return;uT=t;opn.classList.toggle('sh',!!t);opt.classList.toggle('sh',!!t);if(!t){if(kind==='use'&&bm.classList.contains('on')&&!(oh&&oh.on))closeM();return;}
-  var m=uMain(t);oIc.style.setProperty('--ic','url(icons/ui/'+m[1]+'.png)');oTx.textContent=m[0];opt.innerHTML=UN[t[1]]+(t[1]===13&&t[2]?' <small>горит</small>':t[1]===14?' <small>'+window.THG.bagName(t[0])+'</small>':'');
+  if(t[1]===12)a('Забрать всё','Всё из шкафа — в инвентарь','take',function(){T.takeAll(t[0],t[1]);},b.n?'':'Шкаф пустой');
+  a('Подобрать','Убрать в инвентарь','bag',function(){T.pickup(t[0],t[1]);},t[3]===2?'Сначала отопри замок':b.room?'':'Нет места в инвентаре');return l;}
+window.useMain=useMain;window.useItems=useItems;
+window.useTarget=function(){var t=window.UT;if(t&&uT&&t[0]===uT[0]&&t[2]===uT[2]&&t[3]===uT[3])return;uT=t;opn.classList.toggle('sh',!!t);opt.classList.toggle('sh',!!t);if(!t){if(kind==='use'&&bm.classList.contains('on')&&!(oh&&oh.on))closeM();return;}
+  var m=uMain(t);oIc.style.setProperty('--ic','url(icons/ui/'+m[1]+'.png)');oTx.textContent=m[0];opt.innerHTML=UN[t[1]]+(t[1]===13&&t[2]?' <small>горит</small>':t[3]===2?' <small>заперта</small>':t[3]===1?' <small>замок открыт</small>':t[1]===14?' <small>'+window.THG.bagName(t[0])+'</small>':'');
   if(kind==='use'&&bm.classList.contains('on')&&!(oh&&oh.on)){items=useItems();build();hi(-1);}};
 opn.addEventListener('pointerdown',function(e){e.preventDefault();if(document.body.classList.contains('ledit')||oh||!uT)return;var h=oh={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,mv:false};opn.classList.add('dn');try{opn.setPointerCapture(e.pointerId);}catch(x){}
   h.t=setTimeout(function(){if(oh!==h||!uT)return;h.on=true;kind='use';items=useItems();build();bm.classList.add('on');hi(-1);if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}},260);});
@@ -819,7 +821,7 @@ opn.addEventListener('pointerup',function(e){e.preventDefault();oEnd(e,false);})
 function hi(i){cur=i;G[21]=(kind==='hm'&&i>=0)?HM[i][2]:0;items.forEach(function(p,k){secs[k].setAttribute('class','sec'+(p.ok?'':' off')+(k===i?' on':''));icos[k].className='ico'+(p.ok?'':' off')+(k===i?' on':'');});
   bw.style.color='';if(i>=0){var p=items[i];bn.textContent=p.n;bdc.textContent=p.ok?p.d:p.why;bw.textContent=p.cost;if(!p.ok)bw.style.color='#ff8d7a';}else{bn.textContent=kind==='plan'?'Постройки':kind==='use'?UN[uT?uT[1]:7]:'Киянка';bdc.textContent=kind==='use'?'Выбери действие':'Ведите пальцем и отпустите';bw.textContent='';}}
 function at(e,mx){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2),N=items.length;if(d<.6||(mx&&d>mx))return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
-function upd(){var m=G[2],pl=m===1,dr=m===2,hm=m===4,im=m>=6&&m<=8,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm||im)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr||im)?'block':'none';}
+function upd(){var m=G[2],pl=m===1,dr=m===2||m===5,hm=m===4,im=m>=6&&m<=8,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm||im)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr||im)?'block':'none';}
 function closeM(){G[21]=0;bm.classList.remove('on');upd();}
 ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
 ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
@@ -1157,8 +1159,10 @@ else if(id===17){tn(t,.28,125*r,58*r,.5);nz(t,.22,'bandpass',1150,480,1,.4);nz(t
 else if(id===18){tn(t,.34,165*r,235*r,.07,'sawtooth');nz(t,.34,'bandpass',620*r,980*r,5,.22);tn(t+.3,.14,120*r,64*r,.4);nz(t+.3,.08,'bandpass',900,500,1,.35);nz(t+.32,.03,'highpass',2800,2800,.7,.14);}   /* a door: a short creak, then the thud of the wood */
 else if(id===19){[0,.17,.34].forEach(function(d){tn(t+d,.1,210*r,120*r,.5);nz(t+d,.05,'bandpass',1100*r,700*r,1.4,.4);});}   /* knock, knock, knock */
 else if(id===20){nz(t,.7,'bandpass',500,1500,.8,.45);nz(t+.1,1.1,'lowpass',500,180,.7,.3);[.3,.42,.61,.8].forEach(function(d){nz(t+d,.03,'highpass',2400,2400,.8,.22);});}   /* the fire catches */
-else if(id===21){nz(t,.9,'highpass',2600,5200,.6,.22);nz(t,.5,'bandpass',900,300,.8,.2);}}   /* the fire is put out */
-/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a heavy tree hits the ground, 17 a light tree / a rolling log knocks, 18 a door, 19 a knock on a door, 20 a furnace is lit, 21 it goes out */
+else if(id===21){nz(t,.9,'highpass',2600,5200,.6,.22);nz(t,.5,'bandpass',900,300,.8,.2);}   /* the fire is put out */
+else if(id===22){nz(t,.03,'highpass',3200,3200,.8,.4);tn(t,.05,900*r,620*r,.10,'square');nz(t+.11,.04,'bandpass',2100*r,1500*r,2,.5);tn(t+.11,.09,300*r,170*r,.3);}   /* a key turns in a lock */
+else if(id===23){[0,.13].forEach(function(d){tn(t+d,.08,170*r,100*r,.5);nz(t+d,.06,'bandpass',1700*r,1200*r,2.5,.4);nz(t+d+.03,.03,'highpass',3000,3000,.8,.2);});}}   /* a locked door is shaken */
+/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a heavy tree hits the ground, 17 a light tree / a rolling log knocks, 18 a door, 19 a knock on a door, 20 a furnace is lit, 21 it goes out, 22 a lock, 23 a locked door is tried */
 window.audioEvent=function(id){EV++;if(AC.state!=='running')return;var r=.95+Math.random()*.1;
 try{if(id===1)once('place',.9);
 else if(id===3){if(!once('hit_stone',.95,r))synth(3);}
@@ -1166,7 +1170,7 @@ else if(id===8){if(!once('hit_cross',.8,r))synth(4);}
 else if(id===9){if(!once('hit_star',.9,r))synth(4);}
 else if(id===10){if(!once('break_stone',1))synth(6);}
   else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}
-else if((id>=2&&id<=7)||(id>=15&&id<=21))synth(id);}catch(e){}};
+else if((id>=2&&id<=7)||(id>=15&&id<=23))synth(id);}catch(e){}};
 var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
 var LS=[0,0];
 window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];
@@ -1406,7 +1410,7 @@ var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/p
   workbench:{i:'icons/gun_icons/Other/workbench.png'},satchel:{i:'icons/gun_icons/Other/satchel.png'},c4:{i:'icons/gun_icons/Other/c4.png'},bang:{i:'icons/gun_icons/Other/bang.png'},
   wood:{i:'icons/resources/tree.png',r:0},stone:{i:'icons/resources/stone_ore.png',r:1},metal:{i:'icons/resources/gland.png',r:2},sulfur:{i:'icons/resources/sulfur.png',r:3},hqm:{i:'icons/resources/nigh-qualitymetal.png',r:4},
   metal_ore:{i:'icons/resources/Iron_ore.png',r:5},sulfur_ore:{i:'icons/resources/sulfur_ore.png',r:6},hqm_ore:{i:'icons/resources/nigh-qualitymetal_ore.png',r:7},
-  double_door:{i:'icons/items/double_door.png',m:5},wardrobe:{i:'icons/items/wardrobe.png',m:6},furnace:{i:'icons/items/furnace.png',m:7},sleeping_bag:{i:'icons/items/sleeping_bag.png',m:8}},
+  double_door:{i:'icons/items/double_door.png',m:5},wardrobe:{i:'icons/items/wardrobe.png',m:6},furnace:{i:'icons/items/furnace.png',m:7},sleeping_bag:{i:'icons/items/sleeping_bag.png',m:8},lock:{i:'icons/items/lock.png',m:9}},
   RID=['wood','stone','metal','sulfur','hqm','metal_ore','sulfur_ore','hqm_ore'],GN=24,Q=[],hbk='',S=[],els=[],sig=[],open=false,sel=0,held=-1,drag=null,tg=-1,i,d;
 for(i=0;i<GN;i++){d=document.createElement('div');d.className='isl';ig.appendChild(d);els.push(d);}
 for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChild(d);}
@@ -1418,7 +1422,7 @@ function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'
 function cntk(k){var id=S[k];if(!id)return 0;return IT[id].r!==undefined?cnt(id):(Q[k]>1?Q[k]:0);}
 function paint(k){var id=S[k],n=cntk(k),g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
-function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag */
+function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag, 9 key lock */
   var hk=m+':'+(id||'');
   if(hk!==hbk){hbk=hk;var t=id&&IT[id];hb.innerHTML=t&&t.i&&(m===0||m===3||m===4||m>=5)?'<img src="'+t.i+'" draggable="false">':window.ico(m===0?'axe':m===3?'fist':'hammer');}
   if(window.G[2]!==m){window.G[2]=m;if(window.slotChanged)window.slotChanged();}
@@ -1487,9 +1491,10 @@ CR=[
  {id:'rocket',c:2,n:'Ракета',d:'Заряд для ракетницы.',r:[20,0,100,150,0],t:15},
  {id:'door',c:3,n:'Дверь',d:'Деревянная дверь для проёма.',r:[100,0,0,0,0],t:8},
  {id:'double_door',c:3,n:'Двойная дверь',d:'Широкая дверь для двойного проёма.',r:[200,0,0,0,0],t:12},
+ {id:'lock',c:3,n:'Замок с ключом',d:'Ставится на дверь. Запер — без ключа не открыть.',r:[75,0,0,0,0],t:8},
  {id:'wardrobe',c:3,n:'Шкаф',d:'Ставится внутри дома.',r:[250,0,0,0,0],t:15},
  {id:'furnace',c:3,n:'Печь',d:'Плавит руду в металл.',r:[100,200,0,0,0],t:15},
- {id:'sleeping_bag',c:3,n:'Спальный мешок',d:'Место, где можно поспать и возродиться.',r:[100,0,0,0,0],t:10},
+ {id:'sleeping_bag',c:3,n:'Спальный мешок',d:'После смерти можно проснуться здесь.',r:[100,0,0,0,0],t:10},
  {id:'bang',c:4,n:'Бомба',d:'Небольшой взрывной заряд.',r:[0,0,20,60,0],t:8},
  {id:'satchel',c:4,n:'Сумка с зарядом',d:'Взрывает деревянные и каменные стены.',r:[30,0,40,120,0],t:15},
  {id:'c4',c:4,n:'C4',d:'Мощная взрывчатка для крепких стен.',r:[0,0,100,300,5],t:40}],
@@ -1558,7 +1563,7 @@ function setCraft(b){crOpen=!!b;inv.classList.toggle('cr',crOpen);document.body.
 [[ict,function(){setCraft(true);}],[$('iit'),function(){setCraft(false);}],[$('ixc'),function(){set(false);}]].forEach(function(r){r[0].addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();r[1]();},{passive:false});});
 /* ---- what is in the wardrobes and furnaces. BOX[number of the piece] = {t: piece kind, s: slots {id, n}, on / at / dn: a furnace that burns, the time it is worked out to, how much it has melted}
    A wardrobe has 24 slots; a furnace: 0 = wood, 1..3 = ore, 4..6 = what is ready. The resources in the player's hands live in the game: resAdd() sends the change */
-var BOX={},bx=null,bels=[],bsig=[],frac=1,BN={12:24,13:7},UN={12:'Шкаф',13:'Печь'},ORE={metal_ore:'metal',sulfur_ore:'sulfur',hqm_ore:'hqm'},TY={7:'door',11:'double_door',12:'wardrobe',13:'furnace',14:'sleeping_bag'},lost=[],bags=[],bagN=0,FUEL=2,MELT=5,tst=$('tst'),tsT=0,ibg=$('ibg'),fiS='';
+var BOX={},bx=null,bels=[],bsig=[],frac=1,BN={12:24,13:7},UN={12:'Шкаф',13:'Печь'},ORE={metal_ore:'metal',sulfur_ore:'sulfur',hqm_ore:'hqm'},TY={7:'door',11:'double_door',12:'wardrobe',13:'furnace',14:'sleeping_bag',15:'lock'},lost=[],bags=[],bagN=0,FUEL=2,MELT=5,tst=$('tst'),tsT=0,ibg=$('ibg'),fiS='';
 function toast(m){tst.textContent=m;tst.classList.add('sh');clearTimeout(tsT);tsT=setTimeout(function(){tst.classList.remove('sh');},2200);}window.toast=toast;
 function boxOf(id,t){var b=BOX[id],i;if(!b){b=BOX[id]={id:id,t:t,s:[],on:false,at:0,dn:0};for(i=0;i<BN[t];i++)b.s.push(null);}return b;}
 function isR(id){return IT[id].r!==undefined;}
@@ -1582,7 +1587,6 @@ function toInv(i,to){var e=bx&&bx.s[i],q;if(!e)return false;q=canStk(e.id)?part(
 function bxMv(a,b){if(a===b)return;if(a<100){toBox(a,b-100);return;}if(b<100){toInv(a-100,b);return;}a-=100;b-=100;var x=bx.s[a],y=bx.s[b];if(!x)return;
   if(bx.t===13&&(a>3||b>3||!fits(bx,x.id,b)||(y&&!fits(bx,y.id,a))))return;if(y&&y.id===x.id&&canStk(x.id)){y.n+=x.n;bx.s[a]=null;}else{bx.s[b]=x;bx.s[a]=y;}bxDraw();}
 function takeAll(b){var i,e,no=false,any=false;for(i=b.t===13?4:0;i<b.s.length;i++){e=b.s[i];if(!e)continue;if(take(e.id,e.n,-1)){b.s[i]=null;any=true;}else no=true;}if(no)toast('Нет места в инвентаре');sync();bxDraw();return any;}
-function stash(b){var k,any=false;for(k=0;k<GN+6;k++)if(S[k]&&isR(S[k])&&toBox(k,-1,true,b))any=true;if(!any)toast('Нет ресурсов');bxDraw();return any;}
 /* the furnace: every second MELT pieces of each ore turn into metal / sulfur and FUEL wood burns; it goes out when the wood or the ore is used up */
 function fire(b){if(b.on){fireOff(b);return;}if(!b.s[0]){toast('Положи в печь дерево');if(bx!==b)boxOpen(b.id,b.t);return;}b.on=true;b.at=Date.now();b.dn=0;window.UC.push([b.id,5]);bxDraw();}
 function fireOff(b){b.on=false;window.UC.push([b.id,6]);bxDraw();}
@@ -1604,9 +1608,9 @@ function boxOpen(id,t){bx=boxOf(id,t);var f=t===13;frac=1;inv.classList.add('bx'
   function sl(){var i=bels.length,d=document.createElement('div');d.className='isl';ibg.appendChild(d);bels.push(d);d.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();down(100+i,d,ev);},{passive:false});}
   function el(c,h,st){var d=document.createElement('div');d.className=c;d.innerHTML=h;if(st)d.style.cssText=st;ibg.appendChild(d);return d;}
   if(f){el('fl','Топливо','grid-column:1/7');sl();el('fi','<span></span><u><i></i></u>').id='ibf';el('fl','Руда','grid-column:1/4');el('fl','Готово','grid-column:4/7');for(var j=0;j<6;j++)sl();}else for(var k=0;k<BN[t];k++)sl();
-  var q=$('ibt');q.querySelector('[data-a=s]').textContent=f?'Зажечь':'Сложить ресурсы';q.querySelector('[data-a=s]').className='go';q.querySelector('[data-a=g]').textContent=f?'Забрать готовое':'Забрать всё';qs();set(true);bxDraw();}
+  var q=$('ibt');q.querySelector('[data-a=s]').textContent='Зажечь';q.querySelector('[data-a=s]').className='go';q.querySelector('[data-a=s]').style.display=f?'':'none';q.querySelector('[data-a=g]').textContent=f?'Забрать готовое':'Забрать всё';qs();set(true);bxDraw();}
 function qs(){Array.prototype.forEach.call(document.querySelectorAll('#ibt .q i'),function(i,k){i.classList.toggle('on',frac===[.25,.5,1][k]);});}
-$('ibt').addEventListener('pointerdown',function(e){var i=e.target.closest('[data-a]');e.preventDefault();e.stopPropagation();if(!i||!bx)return;var a=i.dataset.a;if(a==='x')set(false);else if(a==='s'){if(bx.t===13)fire(bx);else stash(bx);}else if(a==='g'){if(!takeAll(bx)&&!tst.classList.contains('sh'))toast(bx.t===13?'Пока ничего не готово':'Шкаф пустой');}else{frac=[.25,.5,1][+a];qs();}},{passive:false});
+$('ibt').addEventListener('pointerdown',function(e){var i=e.target.closest('[data-a]');e.preventDefault();e.stopPropagation();if(!i||!bx)return;var a=i.dataset.a;if(a==='x')set(false);else if(a==='s')fire(bx);else if(a==='g'){if(!takeAll(bx)&&!tst.classList.contains('sh'))toast(bx.t===13?'Пока ничего не готово':'Шкаф пустой');}else{frac=[.25,.5,1][+a];qs();}},{passive:false});
 /* a door / a thing is placed: it leaves the hotbar (another one from the inventory takes its place). Taken away or broken: it and everything in it come back */
 window.thingUsed=function(t){var id=TY[t],k=sel>=0&&S[GN+sel]===id?GN+sel:S.indexOf(id),j;if(k<0)return;S[k]=null;Q[k]=0;if(k>=GN){j=S.slice(0,GN).indexOf(id);if(j>=0){S[k]=id;Q[k]=Q[j];S[j]=null;Q[j]=0;}}sync();};
 window.thingPlaced=function(id,t,x,z){if(t===14)bags.push({id:id,x:x,z:z,n:++bagN,m:!bags.length});};
@@ -1614,7 +1618,7 @@ window.thingGone=function(id,t){var b=BOX[id],w;if(!id){BOX={};bags=[];bagN=0;lo
   if(TY[t]&&!take(TY[t],1,-1))lost.push([TY[t],1]);if(b){b.on=false;b.s.forEach(function(e){if(e&&!take(e.id,e.n,-1))lost.push([e.id,e.n]);});delete BOX[id];}
   if(t===14){w=bags.filter(function(g){return g.id===id;})[0];bags=bags.filter(function(g){return g.id!==id;});if(w&&w.m&&bags.length)bags[0].m=true;}sync();};
 function bagOf(id){return bags.filter(function(g){return g.id===id;})[0];}
-window.THG={open:boxOpen,fire:function(id){fire(boxOf(id,13));},stash:function(id,t){if(stash(boxOf(id,t)))toast('Ресурсы в шкафу');},takeAll:function(id,t){if(takeAll(boxOf(id,t)))toast('Забрал в инвентарь');},
+window.THG={open:boxOpen,fire:function(id){fire(boxOf(id,13));},has:function(id){return S.indexOf(id)>=0;},lockOff:function(id){if(!canTake('lock')){toast('Нет места в инвентаре');return;}window.UC.push([id,12]);},takeAll:function(id,t){if(takeAll(boxOf(id,t)))toast('Забрал в инвентарь');},
  info:function(id,t){var b=BOX[id],n=0,o=0,g=bagOf(id),nw={},f=0,k;if(b)b.s.forEach(function(e,i){if(e){n++;if(i>3)o++;if(!(canStk(e.id)&&S.indexOf(e.id)>=0)&&!nw[e.id]){if(canStk(e.id))nw[e.id]=1;f++;}}});var fr=0;for(k=0;k<GN+6;k++)if(!S[k])fr++;return {n:n,out:o,main:!!(g&&g.m),room:fr>=f+1};},
  bagName:function(id){var g=bagOf(id);return g?'№ '+g.n+(g.m?' · главный':''):'';},bagMain:function(id){bags.forEach(function(g){g.m=g.id===id;});toast('Теперь это главный спальник');},
  bags:function(){return bags.slice().sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||a.n-b.n;});},pickup:function(id,t){if(!this.info(id,t).room){toast('Нет места в инвентаре');return;}window.UC.push([id,4]);},box:function(id){return BOX[id];},put:toBox,get:toInv,frac:function(f){frac=f;qs();}};
@@ -1880,6 +1884,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'54',d:'31 декабря',a:['Замок с ключом: создай за 75 дерева, поставь на дверь и запри её. Без ключа дверь не откроется','Дверь в руке теперь показана приоткрытой: видно, где петли и куда она откроется. Кнопка ↻ меняет сторону','Спальный мешок как в Rust'],f:['Вернулись глиняная печь и простые двери, но с чистыми текстурами','У двойной двери больше нет щели посередине','Соломенный двойной проём такой же ширины, как остальные','Из круглых меню убрано лишнее: поворот, петли, сон, «сложить ресурсы»','Шкаф светлее, а подпись «Шкаф» не появляется, если смотреть мимо него']},
 {v:'53',d:'31 декабря',a:['Новые красивые модели: печь, дверь, двойная дверь, шкаф и спальный мешок, размеры как в Rust','Кнопка «Открыть» у двери, шкафа, печи и спальника: нажал — открыл, зажал — круглое меню','Шкаф хранит вещи: инвентарь слева, хранилище справа','Печь плавит руду на дровах: видно огонь, дым и сколько осталось','В спальнике можно спать и возрождаться после смерти','Дверь можно открыть, постучать, перевесить петли, подобрать'],f:['Дверь и двойная дверь больше не тратят дерево при постановке','Поставленный предмет уходит из рук, а если его подобрать — возвращается вместе с содержимым']},
 {v:'52',d:'31 декабря',a:['Графика: уровень «Картофельная» для самых слабых телефонов','Траву, тени, облака, блики, воду, дальность и чёткость можно менять по отдельности','Карта в стиле Rust: новые цвета, вода, квадраты с названиями, кнопки + и −, «где я»','С полустены можно запрыгнуть на стену и на крышу, по верху стен можно ходить'],f:['Прыжок на полустену больше не бросает игрока под неё','Игрок больше не приседает сам у низкого потолка','Из настроек убраны пустые разделы и всё лишнее']},
 {v:'51',d:'31 декабря',a:['Лёгкая графика для слабых телефонов: на уровнях «Минимум» и «Низкое» кадр стал намного легче, а выглядит почти так же','На слабых телефонах игра сама выбирает подходящее качество при первом запуске','Новое меню крафта на весь экран: группы слева, предметы крупно, кнопка «Создать» всегда на виду, видно, чего не хватает','Быстрый крафт в инвентаре: одно нажатие — и предмет делается'],f:['Кнопки больше не налезают друг на друга: раскладка сама подстраивается под любой экран','Крафт не открывался: кнопку перекрывала сетка инвентаря','Рюкзак плохо нажимался: на нём лежала кнопка «присесть»','Тонкие «листы» на вершинах гор убраны','Окно «Генерация мира»: кнопки внизу больше не ложатся на настройки','Карта при открытии больше не мелькает вполразмера','Меньше рывков при беге: мир подгружается мелкими порциями']},
