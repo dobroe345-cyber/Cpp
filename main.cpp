@@ -75,6 +75,7 @@ static GLuint shFbo, shTex, shFboD, shTexB; static bool shOk = false; static vec
 // Graphics quality, chosen in the game's settings (⚙️ button, page: window.GQ / window.GQV). The page sends
 //   [render pixel ratio cap, lighter shadows 0/1, lighter clouds 0/1, automatic sharpness 0/1]; "Максимальное" = [1.5, 0, 0, 0] = the picture as it always was.
 EM_JS(int, gqVer, (), { return window.GQV | 0; });
+static int gqSh = 0, gqLo = 0;   // gqSh: simpler shadows; gqLo: the light drawing for weak graphics chips (quality levels "Минимум" and "Низкое")
 EM_JS(float, gqGet, (int i), { var q = window.GQ; return q && q.length > i ? +q[i] : (i == 0 ? 1.5 : 0); });
 EM_JS(int, meterOn, (), { if (window.PMET) return 1; if (window.PMT === undefined) window.PMT = /[?&]fps=1/.test(location.search) ? 1 : 0; return window.PMT; });
 EM_JS(void, perfCtl, (float* o), { o >>= 2; HEAPF32[o] = window.PFIX ? 1 : 0; HEAPF32[o + 1] = window.RSC > 0 ? +window.RSC : 1; HEAPF32[o + 2] = window.PSYNC ? 1 : 0; });   // performance report (the page): PFIX = no automatic sharpness during a test, RSC = render scale of the test, PSYNC = wait for the graphics card after each frame (measures it)
@@ -200,7 +201,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
   "float shw1(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;return (q.z-bs>up(texture2D(sm,q.xy)))?0.:1.;}"   // one tap: for the grass blades (thin, many layers on top of each other when looking down)
   "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
-  "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"   // the 4 texels around the point are compared and blended by the position inside the texel: no stair steps at the texel size
+  "float shb(vec2 q,float z){vec2 t=q*@SN@.-.5,f=fract(t),b=(floor(t)+.5)/@SN@.;const float o=1./@SN@.;float a=sc1(b,z),c=sc1(b+vec2(o,0.),z),d=sc1(b+vec2(0.,o),z),e=sc1(b+vec2(o),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"   // the 4 texels around the point are compared and blended by the position inside the texel: no stair steps at the texel size
   "float shw(float bs){vec3 q=ls.xyz/ls.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o1=vec2(cos(r),sin(r))*.0011,o2=vec2(-o1.y,o1.x);float c0=shb(q.xy,z),s;"
   "if(d>70.||((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0))s=c0;else s=(c0*2.+sc1(q.xy+o1,z)+sc1(q.xy-o1,z)+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;"   // inside a lit / shadowed area 6 fetches, on an edge the 4 more (turned at random per pixel: the edge is soft and grainy instead of square)
   "float e=max(abs(q.x-.5),abs(q.y-.5))*2.;return mix(1.,s,1.-smoothstep(.8,1.,e));}"
@@ -280,9 +281,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MV, U_NR, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mvp", "nrc", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 16, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MV, U_NR, U_LA, U_LS, U_LB, U_LN, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mvp", "nrc", "lam", "lsu", "lmo", "sdn", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 16, 3, 3, 3, 3, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_T9, V_T10, V_T11, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -300,6 +301,12 @@ static void uV3(int id, float a, float b, float c) { float v[3] = {a, b, c}; uSe
 static void uF(int id, float a) { uSet(id, &a, 1); }
 static void useV(int k) { if (k == curV) return; Prog& P = PV[k]; glUseProgram(P.p); curV = k; unsigned d = P.dirty; P.dirty = 0; for (int id = 0; d && id < U_N; id++, d >>= 1) if (d & 1) uPut(P, id); }
 static int txV(float t) { int i = (int)(t + .5f); return i <= 0 ? V_T0 : i == 1 ? V_T1 : i == 2 ? V_T2 : i == 3 ? V_T3 : i <= 5 ? V_T4 : i == 6 ? V_T6 : i == 7 ? V_T7 : i == 8 ? V_T8 : i == 9 ? V_T9 : i == 10 ? V_T10 : V_T11; }
+static void liteLight(float lit) {   // the light quality levels: what depends only on the sun, the sky and the night is worked out here once instead of in every pixel (same formulas as lgt() of the shader)
+  const float* S = uVal[U_SD]; float l = sqrtf(S[0]*S[0] + S[1]*S[1] + S[2]*S[2]) + 1e-6f, y = S[1]/l, tw = uVal[U_TW][0]; auto ss_ = [](float a, float b, float x) { float t = fminf(fmaxf((x - a)/(b - a), 0.f), 1.f); return t*t*(3.f - 2.f*t); };
+  float nt = 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), sv = ss_(-.02f, .3f, y), w = ss_(.04f, .4f, y), k = (lit + (.62f - lit)*nt)*(1.f + .65f*tw*(1.f - nt)); static const float D[3] = {.86f, .96f, 1.17f}, T[3] = {1.02f, .98f, 1.f}, N[3] = {.5f, .64f, 1.05f}, A[3] = {1.f, .52f, .26f}, B[3] = {1.f, .87f, .63f};
+  float a[3], b[3]; for (int i = 0; i < 3; i++) { float q = D[i] + (T[i] - D[i])*tw; a[i] = (q + (N[i] - q)*nt)*k; b[i] = sv*(A[i] + (B[i] - A[i])*w); }
+  uV3(U_LA, a); uV3(U_LS, b); uV3(U_LB, nt, sv, (.6f + .4f*sv)*(lit + (.62f - lit)*nt)); uV3(U_LN, S[0]/l, y, S[2]/l);
+}
 static void useTx() { useV(txV(txU)); }   // back to the world program after another program (shadow, player model) was used
 static string strRep(string s, const string& a, const string& b) { size_t i = s.find(a); if (i != string::npos) s.replace(i, a.size(), b); return s; }
 static bool nzOn = false, dmOn = false, rpOn = false, rkOn = false; static GLuint rkTex = 0; static GLuint nzTex = 0, rpTex = 0;   // texture-based value noise (see NTEX)
@@ -454,10 +461,19 @@ static void adjAt(float x, float z, float& w, float& wh) {
   w = (a[0]*(1 - u) + a[1]*u)*(1 - v) + (a[2]*(1 - u) + a[3]*u)*v;
   wh = (b[0]*(1 - u) + b[1]*u)*(1 - v) + (b[2]*(1 - u) + b[3]*u)*v;
 }
-static float hgt(float x, float z) {   // terrain height = natural terrain, levelled under roads, trails and platforms
-  float h = hgtB(x, z), w, wh; adjAt(x, z, w, wh);
-  if (w > 1e-4f) h += (wh/w - h)*fminf(w, 1.f);
-  return h;
+static inline float hgtAdj(float h, float x, float z) { float w, wh; adjAt(x, z, w, wh); if (w > 1e-4f) h += (wh/w - h)*fminf(w, 1.f); return h; }
+static float hgt(float x, float z) { return hgtAdj(hgtB(x, z), x, z); }   // terrain height = natural terrain, levelled under roads, trails and platforms
+// The ridged noise of the mountains sometimes puts up a wall one or two mesh cells thick and 10..30 units tall (a "sheet of paper" on a summit). hgtRow() works out the heights of a square of
+// lattice points without them: whatever a disc of 10 units across does not fit under (a grey-scale opening) may stand out by 3 units at most. Cliffs, plateaus and broad ridges keep their shape.
+static const int TRB = 4;   // border that the opening needs
+static void hgtTrim(const float* A, int n, float* out, int m) {   // A: n x n natural heights, out: the m x m ones in the middle (n = m + 2*TRB)
+  static vector<float> E; E.assign((size_t)n*n, 0.f); static const int OF[21][2] = {{0,0},{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1},{2,0},{-2,0},{0,2},{0,-2},{2,1},{2,-1},{-2,1},{-2,-1},{1,2},{-1,2},{1,-2},{-1,-2}};
+  for (int j = 2; j < n - 2; j++) for (int i = 2; i < n - 2; i++) { const float* a = A + j*n + i; float v = a[0]; for (int k = 1; k < 21; k++) v = fminf(v, a[OF[k][1]*n + OF[k][0]]); E[j*n + i] = v; }
+  for (int j = 0; j < m; j++) for (int i = 0; i < m; i++) { int c = (j + TRB)*n + i + TRB; const float* e = E.data() + c; float v = e[0], h = A[c]; for (int k = 1; k < 21; k++) v = fmaxf(v, e[OF[k][1]*n + OF[k][0]]);
+    float d = h - v; if (d > 1.5f) { float k = v + 1.5f + 1.5f*(1.f - expf(-(d - 1.5f)*.5f)); h += (k - h)*sst(7.f, 12.f, h); } out[j*m + i] = h; }
+}
+static bool finAt(float x, float z, float h) {   // is this point on such a thin wall? (it is lower on both sides)
+  for (int k = 0; k < 4; k++) { float a = k*.7854f, dx = cosf(a)*6.f, dz = sinf(a)*6.f; if (h > fmaxf(hgtB(x + dx, z + dz), hgtB(x - dx, z - dz)) + 3.5f) return true; } return false;
 }
 // ---- terrain cache: heights, normals, biome and water quads of every 80x80 unit block are computed once and shared by the mesh, physics, nodes and grass ----
 static const int TCN = 32, TCV = TCN + 1, TCB = 5, TCM = TCN - 1; static const float TCS = 2.5f;   // 32x32 cells of 2.5 units per block (TCB / TCM: shift and mask cell -> block)
@@ -471,11 +487,21 @@ static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float 
   for (int sj = 0; sj < 2; sj++) for (int si = 0; si < 2; si++) for (int k = 0; k < 6; k++) { int ii = si + Q[k][0], jj = sj + Q[k][1];
     V t = {(cx*TCN + i)*TCS + ii*TCS*.5f, -.2f, (cz*TCN + j)*TCS + jj*TCS*.5f, sh[jj][ii], 0, 0}; out.push_back(t); }
 }
+static const int TGW = TCV + 2, TBW = TGW + 2*TRB;
+struct TcJob { int cx, cz, st; bool on; float hi, N[TBW*TBW]; }; static TcJob tcj = {0, 0, 0, false, 0.f, {0}};   // the block the streaming is working on: a row of heights per call
+static bool tcRow(TcJob& J) {   // one more row; true when all heights are there. First the block itself, then (only where the ground is high enough for thin walls) the border around it
+  if (J.st == TGW && J.hi <= 7.f) return true; if (J.st >= TGW + TBW) return true;
+  bool in = J.st < TGW; int j = in ? J.st + TRB : J.st - TGW; J.st++;
+  for (int i = in ? TRB : 0; i < (in ? TBW - TRB : TBW); i++) { if (!in && j >= TRB && j < TBW - TRB && i >= TRB && i < TBW - TRB) continue; float h = hgtB((J.cx*TCN + i - 1 - TRB)*TCS, (J.cz*TCN + j - 1 - TRB)*TCS); J.N[j*TBW + i] = h; if (in) J.hi = fmaxf(J.hi, h); }
+  return false;
+}
 static TChunk* tcMake(int cx, int cz) {
+  static TcJob own; TcJob& J = tcj.on && tcj.cx == cx && tcj.cz == cz ? tcj : own; if (&J == &own) { J.cx = cx; J.cz = cz; J.st = 0; J.hi = -1e9f; } else tcj.on = false; while (!tcRow(J)) {}
   TChunk* c; if (!tcPool.empty()) { c = tcPool.back(); tcPool.pop_back(); } else { c = new TChunk(); c->vbo = c->wvbo = c->nvbo = 0; }
   c->cx = cx; c->cz = cz; c->hn = -1; c->up = c->wup = c->nup = false; c->wv.clear(); c->nv.clear(); c->nn = 0; float y0 = 1e9f, y1 = -1e9f;
-  static float G[(TCV + 2)*(TCV + 2)]; const int GW = TCV + 2;   // the heights with a border of one cell: the normals come from the neighbours (one height per vertex instead of five)
-  for (int j = 0; j < GW; j++) for (int i = 0; i < GW; i++) G[j*GW + i] = hgt((cx*TCN + i - 1)*TCS, (cz*TCN + j - 1)*TCS);
+  static float G[TGW*TGW]; const int GW = TGW;   // the heights with a border of one cell: the normals come from the neighbours (one height per vertex instead of five)
+  if (J.hi > 7.f) hgtTrim(J.N, TBW, G, GW); else for (int j = 0; j < GW; j++) for (int i = 0; i < GW; i++) G[j*GW + i] = J.N[(j + TRB)*TBW + i + TRB];
+  for (int j = 0; j < GW; j++) for (int i = 0; i < GW; i++) G[j*GW + i] = hgtAdj(G[j*GW + i], (cx*TCN + i - 1)*TCS, (cz*TCN + j - 1)*TCS);
   for (int j = 0; j < TCV; j++) for (int i = 0; i < TCV; i++) {
     float x = (cx*TCN + i)*TCS, z = (cz*TCN + j)*TCS; const float* g = G + (j + 1)*GW + i + 1; float h = g[0];
     float dx = g[-1] - g[1], dz = g[-GW] - g[GW], l = sqrtf(dx*dx + 4.f*TCS*TCS + dz*dz);
@@ -2144,9 +2170,13 @@ static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,
 }
 struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows, hide; };   // light on the model: the same numbers the world shader works out from the sun
 static float shLM[16];
+static bool frBall(float x, float y, float z, float r);
 static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, const PlyEnv& E, bool shadowPass = false) {   // model space: metres, y up, the face looks along +z
   if (!ply.ready || ply.cur < 0) return;
   static float bn[132*4]; plyBones(bn);
+  if (E.hide && !shadowPass) { bool vis = false; float cc = cosf(ang), ss = sinf(ang); // (11..15 and 38..42, the shoulders and upper arms, and everything up to the head are cut away by the shader)
+    for (int i = 0; i < ply.nB && !vis; i++) { if (i <= 10 ? plyGt[i*3 + 1] > .95f : (i <= 15 || (i >= 38 && i <= 42))) continue; const float R = i <= 10 ? .2f : .14f; float x = cc*plyGt[i*3] + ss*plyGt[i*3 + 2] + ox, y = plyGt[i*3 + 1] + oy, z = -ss*plyGt[i*3] + cc*plyGt[i*3 + 2] + oz; vis = frBall(x, y, z, R); }
+    if (!vis) return; }
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
   glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
@@ -2685,7 +2715,7 @@ static bool cliffCell(int i, int j, Cliff& o) {   // the big rock of lattice cel
   h = hgt(x, z); float gx = (hgt(x + 5.f, z) - hgt(x - 5.f, z))*.1f, gz = (hgt(x, z + 5.f) - hgt(x, z - 5.f))*.1f, sl = hypotf(gx, gz), s, p; bool wall = sl > .5f; int k;
   if (wall) { p = sst(.5f, 1.05f, sl)*.9f*sst(2.f, 7.f, h); s = (3.6f + 5.2f*u1*u1)*(1.f + .55f*sst(14.f, 50.f, h)); k = u2 < .3f ? 2 : u2 < .58f ? 3 : u2 < .8f ? 0 : u2 < .95f ? 1 : 5; }
   else { p = .010f + .2f*sst(.55f, .95f, ry)*(1.f - sst(.25f, .5f, sl)*.5f); s = 1.7f + 4.6f*u1*u1*u1 + (ry > .6f ? 1.f*u3 : 0.f); k = u2 < .25f ? 0 : u2 < .4f ? 1 : u2 < .5f ? 4 : u2 < .72f ? 5 : u2 < .86f ? 2 : 3; if (h < 3.f) return false; }
-  if (u0 > p) return false;
+  if (u0 > p || (h > 7.f && finAt(x, z, h))) return false;
   float R = s*1.35f + 1.5f; if (hypotf(x - spX, z - spZ) < R + 14.f || blockedAt(x, z)) return false;
   for (size_t q = 0; q < spawns.size(); q++) if (fabsf(spawns[q].x - x) < R + 10.f && fabsf(spawns[q].z - z) < R + 10.f) return false;
   for (int q = 0; q < 12; q++) { float a = q*.5236f; if (blockedAt(x + cosf(a)*R, z + sinf(a)*R) || blockedAt(x + cosf(a)*R*.5f, z + sinf(a)*R*.5f)) return false; }   // roads, trails, monuments stay clear
@@ -2700,7 +2730,7 @@ static const ClBlk& clGet(int i, int j) {
   for (int q = 0; q < n; q++) for (int r = 0; r < n; r++) { Cliff c; if (cliffCell(i*n + r, j*n + q, c)) { b.v.push_back(c); b.y0 = fminf(b.y0, c.y - 2.2f*c.sy); b.y1 = fmaxf(b.y1, c.y + clBB[c.k][1]*c.sy); } }
   return b;
 }
-static void clClear() { clm.clear(); clNear.clear(); clNX = 1e9f; }
+static void clJobOff(); static void clClear() { clJobOff(); clm.clear(); clNear.clear(); clNX = 1e9f; }
 static float clTopOf(const Cliff& g, float x, float z) {   // height of the rock over (x, z); far below everything beside it
   float dx = x - g.x, dz = z - g.z, R = CHR*g.s; if (dx*dx + dz*dz > R*R*1.2f) return -1e6f;
   float lx = (dx*g.c - dz*g.sn)/g.s, lz = (dx*g.sn + dz*g.c)/g.s, fx = (lx + CHR)*(CHN/(2.f*CHR)) - .5f, fz = (lz + CHR)*(CHN/(2.f*CHR)) - .5f; int i = (int)floorf(fx), j = (int)floorf(fz); if (i < 0 || j < 0 || i >= CHN - 1 || j >= CHN - 1) return -1e6f;
@@ -2817,6 +2847,7 @@ static inline bool inFrus(const Frus& f, float x0, float y0, float z0, float x1,
   for (int k = 0; k < 6; k++) { const float* p = f.p[k]; if (p[0]*(p[0] > 0 ? x1 : x0) + p[1]*(p[1] > 0 ? y1 : y0) + p[2]*(p[2] > 0 ? z1 : z0) + p[3] < 0) return false; }
   return true;
 }
+static bool frBall(float x, float y, float z, float r) { return inFrus(fr, x - r, y - r, z - r, x + r, y + r, z + r); }   // can this ball be on the screen?
 static vector<GLuint> bufPool;   // pooled vertex buffers: nothing is created or destroyed while moving through the world
 static GLuint bufGet() { if (!bufPool.empty()) { GLuint b = bufPool.back(); bufPool.pop_back(); return b; } GLuint b; glGenBuffers(1, &b); return b; }
 static void bufPut(GLuint b) { if (b) bufPool.push_back(b); }
@@ -2889,35 +2920,47 @@ static void collectTerrain() {   // the near blocks that touch the view frustum
 static const int FCN = 40, FCV = FCN + 1; static const float FCS = 8.f, FCW = FCN*FCS, FCR = 900.f;
 struct FV { float x, y, z, nx, nz, bio, wood, road; };
 struct FChunk { int cx, cz; GLuint vbo; float y0, y1; };
-static unordered_map<long long, FChunk*> fcm; static GLuint fIbo = 0; static vector<FV> fvb; static vector<pair<float, FChunk*> > fvis;
+static unordered_map<long long, FChunk*> fcm; static GLuint fIbo = 0; static int fIbN = 0; static vector<FV> fvb; static vector<pair<float, FChunk*> > fvis;
 static float farH(float x, float z) { float h = sampG(gH, x, z), w, wh; adjAt(x, z, w, wh); if (w > 1e-4f) h += (wh/w - h)*fminf(w, 1.f); return h; }
-static FChunk* fcMake(int cx, int cz) {
-  FChunk* c = new FChunk(); c->cx = cx; c->cz = cz; c->y0 = 1e9f; c->y1 = -1e9f; fvb.clear(); static float G[(FCV + 2)*(FCV + 2)]; const int W2 = FCV + 2;
-  for (int j = 0; j < W2; j++) for (int i = 0; i < W2; i++) { float x = cx*FCW + (i - 1)*FCS, z = cz*FCW + (j - 1)*FCS, h = farH(x, z); if (h > 6.f) { float a = .25f*(sampG(gH, x + 4.5f, z) + sampG(gH, x - 4.5f, z) + sampG(gH, x, z + 4.5f) + sampG(gH, x, z - 4.5f)); h += (a - h)*.6f*sst(6.f, 20.f, h); } G[j*W2 + i] = h; }   // (sharp summits between the vertices would become pyramids)
-  for (int j = 0; j < FCV; j++) for (int i = 0; i < FCV; i++) {
+static struct { int cx, cz, st; bool on; float y0, y1, G[(FCV + 2)*(FCV + 2)]; } fcj;   // the block that is being made
+static bool fcRow() {   // one more row (first the heights with a border, then the vertices); true: all there
+  const int W2 = FCV + 2; float* G = fcj.G; int cx = fcj.cx, cz = fcj.cz;
+  if (fcj.st < W2) { int j = fcj.st++; for (int i = 0; i < W2; i++) { float x = cx*FCW + (i - 1)*FCS, z = cz*FCW + (j - 1)*FCS, h = farH(x, z); if (h > 6.f) { float a = .25f*(sampG(gH, x + 4.5f, z) + sampG(gH, x - 4.5f, z) + sampG(gH, x, z + 4.5f) + sampG(gH, x, z - 4.5f)); h += (a - h)*.6f*sst(6.f, 20.f, h); } G[j*W2 + i] = h; } return false; }   // (sharp summits between the vertices would become pyramids)
+  if (fcj.st >= W2 + FCV) return true;
+  int j = fcj.st++ - W2; for (int i = 0; i < FCV; i++) {
     float x = cx*FCW + i*FCS, z = cz*FCW + j*FCS; const float* g = G + (j + 1)*W2 + i + 1; float h = g[0], dx = g[-1] - g[1], dz = g[-W2] - g[W2], l = sqrtf(dx*dx + 4.f*FCS*FCS + dz*dz), sl = hypotf(dx, dz)/(2.f*FCS);
     float bio = 0.f, wood = 0.f, road = 0.f;
     if (h > -.6f) { bio = biomeV(x, z); float st = pn(x*.018f + 31.f, z*.018f - 17.f), cl = pn(x*.055f - 8.f, z*.055f + 12.f);   // the same noises as the plants of ncGen: dark where there is forest
       wood = sst(.42f, .72f, st)*(1.f - .8f*sst(.66f, .78f, cl))*sst(1.5f, 4.f, h)*(1.f - sst(42.f, 62.f, h))*(1.f - sst(.3f, .5f, sl))*(1.f - sst(.15f, .4f, bio)); road = blockedAt(x, z) ? 1.f : 0.f; if (road > 0.f) wood = 0.f; }
-    FV v = {x, fmaxf(h, -.2f), z, h < -.2f ? 0.f : dx/l, h < -.2f ? 0.f : dz/l, bio, wood, road}; fvb.push_back(v); c->y0 = fminf(c->y0, v.y); c->y1 = fmaxf(c->y1, v.y); }
-  c->vbo = bufGet(); glBindBuffer(GL_ARRAY_BUFFER, c->vbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)fvb.size()*sizeof(FV), fvb.data(), GL_STATIC_DRAW); return c;
+    FV v = {x, fmaxf(h, -.2f), z, h < -.2f ? 0.f : dx/l, h < -.2f ? 0.f : dz/l, bio, wood, road}; fvb.push_back(v); fcj.y0 = fminf(fcj.y0, v.y); fcj.y1 = fmaxf(fcj.y1, v.y); }
+  return false;
+}
+template <class F> static bool fcReady(int cx, int cz, bool all, F over) {
+  if (!fcj.on || fcj.cx != cx || fcj.cz != cz) { fcj.on = true; fcj.cx = cx; fcj.cz = cz; fcj.st = 0; fcj.y0 = 1e9f; fcj.y1 = -1e9f; fvb.clear(); }
+  while (!fcRow()) if (!all && over()) return false;
+  FChunk* c = new FChunk(); c->cx = cx; c->cz = cz; c->y0 = fcj.y0; c->y1 = fcj.y1; c->vbo = bufGet(); glBindBuffer(GL_ARRAY_BUFFER, c->vbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)fvb.size()*sizeof(FV), fvb.data(), GL_STATIC_DRAW); fcm[ckey(cx, cz)] = c; fcj.on = false; return true;
 }
 static float fcD(int i, int j) { float x0 = i*FCW, z0 = j*FCW, dx = fmaxf(fmaxf(x0 - px, 0.f), px - x0 - FCW), dz = fmaxf(fmaxf(z0 - pz, 0.f), pz - z0 - FCW); return hypotf(dx, dz); }
-static bool farStream(bool all) {   // one block per call (the nearest missing one); true: something was made
+template <class F> static bool farStream(bool all, F over) {   // one block per call (the nearest missing one); true: something was made
   int i0 = (int)floorf((px - FCR)/FCW), i1 = (int)floorf((px + FCR)/FCW), j0 = (int)floorf((pz - FCR)/FCW), j1 = (int)floorf((pz + FCR)/FCW); bool made = false;
   for (;;) { float bd = FCR; int bi = 0, bj = 0; for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float d = fcD(i, j); if (d < bd && !fcm.count(ckey(i, j))) { bd = d; bi = i; bj = j; } }
-    if (bd >= FCR) return made; fcm[ckey(bi, bj)] = fcMake(bi, bj); made = true; if (!all) return true; }
+    if (bd >= FCR) return made; if (!fcReady(bi, bj, all, over)) return true; made = true; if (!all) return true; }
 }
-static void farClear(bool far) { for (auto it = fcm.begin(); it != fcm.end();) { FChunk* c = it->second; if (!far || fcD(c->cx, c->cz) > FCR + 500.f) { bufPut(c->vbo); delete c; it = fcm.erase(it); } else ++it; } }
+static void farClear(bool far) { if (!far) fcj.on = false; for (auto it = fcm.begin(); it != fcm.end();) { FChunk* c = it->second; if (!far || fcD(c->cx, c->cz) > FCR + 500.f) { bufPut(c->vbo); delete c; it = fcm.erase(it); } else ++it; } }
 // farOn: off during a snow storm (nothing of it could be seen); farK: 1, less on the lighter quality levels (how far the rocks and trees are drawn)
 static void drawFar() {   // the caller has set the program (tx 10)
   if (!farOn) return; int i0, j0; nearRect(i0, j0); uV3(U_NR, i0*80.f + 160.f, j0*80.f + 160.f, 160.f);
   if (!fIbo) { vector<unsigned short> I; for (int j = 0; j < FCN; j++) for (int i = 0; i < FCN; i++) { unsigned short a = j*FCV + i, b = a + 1, c = a + FCV + 1, d = a + FCV, t[6] = {a, b, c, a, c, d}; I.insert(I.end(), t, t + 6); }
-    glGenBuffers(1, &fIbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, fIbo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, I.size()*2, I.data(), GL_STATIC_DRAW); }
+    for (int j = 0; j < FCN; j += 2) for (int i = 0; i < FCN; i += 2) {   // the coarse version: squares of 16 units, the rim of the block keeps all its vertices, so any two blocks fit together without a gap
+      auto at = [&](int x, int y) { return (unsigned short)((j + y)*FCV + i + x); }; unsigned short q[8]; int n = 0; bool rim = !i || !j || i == FCN - 2 || j == FCN - 2;
+      if (!rim) { unsigned short t[6] = {at(0,0), at(2,0), at(2,2), at(0,0), at(2,2), at(0,2)}; I.insert(I.end(), t, t + 6); continue; }
+      q[n++] = at(0,0); if (!j) q[n++] = at(1,0); q[n++] = at(2,0); if (i == FCN - 2) q[n++] = at(2,1); q[n++] = at(2,2); if (j == FCN - 2) q[n++] = at(1,2); q[n++] = at(0,2); if (!i) q[n++] = at(0,1);
+      for (int k = 0; k < n; k++) { unsigned short t[3] = {at(1,1), q[k], q[(k + 1) % n]}; I.insert(I.end(), t, t + 3); } }
+    fIbN = (int)I.size() - FCN*FCN*6; glGenBuffers(1, &fIbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, fIbo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, I.size()*2, I.data(), GL_STATIC_DRAW); }
   fvis.clear(); for (auto& kv : fcm) { FChunk* c = kv.second; float d = fcD(c->cx, c->cz); if (d < FCR && inFrus(fr, c->cx*FCW, c->y0 - .5f, c->cz*FCW, (c->cx + 1)*FCW, c->y1 + .5f, (c->cz + 1)*FCW)) fvis.push_back(make_pair(d, c)); }
   if (fvis.empty()) return; sort(fvis.begin(), fvis.end());   // near to far: hidden pixels are not shaded
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, fIbo); glEnableVertexAttribArray(2); glEnable(GL_CULL_FACE); glCullFace(GL_FRONT);
-  for (auto& q : fvis) { glBindBuffer(GL_ARRAY_BUFFER, q.second->vbo); glVertexAttribPointer(0, 3, GL_FLOAT, 0, sizeof(FV), (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, sizeof(FV), (void*)12); glVertexAttribPointer(2, 2, GL_FLOAT, 0, sizeof(FV), (void*)24); glDrawElements(GL_TRIANGLES, FCN*FCN*6, GL_UNSIGNED_SHORT, (void*)0); }
+  for (auto& q : fvis) { glBindBuffer(GL_ARRAY_BUFFER, q.second->vbo); glVertexAttribPointer(0, 3, GL_FLOAT, 0, sizeof(FV), (void*)0); glVertexAttribPointer(1, 3, GL_FLOAT, 0, sizeof(FV), (void*)12); glVertexAttribPointer(2, 2, GL_FLOAT, 0, sizeof(FV), (void*)24); if (gqLo || (gqSh && q.first > 320.f)) glDrawElements(GL_TRIANGLES, fIbN, GL_UNSIGNED_SHORT, (void*)(size_t)(FCN*FCN*12)); else glDrawElements(GL_TRIANGLES, FCN*FCN*6, GL_UNSIGNED_SHORT, (void*)0); }
   glCullFace(GL_BACK); glDisable(GL_CULL_FACE); glDisableVertexAttribArray(2); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
 }
 static GLuint instVbo[8] = {0, 0, 0, 0, 0, 0, 0, 0}; 
@@ -2928,13 +2971,13 @@ static void drawCliffs(const Frus& f, int pass) {   // pass 0: the picture, 1: t
   for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
     float bx = fmaxf(fmaxf(i*CLB - px, 0.f), px - (i + 1)*CLB), bz = fmaxf(fmaxf(j*CLB - pz, 0.f), pz - (j + 1)*CLB); if (bx*bx + bz*bz > FAR*FAR) continue;
     auto it = clm.find(ckey(i, j)); if (it == clm.end()) continue; const ClBlk& b = it->second; if (b.v.empty() || !inFrus(f, i*CLB - 14.f, b.y0, j*CLB - 14.f, (i + 1)*CLB + 14.f, b.y1, (j + 1)*CLB + 14.f)) continue;
-    for (const Cliff& g : b.v) { float dx = g.x - px, dz = g.z - pz, d = sqrtf(dx*dx + dz*dz), R = g.s*1.8f; if (d > FAR || d > 62.f*g.s) continue; if (!inFrus(f, g.x - R, g.y - g.sy*2.2f, g.z - R, g.x + R, g.y + g.sy*clBB[g.k][1], g.z + R)) continue;
-      int l = d < 7.f*g.s ? 0 : d < 20.f*g.s ? 1 : 2; if (pass) l = l < 1 ? 1 : l; float M[16] = {g.c*g.s, 0, -g.sn*g.s, g.bio, 0, g.sy, 0, 0, g.sn*g.s, 0, g.c*g.s, 0, g.x, g.y, g.z, 1}; vector<float>& L = clInst[g.k][l]; L.insert(L.end(), M, M + 16); any = true; } }
+    for (const Cliff& g : b.v) { float dx = g.x - px, dz = g.z - pz, d = sqrtf(dx*dx + dz*dz), R = g.s*1.8f; if (d > FAR || d > (gqLo ? 44.f : 62.f)*g.s) continue; if (!inFrus(f, g.x - R, g.y - g.sy*2.2f, g.z - R, g.x + R, g.y + g.sy*clBB[g.k][1], g.z + R)) continue;
+      int l = d < (gqLo ? 2.5f : 7.f)*g.s ? 0 : d < (gqLo ? 10.f : 20.f)*g.s ? 1 : 2; if (pass) l = l < 1 ? 1 : l; float M[16] = {g.c*g.s, 0, -g.sn*g.s, g.bio, 0, g.sy, 0, 0, g.sn*g.s, 0, g.c*g.s, 0, g.x, g.y, g.z, 1}; vector<float>& L = clInst[g.k][l]; L.insert(L.end(), M, M + 16); any = true; } }
   { int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS);   // the rocks about the size of a person, from the batches of the node chunks
     for (int j = cz - 3; j <= cz + 3; j++) for (int i = cx - 3; i <= cx + 3; i++) { NChunk* c = ncFind(i, j); if (!c) continue; for (int q = 0; q < 4; q++) { const vector<float>& v = c->c[q].cm; if (v.empty()) continue; float x0 = i*64.f + (q & 1)*32.f, z0 = j*64.f + (q >> 1)*32.f;
       if (pass != 1 && !inFrus(f, x0 - 4.f, -8.f, z0 - 4.f, x0 + 36.f, 140.f, z0 + 36.f)) continue;
-      for (size_t m = 0; m < v.size(); m += 17) { const float* M = &v[m]; int k = (int)M[16]; float dx = M[12] - px, dz = M[14] - pz, d = sqrtf(dx*dx + dz*dz), s = .5f*(hypotf(M[0], M[2]) + hypotf(M[8], M[10])), R = s*2.2f; if (d > 130.f || d > 70.f*s || !inFrus(f, M[12] - R, M[13] - 2.f*M[5], M[14] - R, M[12] + R, M[13] + 2.f*M[5], M[14] + R)) continue;
-        int l = d < 7.f*s ? 0 : d < 18.f*s ? 1 : 2; if (pass) l = l < 1 ? 1 : l; vector<float>& L = clInst[k][l]; L.insert(L.end(), M, M + 16); any = true; } } } }
+      for (size_t m = 0; m < v.size(); m += 17) { const float* M = &v[m]; int k = (int)M[16]; float dx = M[12] - px, dz = M[14] - pz, d = sqrtf(dx*dx + dz*dz), s = .5f*(hypotf(M[0], M[2]) + hypotf(M[8], M[10])), R = s*2.2f; if (d > 130.f || d > (gqLo ? 40.f : 70.f)*s || !inFrus(f, M[12] - R, M[13] - 2.f*M[5], M[14] - R, M[12] + R, M[13] + 2.f*M[5], M[14] + R)) continue;
+        int l = d < (gqLo ? 2.5f : 7.f)*s ? 0 : d < (gqLo ? 9.f : 18.f)*s ? 1 : 2; if (pass) l = l < 1 ? 1 : l; vector<float>& L = clInst[k][l]; L.insert(L.end(), M, M + 16); any = true; } } } }
   if (!any) return; bool sh_ = pass == 1; int ui = sh_ ? U_SINST : U_INST, um = sh_ ? U_SMM : U_MM; static int off[CLK][CLL]; GLuint ib = instVbo[4 + pass];
   if (instOk) { static vector<float> all; all.clear(); for (int k = 0; k < CLK; k++) for (int l = 0; l < CLL; l++) { off[k][l] = (int)all.size()/16; all.insert(all.end(), clInst[k][l].begin(), clInst[k][l].end()); }
     glBindBuffer(GL_ARRAY_BUFFER, ib); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)all.size()*4, all.data(), GL_STREAM_DRAW); for (int k = 0; k < 4; k++) { glEnableVertexAttribArray(2 + k); glVertexAttribDivisorANGLE(2 + k, 1); } uF(ui, 1.f); }
@@ -2946,9 +2989,17 @@ static void drawCliffs(const Frus& f, int pass) {   // pass 0: the picture, 1: t
   if (instOk) { uF(ui, 0.f); for (int k = 0; k < 4; k++) { glVertexAttribDivisorANGLE(2 + k, 0); glDisableVertexAttribArray(2 + k); } }
   uMat(um, ID4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); attribs();
 }
-static bool clStream(bool all) {   // find the rocks of one more block (the nearest missing one); true: something was made
+static struct { int i, j, q; bool on; ClBlk b; } clj;   // the block of rocks the streaming is working on
+static void clJobOff() { clj.on = false; }
+template <class F> static bool clReady(int i, int j, F over) {   // work on block (i, j) until there is no time left; true: it is there
+  if (clm.count(ckey(i, j))) return true; const int n = (int)(CLB/CLS + .5f);
+  if (!clj.on || clj.i != i || clj.j != j) { clj.on = true; clj.i = i; clj.j = j; clj.q = 0; clj.b.v.clear(); clj.b.y0 = 1e9f; clj.b.y1 = -1e9f; }
+  while (clj.q < n*n) { if (over()) return false; Cliff c; int q = clj.q++; if (cliffCell(i*n + q % n, j*n + q/n, c)) { clj.b.v.push_back(c); clj.b.y0 = fminf(clj.b.y0, c.y - 2.2f*c.sy); clj.b.y1 = fmaxf(clj.b.y1, c.y + clBB[c.k][1]*c.sy); } }
+  clm[ckey(i, j)] = clj.b; clj.on = false; return true;
+}
+template <class F> static bool clStream(bool all, F over) {   // find the rocks of one more block (the nearest missing one); true: something was made
   int R = (int)ceilf(CLR/CLB), ci = (int)floorf(px/CLB), cj = (int)floorf(pz/CLB); bool made = false;
-  for (int r = 0; r <= R; r++) for (int j = cj - r; j <= cj + r; j++) for (int i = ci - r; i <= ci + r; i++) { if (r && j != cj - r && j != cj + r && i != ci - r && i != ci + r) continue; if (clm.count(ckey(i, j))) continue; clGet(i, j); if (r < 2) shDirty = true; made = true; if (!all) return true; }
+  for (int r = 0; r <= R; r++) for (int j = cj - r; j <= cj + r; j++) for (int i = ci - r; i <= ci + r; i++) { if (r && j != cj - r && j != cj + r && i != ci - r && i != ci + r) continue; if (clm.count(ckey(i, j))) continue; if (all) clGet(i, j); else if (!clReady(i, j, over)) return true; if (r < 2) shDirty = true; made = true; if (!all) return true; }
   return made;
 }
 // ---- world nodes: generation (deterministic per chunk) ----
@@ -3300,7 +3351,7 @@ static void grassBuild(GChunk* g, int lod) {   // static LOD batches: close up t
 }
 static float gcD2(int cx, int cz) { float x0 = cx*(float)GCN, z0 = cz*(float)GCN, dx = fmaxf(fmaxf(x0 - px, 0.f), px - (x0 + GCN)), dz = fmaxf(fmaxf(z0 - pz, 0.f), pz - (z0 + GCN)); return dx*dx + dz*dz; }
 static void drawGrass(const Frus& f) {
-  for (auto& kv : gcm) { GChunk* g = kv.second; if (!g->n || gcD2(g->cx, g->cz) > 576.f) continue;
+  for (auto& kv : gcm) { GChunk* g = kv.second; if (!g->n || gcD2(g->cx, g->cz) > (gqLo ? 256.f : 576.f)) continue;
     if (inFrus(f, g->cx*(float)GCN, g->y0 - .1f, g->cz*(float)GCN, g->cx*(float)GCN + GCN, g->y1 + .1f, g->cz*(float)GCN + GCN)) bufDraw(g->vbo, g->n); }
 }
 // ---- building pieces: instanced drawing (one draw call per piece type instead of one per piece) ----
@@ -3389,7 +3440,7 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
 static bool trDone() { return trStage == 1 && trNext >= NSP; }
 // ---- far trees: behind 72 units a plant is a picture of its model (two sides of every species, taken once when the models have loaded) turned to the camera. The forest goes on to 460 units:
 // beyond the loaded node chunks the same lattice, noises and species as in ncGen are used with the coarse height of the ground. ----
-static const float IMN = 72.f, IMF = 460.f; static GLuint impTex = 0; static int impNext = 0; static bool impOk = false;
+static const float IMN = 72.f, IMF = 460.f; static inline float imN() { return gqLo ? 46.f : IMN; } static GLuint impTex = 0; static int impNext = 0; static bool impOk = false;
 struct FTree { float x, y, z, sc, rt, sn; int s; }; struct FTChunk { int cx, cz; float y0, y1; vector<FTree> v; }; static unordered_map<long long, FTChunk> ftm;
 static float farH(float x, float z); static void setU(const float* A, const float* sky, float lit, float tx);
 static void impStep() {   // one species a frame
@@ -3409,24 +3460,31 @@ static void impStep() {   // one species a frame
   glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, W, H);
   if (impNext >= NSP) { impOk = true; glDeleteFramebuffers(1, &fb); glDeleteRenderbuffers(1, &rb); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, impTex); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST); glBindTexture(GL_TEXTURE_2D, rTex); }
 }
-static void ftMake(int cx, int cz) {
-  FTChunk& c = ftm[ckey(cx, cz)]; c.cx = cx; c.cz = cz; c.y0 = 1e9f; c.y1 = -1e9f; if (sampG(gH, cx*64.f + 32.f, cz*64.f + 32.f) < -8.f || fabsf(cx*64.f + 32.f) > WE + 32.f || fabsf(cz*64.f + 32.f) > WE + 32.f) return;
-  for (int i = 0; i < 64; i++) { int gx = i % 8, gz = i/8; float x = cx*64.f + (gx + .12f + .76f*vn(cx*29 + gx*7, cz*37 + gz))*8.f, z = cz*64.f + (gz + .12f + .76f*vn(cx*41 + gx*11, cz*23 + gz*5))*8.f, r = vn(cx*13 + i*3, cz*7 + i); if (r > .86f) continue;
-    float h = farH(x, z); if (h < 2.8f || h > 62.f) continue; float stand = pn(x*.018f + 31.f, z*.018f - 17.f), chance = .18f + .68f*stand; if (r > chance || (pn(x*.055f - 8.f, z*.055f + 12.f) > .72f && r > chance*.16f)) continue;
-    if (hypotf(farH(x + 2.5f, z) - farH(x - 2.5f, z), farH(x, z + 2.5f) - farH(x, z - 2.5f)) > .42f*5.f || blockedAt(x, z)) continue;
-    int ty = plantPick(biomeAt(x, z), h, stand, vn(cx*53 + i*17, cz*31 + i*5)); if (ty < 20 || SPC[ty - 20].kind != 0 || cliffTopG(x, z) > h + .1f) continue;
-    FTree q = {x, h - .25f, z, .78f + .4f*vn(cx*7 + i*19, cz*61 + i*3), vn(cx*3 + i*23, cz*5 + i*11)*6.2832f, sst(.6f, .9f, bioW(x, z)), ty - 20}; c.v.push_back(q); c.y0 = fminf(c.y0, h - 1.f); c.y1 = fmaxf(c.y1, h + 24.f); }
+static struct { int cx, cz, i; bool on; FTChunk c; } ftj;
+static void ftPoint(FTChunk& c, int i) { int cx = c.cx, cz = c.cz;
+    int gx = i % 8, gz = i/8; float x = cx*64.f + (gx + .12f + .76f*vn(cx*29 + gx*7, cz*37 + gz))*8.f, z = cz*64.f + (gz + .12f + .76f*vn(cx*41 + gx*11, cz*23 + gz*5))*8.f, r = vn(cx*13 + i*3, cz*7 + i); if (r > .86f) return;
+    float h = farH(x, z); if (h < 2.8f || h > 62.f) return; float stand = pn(x*.018f + 31.f, z*.018f - 17.f), chance = .18f + .68f*stand; if (r > chance || (pn(x*.055f - 8.f, z*.055f + 12.f) > .72f && r > chance*.16f)) return;
+    if (hypotf(farH(x + 2.5f, z) - farH(x - 2.5f, z), farH(x, z + 2.5f) - farH(x, z - 2.5f)) > .42f*5.f || blockedAt(x, z)) return;
+    int ty = plantPick(biomeAt(x, z), h, stand, vn(cx*53 + i*17, cz*31 + i*5)); if (ty < 20 || SPC[ty - 20].kind != 0 || cliffTopG(x, z) > h + .1f) return;
+    FTree q = {x, h - .25f, z, .78f + .4f*vn(cx*7 + i*19, cz*61 + i*3), vn(cx*3 + i*23, cz*5 + i*11)*6.2832f, sst(.6f, .9f, bioW(x, z)), ty - 20}; c.v.push_back(q); c.y0 = fminf(c.y0, h - 1.f); c.y1 = fmaxf(c.y1, h + 24.f);
 }
-static bool ftStream(bool all) {   // the nearest missing block of far trees
+template <class F> static bool ftReady(int cx, int cz, bool all, F over) {
+  if (!ftj.on || ftj.cx != cx || ftj.cz != cz) { ftj.on = true; ftj.cx = cx; ftj.cz = cz; ftj.i = 0; ftj.c.v.clear(); ftj.c.cx = cx; ftj.c.cz = cz; ftj.c.y0 = 1e9f; ftj.c.y1 = -1e9f;
+    if (sampG(gH, cx*64.f + 32.f, cz*64.f + 32.f) < -8.f || fabsf(cx*64.f + 32.f) > WE + 32.f || fabsf(cz*64.f + 32.f) > WE + 32.f) ftj.i = 64; }
+  if (!all && ftj.i < 64 && clOk) { int i0 = (int)floorf((cx*64.f - 24.f)/CLB), i1 = (int)floorf((cx*64.f + 88.f)/CLB), j0 = (int)floorf((cz*64.f - 24.f)/CLB), j1 = (int)floorf((cz*64.f + 88.f)/CLB); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) if (!clReady(i, j, over)) return false; }   // the rocks around it first (the trees keep off them), in small steps too
+  while (ftj.i < 64) { if (!all && over()) return false; ftPoint(ftj.c, ftj.i++); }
+  ftm[ckey(cx, cz)] = ftj.c; ftj.on = false; return true;
+}
+template <class F> static bool ftStream(bool all, F over) {   // the nearest missing block of far trees
   int cx = (int)floorf(px/64.f), cz = (int)floorf(pz/64.f); const int R = (int)(IMF/64.f) + 1; bool made = false;
-  for (int r = 2; r <= R; r++) for (int j = cz - r; j <= cz + r; j++) for (int i = cx - r; i <= cx + r; i++) { if (j != cz - r && j != cz + r && i != cx - r && i != cx + r) continue; if (ftm.count(ckey(i, j))) continue; ftMake(i, j); made = true; if (!all) return true; }
+  for (int r = 2; r <= R; r++) for (int j = cz - r; j <= cz + r; j++) for (int i = cx - r; i <= cx + r; i++) { if (j != cz - r && j != cz + r && i != cx - r && i != cx + r) continue; if (ftm.count(ckey(i, j))) continue; if (!ftReady(i, j, all, over)) return true; made = true; if (!all) return true; }
   return made;
 }
-static void ftClear(bool far) { if (!far) { ftm.clear(); return; } for (auto it = ftm.begin(); it != ftm.end();) if (hypotf(it->second.cx*64.f + 32.f - px, it->second.cz*64.f + 32.f - pz) > IMF + 400.f) it = ftm.erase(it); else ++it; }
+static void ftClear(bool far) { if (!far) { ftj.on = false; ftm.clear(); return; } for (auto it = ftm.begin(); it != ftm.end();) if (hypotf(it->second.cx*64.f + 32.f - px, it->second.cz*64.f + 32.f - pz) > IMF + 400.f) it = ftm.erase(it); else ++it; }
 static void drawImps(const Frus& f, bool mirror) {   // the caller has set the program (tx 11)
   if (!impOk || trStage < 1) return; static vector<float> L; L.clear(); static GLuint qv = 0; int cx = (int)floorf(px/64.f), cz = (int)floorf(pz/64.f); const float F = farOn ? IMF*farK : 200.f; const int R = (int)(F/64.f) + 1;
   if (!qv) { const V q[6] = {{-1,0,0,0,0,0},{1,0,0,0,0,0},{1,1,0,0,0,0},{-1,0,0,0,0,0},{1,1,0,0,0,0},{-1,1,0,0,0,0}}; glGenBuffers(1, &qv); glBindBuffer(GL_ARRAY_BUFFER, qv); glBufferData(GL_ARRAY_BUFFER, sizeof q, q, GL_STATIC_DRAW); }
-  auto put = [&](float x, float y, float z, float sc, float rt, float sn, int s, float lim) { const TrSp& t = TS[s]; if (!t.ok) return; float dx = x - px, dz = z - pz, d2 = dx*dx + dz*dz; if (d2 < IMN*IMN || d2 > lim*lim) return; float gr = fminf(1.f, (lim - sqrtf(d2))/(lim*.1f)); sc *= gr;   // (they grow in at the limit)
+  auto put = [&](float x, float y, float z, float sc, float rt, float sn, int s, float lim) { const TrSp& t = TS[s]; if (!t.ok) return; float dx = x - px, dz = z - pz, d2 = dx*dx + dz*dz; if (d2 < imN()*imN() || d2 > lim*lim) return; float gr = fminf(1.f, (lim - sqrtf(d2))/(lim*.1f)); sc *= gr;   // (they grow in at the limit)
     float RR = t.R*sc; if (!inFrus(f, x - RR, y, z - RR, x + RR, y + t.bb[4]*sc, z + RR)) return; float a = atan2f(dx, dz) - rt; int vw = fabsf(cosf(a)) > .7071f ? 0 : 1;
     float q[8] = {x, y, z, sn, RR*((vw ? sinf(a) : cosf(a)) > 0.f ? 1.f : -1.f), t.bb[1]*sc, t.bb[4]*sc, (float)(s*2 + vw)}; L.insert(L.end(), q, q + 8); };
   for (int j = cz - R; j <= cz + R; j++) for (int i = cx - R; i <= cx + R; i++) {
@@ -3477,7 +3535,7 @@ static void fellMat(const Fell& f, float* M) {   // the instance matrix of the t
 static void trDraw(const Frus& f, bool shadow) {   // all plants near the player: culled, sorted into (species, detail level) lists, one instanced draw call per list and part
   if (trStage < 1) return;
   for (int s = 0; s < NSP; s++) for (int l = 0; l < 3; l++) tinst[s][l].clear();
-  const float D0 = shadow ? 25.f : 81.f, D1 = shadow ? 400.f : 900.f, DF = shadow ? 6400.f : impOk ? IMN*IMN : 8100.f;   // squared distances: full detail (the oak alone is 22000 triangles, tiny ones: the graphics card shades 4 pixels for every one) | medium | draw limit
+  const float D0 = gqLo ? (shadow ? -1.f : 12.f) : shadow ? 25.f : 81.f, D1 = gqLo ? (shadow ? 60.f : 320.f) : shadow ? 400.f : 900.f, DF = gqLo && shadow ? 1600.f : shadow ? 6400.f : impOk ? imN()*imN() : 8100.f;   // squared distances: full detail (the oak alone is 22000 triangles, tiny ones: the graphics card shades 4 pixels for every one) | medium | draw limit
   int cx = (int)floorf(px/NCS), cz = (int)floorf(pz/NCS); bool any = false;
   for (int j = cz - 2; j <= cz + 2; j++) for (int i = cx - 2; i <= cx + 2; i++) {
     NChunk* c = ncFind(i, j); if (!c) continue;
@@ -3951,7 +4009,7 @@ static void streamWorld(bool force) {
     int i = cx + ord[q].second % 7 - 3, j = cz + ord[q].second / 7 - 3; if (ncFind(i, j)) continue; bool done; { SLOW_BEGIN done = ncGen(i, j); if (force) while (!done) done = ncGen(i, j); SLOW_END("node chunk") } busy = true; if (!done || over()) break; }   // a chunk is made in several small steps: the nearest unfinished one is continued next frame
   if (!over()) {   // 2. terrain blocks ahead of the player (physics and node placement need them anyway)
     int bx = (int)floorf(px/80.f), bz = (int)floorf(pz/80.f);
-    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { { SLOW_BEGIN tcGet(i, j); SLOW_END("terrain block") } busy = true; if (over()) break; } }
+    for (int r = 0; r <= 3 && !over(); r++) for (int j = bz - r; j <= bz + r && !over(); j++) for (int i = bx - r; i <= bx + r; i++) { if (r && j != bz - r && j != bz + r && i != bx - r && i != bx + r) continue; if (!tcm.count(ckey(i, j))) { busy = true; if (!force) { if (!tcj.on || tcj.cx != i || tcj.cz != j) { tcj.on = true; tcj.cx = i; tcj.cz = j; tcj.st = 0; tcj.hi = -1e9f; } while (!over() && !tcRow(tcj)) {} if (over()) break; } { SLOW_BEGIN tcGet(i, j); SLOW_END("terrain block") } if (over()) break; } }
   }
   if (!over()) {   // 3. 32x32 batches: missing, dirty (harvested / respawned) or at a new detail level
     static vector<pair<float, int> > todo; todo.clear();
@@ -3964,18 +4022,19 @@ static void streamWorld(bool force) {
   }
   if (!over()) {   // 4. grass blocks around the player
     int gx = (int)floorf(px/GCN), gz = (int)floorf(pz/GCN);
-    for (int j = gz - 2; j <= gz + 2; j++) for (int i = gx - 2; i <= gx + 2; i++) { float d2 = gcD2(i, j); if (d2 > 900.f) continue; int want = d2 < 144.f ? 0 : 1;
+    for (int j = gz - 2; j <= gz + 2; j++) for (int i = gx - 2; i <= gx + 2; i++) { float d2 = gcD2(i, j); if (d2 > (gqLo ? 400.f : 900.f)) continue; int want = d2 < (gqLo ? 1.f : 144.f) ? 0 : 1;
       auto it = gcm.find(ckey(i, j)); GChunk* g; if (it == gcm.end()) { g = new GChunk(); g->cx = i; g->cz = j; g->vbo = 0; g->n = 0; g->lod = -1; gcm[ckey(i, j)] = g; } else g = it->second;
-      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < 121.f : d2 > 169.f))) { { SLOW_BEGIN grassBuild(g, want); SLOW_END("grass block") } busy = true; if (over() && !force) break; } }
+      if (g->lod != want && (g->lod < 0 || (want == 0 ? d2 < (gqLo ? .01f : 121.f) : d2 > (gqLo ? 9.f : 169.f)))) { { SLOW_BEGIN grassBuild(g, want); SLOW_END("grass block") } busy = true; if (over() && !force) break; } }
   }
-  if (!over()) { SLOW_BEGIN if (clStream(force)) busy = true; SLOW_END("cliff block") }   // 5. the big rocks and the far land
-  if (!over()) { SLOW_BEGIN if (farStream(force)) busy = true; SLOW_END("far land block") }
-  if (!over()) { SLOW_BEGIN if (ftStream(force)) busy = true; SLOW_END("far trees") }
+  if (!over()) { SLOW_BEGIN if (clStream(force, over)) busy = true; SLOW_END("cliff block") }   // 5. the big rocks and the far land
+  if (!over()) { SLOW_BEGIN if (farStream(force, over)) busy = true; SLOW_END("far land block") }
+  if (!over()) { SLOW_BEGIN if (ftStream(force, over)) busy = true; SLOW_END("far trees") }
   static int fc = 0; if (++fc % 120 == 0) { unloadFar(); farClear(true); ftClear(true); }
   strBusy = busy || over(); strQuiet = strBusy ? 0 : strQuiet + 1;
 }
 static int profNodes() { int n = 0; for (auto& kv : nchm) n += kv.second->n; return n; }
 static int profChunks() { return (int)nchm.size(); }
+static int shN = 2048;   // size of the shadow map (1024 on the light quality levels: a tile based graphics card loads and stores the whole picture for every piece that is drawn into it)
 static void lightMat(float* LM, float lx, float ly, float lz) {   // orthographic sun view around the player, snapped to the shadow-map texel grid (no shimmering when the map is refreshed)
   ly = fmaxf(ly, .25f); float ll = sqrtf(lx*lx + ly*ly + lz*lz); lx /= ll; ly /= ll; lz /= ll;
   float ex = px + lx*100, ey = py + ly*100, ez = pz + lz*100, fx = -lx, fy = -ly, fz = -lz, ux = 0, uy = 1, uz = 0;
@@ -3983,7 +4042,7 @@ static void lightMat(float* LM, float lx, float ly, float lz) {   // orthographi
   float rx = fy*uz - fz*uy, ry = fz*ux - fx*uz, rz = fx*uy - fy*ux, rl = sqrtf(rx*rx + ry*ry + rz*rz); rx /= rl; ry /= rl; rz /= rl;
   float vx = ry*fz - rz*fy, vy = rz*fx - rx*fz, vz = rx*fy - ry*fx;
   const float S = 34.f, nn = 20.f, ff = 180.f;
-  { float ts = 2*S/2048.f, a = ex*rx + ey*ry + ez*rz, b = ex*vx + ey*vy + ez*vz, da = floorf(a/ts + .5f)*ts - a, db = floorf(b/ts + .5f)*ts - b; ex += rx*da + vx*db; ey += ry*da + vy*db; ez += rz*da + vz*db; }
+  { float ts = 2*S/(float)shN, a = ex*rx + ey*ry + ez*rz, b = ex*vx + ey*vy + ez*vz, da = floorf(a/ts + .5f)*ts - a, db = floorf(b/ts + .5f)*ts - b; ex += rx*da + vx*db; ey += ry*da + vy*db; ez += rz*da + vz*db; }
   float V4[16] = {rx, vx, -fx, 0,  ry, vy, -fy, 0,  rz, vz, -fz, 0,  -(rx*ex + ry*ey + rz*ez), -(vx*ex + vy*ey + vz*ez), fx*ex + fy*ey + fz*ez, 1};
   float Pl[16] = {1/S,0,0,0, 0,1/S,0,0, 0,0,-2/(ff-nn),0, 0,0,-(ff+nn)/(ff-nn),1};
   mul(LM, Pl, V4);
@@ -3993,12 +4052,12 @@ static float plyCastAng = 0.f;   // the angle the player model faces
 // The shadow map is built in the background, piece by piece: a whole redraw is a hitch of tens of milliseconds on a tablet (it happens every second or two: the sun moves, the player walks,
 // the ground streams in), so the map is cut into SH_G x SH_G tiles and a couple of tiles are drawn per frame into a second texture; when the last one is done the two textures swap.
 // Every tile has its own culling frustum, so a tile only draws what touches it (vertex work is about the same as one full redraw, the fill work is spread over the frames).
-static const int SH_G = 4, SH_PER = 2;
+static const int SH_G = 4;
 static float shBLM[16]; static int shTi = -1; static bool shFirst = true;   // the matrix of the map being built; its next tile (-1 = nothing is being built); the very first map is drawn at once
 static void shadowTiles(int a, int b) {   // tiles a..b-1 of the map being built (into shTexB through shFbo)
   PROF_SCOPE(3);
-  glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, 2048, 2048); glEnable(GL_DEPTH_TEST); glEnable(GL_SCISSOR_TEST); glClearColor(1, 1, 1, 1);
-  const int ts = 2048 / SH_G;
+  glBindFramebuffer(GL_FRAMEBUFFER, shFbo); glViewport(0, 0, shN, shN); glEnable(GL_DEPTH_TEST); glEnable(GL_SCISSOR_TEST); glClearColor(1, 1, 1, 1);
+  const int ts = shN / SH_G;
   for (int t = a; t < b; t++) {
     int gx = t % SH_G, gy = t / SH_G; glScissor(gx*ts, gy*ts, ts, ts); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     float x0 = -1.f + 2.f*gx/SH_G, x1 = -1.f + 2.f*(gx + 1)/SH_G, y0 = -1.f + 2.f*gy/SH_G, y1 = -1.f + 2.f*(gy + 1)/SH_G;
@@ -4023,10 +4082,10 @@ static void shadowUpdate(const float* L0) {   // the shadow map is cached: a new
     shDirty = false; shCx = px; shCy = py; shCz = pz; shL[0] = L0[0]; shL[1] = L0[1]; shL[2] = L0[2];
     lightMat(shBLM, L0[0], L0[1], L0[2]); shTi = 0;
   }
-  int n = shFirst ? NT : SH_PER; shadowTiles(shTi, shTi + n < NT ? shTi + n : NT); shTi += n;
+  int n = shFirst ? NT : gqLo ? 4 : 2; shadowTiles(shTi, shTi + n < NT ? shTi + n : NT); shTi += n;
   if (shTi >= NT) { swap(shTex, shTexB); swap(shFbo, shFboD); memcpy(shLM, shBLM, sizeof shLM); shTi = -1; shFirst = false; }   // done: the new map (and its matrix) goes to the screen shaders
 }
-static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); txOn = tx; txU = tx; useTx(); }
+static void setU(const float* A, const float* sky, float lit, float tx) { uMat(U_M, A); uV3(U_FOG, sky); uF(U_LIT, lit); if (gqLo) liteLight(lit); txOn = tx; txU = tx; useTx(); }
 // ---- volumetric clouds ----
 // A slab of cloud between y = 170 and 330, ray-marched (density from a tiling noise texture, one light sample towards the sun per step) into a small
 // off-screen texture (a quarter of the screen width and height, half on "Ультра") at the START of the frame, before the screen is touched (no mid-frame
@@ -4404,7 +4463,7 @@ static void render(float dt) {
     roadTex(); frustumFrom(fr, A); collectTerrain();
     bool seaVis = false; if (rpOn && !(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) if (tvis[i]->wn) { seaVis = true; break; }
     static float mv[16], mk[5]; static int age = 1000; if (age < 1000) age++;
-    if (seaVis && cyp > WL + .05f && !camDeep) {   // the picture is kept: drawn anew every other frame while the camera moves, twice a second or so when it stands still (as the project keeps it)
+    if (seaVis && !gqLo && cyp > WL + .05f && !camDeep) {   // the picture is kept: drawn anew every other frame while the camera moves, twice a second or so when it stands still (as the project keeps it)
       bool mvd = fabsf(cxp - mk[0]) + fabsf(cyp - mk[1]) + fabsf(czp - mk[2]) > .002f || fabsf(yaw - mk[3]) + fabsf(pitch - mk[4]) > .0005f;
       if (age >= 24 || mvd) { float sd0[3] = {.62f*cosf(tod*6.2832f), sinf(tod*6.2832f), -.78f*cosf(tod*6.2832f)}; seaMirror(P, cxp, cyp, czp, sky, (.25f + .75f*k)*(1.f - .15f*snowI), sd0, tw, tt, mv); age = 0; mk[0] = cxp; mk[1] = cyp; mk[2] = czp; mk[3] = yaw; mk[4] = pitch; }
       uMat(U_MV, mv); }
@@ -4489,7 +4548,7 @@ static void newWorld() {   // (re)generate everything from the menu settings
   monClear(); for (size_t q = 0; q < plats.size(); q++) if (plats[q].mon) monPush(plats[q].x, plats[q].z, plats[q].yaw, plats[q].mon - 1);
   wready(c.seed, WS.nPlat, WS.roadLen, WS.trailLen);
 }
-static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqSh = 0, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
+static float kCap = 1.5f, autoS = 1, aPrevS = 0, aPrevFps = 0, aWait = 4, aBack = 30; static int gqV = -1, gqCl = 0, gqAuto = 0, aN = 0, aGood = 0, meter = 0; static double aT0 = 0, aHold = 0, aRaise = -1e9;
 static int snowMax() { return SFN - (gqSh ? 800 : 0) - (gqCl ? 800 : 0); }   // fewer flakes on the lighter quality levels
 static void autoReset() { autoS = 1; aPrevS = 0; aWait = 4; aBack = 30; aN = 0; aGood = 0; aT0 = 0; aRaise = -1e9; aHold = emscripten_get_now() + 3000; }
 static void autoRes(double now, float kMax) {   // "Авто": once a second, if fewer than 40 frames were drawn, render fewer pixels; raise again after a run of full-rate seconds
@@ -4508,13 +4567,28 @@ static void autoRes(double now, float kMax) {   // "Авто": once a second, if
   else if (fps > 46.f && autoS < 1.f) { if (++aGood >= (int)aWait) { autoS = fminf(1.f, autoS + .05f); aGood = 0; aRaise = now; } }
   else aGood = 0;
 }
-static void cloudCfg() { cloudDv = kCap > 1.9f ? 3 : 4; cloudNs = gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
+static void cloudCfg() { cloudDv = kCap > 1.9f ? 3 : 4; cloudNs = gqLo ? 4.f : gqCl ? 6.f : (kCap > 1.9f ? 14.f : 10.f); }   // cloud texture size (screen / dv) and ray-march steps per level
+static void shAlloc() {   // the two shadow maps: one is read by the screen shaders, the other is being built (shFbo draws into shTexB)
+  static GLuint rb = 0; int want = gqLo ? 1024 : 2048; if (rb && want == shN) return; shN = want; if (!rb) glGenRenderbuffers(1, &rb); glBindRenderbuffer(GL_RENDERBUFFER, rb); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, shN, shN);
+  GLuint* tx2[2] = {&shTex, &shTexB}; GLuint* fb2[2] = {&shFboD, &shFbo}; shOk = true; glActiveTexture(GL_TEXTURE1);
+  for (int m = 0; m < 2; m++) {
+    if (!*tx2[m]) glGenTextures(1, tx2[m]); glBindTexture(GL_TEXTURE_2D, *tx2[m]);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, shN, shN, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    if (!*fb2[m]) glGenFramebuffers(1, fb2[m]); glBindFramebuffer(GL_FRAMEBUFFER, *fb2[m]);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, *tx2[m], 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) shOk = false;
+    glDisable(GL_SCISSOR_TEST); glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   // until the first map is drawn everything is lit
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0); glActiveTexture(GL_TEXTURE0); shTi = -1; shFirst = true; shDirty = true;
+}
 static void buildWorldProgs();
 static void gqPoll() {   // the settings menu changed the quality level: take the new values, rebuild the world shaders if their variant changed
   int v = gqVer(); if (v == gqV) return; gqV = v;
   int sh_ = gqGet(1) > .5f, cl = gqGet(2) > .5f, au = gqGet(3) > .5f; kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f;
   if (au && !gqAuto) autoReset(); gqAuto = au;
-  if (sh_ != gqSh || cl != gqCl) { gqSh = sh_; gqCl = cl; buildWorldProgs(); }
+  int lo_ = gqGet(4) > .5f; if (sh_ != gqSh || cl != gqCl || lo_ != gqLo) { gqSh = sh_; gqCl = cl; gqLo = lo_; buildWorldProgs(); shAlloc(); grassStale(); }
   cloudCfg();
 }
 static void loop() {
@@ -4549,6 +4623,50 @@ EM_JS(int, nzOff, (), {   // ?nz=0 / ?nz=1 chooses the ALU hash noise / the nois
   var m = location.search.match(/[?&]nz=(\d)/), k = 'minirust.nz';
   try { if (m) { if (m[1] === '2') localStorage.removeItem(k); else localStorage.setItem(k, m[1]); } var v = localStorage.getItem(k); if (v === '0') return 1; } catch (e) { if (m && m[1] === '0') return 1; }
   return 0; });
+// ---- the light shaders (quality levels "Минимум" and "Низкое"): the same world with a few texture reads per pixel instead of 20 .. 40, for weak phone graphics chips. liteFS() swaps the
+// expensive functions and the ground / sea / far land blocks of FS for cheap ones; the haze is worked out per vertex (fv), the light on the processor (liteLight). ----
+static void swapPart(string& f, const char* from, const char* to, const string& by) { size_t a = f.find(from), b = a == string::npos ? a : f.find(to, a + 1); if (b == string::npos) { fprintf(stderr, "lite: %.40s not found\n", from); return; } f.replace(a, b - a, by); }
+static void liteFS(string& f) {
+  f = strRep(f, "varying float vsn;", "varying float vsn;varying vec4 fv;uniform vec3 lam;uniform vec3 lsu;uniform vec3 lmo;uniform vec3 sdn;");
+  swapPart(f, "vec3 rkA(", "vec3 lgt(", "vec3 rkA(vec3 w,vec3 N,float bio,out vec3 NN,out float ao){vec3 a=max(abs(N)-.25,0.);a*=a;a/=a.x+a.y+a.z;vec4 X=rkx(w.zy*.115),Y=rkx(w.xz*.115+.37),Z=rkx(w.xy*.115+.71),t=X*a.x+Y*a.y+Z*a.z;"
+    "vec3 g=vec3(0.,X.y-.5,X.x-.5)*a.x+vec3(Y.x-.5,0.,Y.y-.5)*a.y+vec3(Z.x-.5,Z.y-.5,0.)*a.z;float tn=t.a;NN=normalize(N-g*2.6);ao=clamp(.22+1.5*t.b,0.,1.1);vec4 q=texture2D(sw,vec2(w.x+w.z*.7,w.y*.8+w.x*.3)*.0072);float m=q.a;"
+    "vec3 c=mix(vec3(.215,.205,.19),vec3(.53,.505,.46),clamp((tn-.5)*1.35+.52,0.,1.))*mix(vec3(.84,.9,.97),vec3(1.16,1.05,.9),smoothstep(.3,.7,m))*(.82+.36*q.r);"
+    "float ds=smoothstep(.2,.8,bio),sn=smoothstep(1.,1.7,-bio);c=mix(c,c*vec3(1.4,1.1,.82)+vec3(.04,.02,.005),ds);float up=N.y+(tn-.5)*.35+(m-.5)*.3;"
+    "c=mix(c,mix(vec3(.13,.17,.05),vec3(.24,.27,.1),tn),smoothstep(.55,.8,up)*(1.-ds)*(1.-sn)*.8*(1.-smoothstep(50.,75.,w.y)));float al=smoothstep(54.,72.,w.y+(m-.5)*26.)*(1.-ds);return mix(c,vec3(.58,.615,.67),max(sn,al)*smoothstep(.42,.66,up));}");
+  swapPart(f, "vec3 lgt(", "float fgf(", "vec3 lgt(vec3 N,float ao,float sh){float dl=dot(N,sdn),hm=.5+.5*N.y;return lam*((.35+.4*hm)*ao)+lsu*(max(dl,0.)*sh*(.8+.2*ao)*.98)+vec3(.17,.14,.1)*(lmo.y*(1.-hm)*ao)+vec3(.4,.5,.8)*(.34*lmo.x*max(-dl,0.));}");
+  swapPart(f, "vec3 grd(", "float hlf(", "vec3 grd(vec3 c){c=max(c,0.);vec3 e=max(c-.72,0.);c=min(c,.72)+.728*e/(1.+2.6*e);return mix(c,c*c*(3.-2.*c),.22);}");
+  swapPart(f, "float shw(", "float vray(", "float shw(float bs){vec3 q=ls.xyz*.5+.5;float e=max(abs(q.x-.5),abs(q.y-.5))*2.;if(e>=1.||q.z>1.)return 1.;float z=q.z-bs*1.6,s=d<14.?shb(q.xy,z):sc1(q.xy,z);return mix(1.,s,1.-smoothstep(.8,1.,e));}");
+  swapPart(f, "float psh(){", "void main(){", "float psh(){if(ss<.5||pj[0].w<.5||d>9.)return 1.;return cap((pj[6].xyz+pj[9].xyz)*.5,pj[3].xyz,.24,sdn);}");
+  const char* WATER = "vec3 V=normalize(ey-wp);float fr=1.-max(V.y,0.);fr*=fr*fr;vec3 zen=fog*mix(vec3(.3,.52,.89),vec3(.14,.2,.35),lmo.x),skr=mix(fog*1.04,zen,smoothstep(0.,.6,V.y+.06));";
+  swapPart(f, "else if(tx<1.5){", "else if(tx<2.5){", string("else if(tx<1.5){if(wp.y>-2.7){vec2 p=wp.xz;float hh=wp.y;vec3 N=vec3(vc.r,0.,vc.g);N.y=sqrt(max(.01,1.-dot(N.xz,N.xz)));float sl=1.-N.y,bio=vc.b,ao=1.;vec4 A=texture2D(sw,p*.0041+.13),B=texture2D(sw,p*.131),C=texture2D(sw,p*.0301+.4);"
+    "float big=clamp((A.a-.5)*1.7+.5,0.,1.),mid=clamp((C.a-.5)*1.5+.5,0.,1.),fine=clamp((B.a-.5)*1.4+.5,0.,1.),lar=clamp((A.r-.5)*1.6+.5,0.,1.),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio);"
+    "float rkm=max(smoothstep(.13,.25,sl+(fine-.5)*.09+(mid-.5)*.06),smoothstep(42.,66.,hh+(big-.5)*24.)*smoothstep(.04,.11,sl+(mid-.5)*.05)),sf=1.-smoothstep(.8,2.3,hh+(big-.5)*1.6+(fine-.5)*.6),k=clamp(mid*.6+fine*.5-.05,0.,1.);"
+    "vec3 sc=mix(vec3(.23,.165,.1),vec3(.5,.39,.255),k),gr=mix(vec3(.135,.2,.055),vec3(.235,.29,.09),k)*(.45+.72*B.a+.38*B.r);gr=mix(gr,vec3(.08,.145,.04),smoothstep(.5,.85,lar)*.6);gr=mix(gr,gr*vec3(1.35,1.1,.7),smoothstep(.45,.8,big)*.7);"
+    "float so=smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+(fine-.5)*.3+sl*1.2);gr=mix(gr,sc,so*.95);vec3 al=mix(gr,mix(vec3(.47,.385,.285),vec3(.78,.69,.54),k),sf);al=mix(al,mix(vec3(.47,.355,.23),vec3(.76,.62,.42),k),dz*(1.-sf*.5));"
+    "al=mix(al,mix(vec3(.53,.57,.635),vec3(.6,.635,.69),mid)*(.95+.1*fine),sz*(1.-.5*sf));al*=mix(.62,1.,smoothstep(-.1,.56,hh+.08*fine));al=mix(al,sc,smoothstep(.004,.2,rkm)*(1.-smoothstep(.3,.75,rkm))*(1.-sf)*(1.-dz)*(1.-sz)*.85);"
+    "if(rkm>.01){vec3 nr;float oc;vec3 rb=rkA(wp,N,bio,nr,oc);al=mix(al,rb,rkm);N=normalize(mix(N,nr,rkm));ao=mix(1.,oc,rkm);}al=mix(al,vec3(.57,.605,.665),smoothstep(54.,72.,hh+(big-.5)*22.+(mid-.5)*9.)*smoothstep(.72,.86,N.y)*(1.-dz));"
+    "vec4 rv=vec4(0.);if(rmo.z>0.)rv=texture2D(rm,(p-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);"
+    "float ha=ra>.01&&d<55.?hlf(p,rv.r):-.1,hole=smoothstep(0.,.05,ha),cr=1.-smoothstep(.1,.3,rkx(p*.06).b);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),fine),ac=vec3(.33,.33,.34)*(.62+.45*fine)*(.75+.5*mid);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.6,.8,big)*.35);ac=mix(ac,vec3(.06),cr*.7);"
+    "vec3 snv=vec3(.8,.84,.9),snd=vec3(.74,.62,.42);ac=mix(ac,snv,sz*smoothstep(.35,.65,mid)*.95);ac=mix(ac,snd,dz*smoothstep(.45,.7,mid)*.65);ac=mix(ac,mix(mix(sc,snd,dz),snv,sz),hole);gv=mix(mix(gv,snd,dz),snv,sz);al=mix(al,mix(mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),fine),vec3(.69,.53,.32),dz),mix(vec3(.4,.31,.22),snv,smoothstep(.4,.7,mid)),sz),tq*.92);"
+    "al=mix(al,mix(gv,ac,ra),rg);al=mix(al,vec3(.55,.55,.54)*(.8+.35*fine),pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*.8*(1.-hole)*max(ra,pa));}"
+    "float shg=1.;if(ss>.5)shg=1.-(1.-shw(.004)*psh())*smoothstep(-.9,-.15,hh);c=al*(.86+.28*k)*lgt(N,ao,shg);if(hh<-.2)c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*lmo.z*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x),1.-exp((hh+.2)*1.34));}"
+    "else c=vec3(.015,.42,.445)*lmo.z*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x);}"));
+  swapPart(f, "else if(tx<2.5){", "else if(tx>10.5){", string("else if(tx<2.5){vec2 aa=wp.xz,t=vec2(.021,-.014)*tm;float dp=vc.r+wo;vec3 P=texture2D(sw,aa*vec2(.115,.204)+t).rgb,Q=texture2D(sw,aa*vec2(.28,.51)-t*1.31).rgb;"
+    "vec2 gd=-2.56*(vec2(.115,.204)*(P.gb-.502)+vec2(.1372,.2499)*(Q.gb-.502));gd*=1.-.55*smoothstep(25.,120.,d);float am=smoothstep(.05,1.3,dp)*(1.-smoothstep(32.,85.,d));if(am>.01){float p1=dot(aa,vec2(.58,.4))-tm*2.2,p2=dot(aa,vec2(-.31,.96))-tm*2.6;gd-=am*(.109*cos(p1)*vec2(.58,.4)+.069*cos(p2)*vec2(-.31,.96));}"
+    "vec3 N=normalize(vec3(gd.x,.53,gd.y)),dl=mix(lit,.62,lmo.x)*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x);") + WATER + "vec3 R=reflect(-V,N);fr=1.-max(0.,dot(V,N));fr*=fr*fr;skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));float m2=max(dot(R,sdn),0.);if(tw>.001)skr=mix(skr,vec3(1.,.55,.24),clamp(tw*m2*m2*.8,0.,.85));"
+    "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*dl;c=mix(base,skr*(1.-.3*fr),.12+.7*fr);float s8=m2*m2;s8*=s8;s8*=s8;c+=lsu*(s8*.12+pow(m2,130.)*1.6);"
+    "float foam=0.,band=0.;if(dp<.6){float fo=texture2D(sw,aa*.54+tm*.014).r;band=1.-smoothstep(-.04,.32,dp+.12*(P.r+.49*Q.r-.8)+.07*sin(tm*2.1+aa.x));foam=clamp(smoothstep(.42,.62,fo*.8+band*.22)*band*1.5,0.,1.);}"
+    "float alp=clamp(.135+.72*deep+fr*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*dl,foam);a=mix(alp,1.,foam);}\n");
+  swapPart(f, "else if(tx>9.5){", "else if(tx>8.5){", string("else if(tx>9.5){vec2 p=wp.xz;if(wp.y<-.12){") + WATER + "c=mix(vec3(.012,.31,.36)*mix(lit,.62,lmo.x)*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x),skr,.15+.62*fr);}"
+    "else{vec3 N=vec3(vc.r,0.,vc.g);N.y=sqrt(max(.01,1.-dot(N.xz,N.xz)));vec4 A=texture2D(sw,p*.0041+.13);float bio=vc.b,sl=1.-N.y,big=clamp((A.a-.5)*1.7+.5,0.,1.),lar=clamp((A.r-.5)*1.6+.5,0.,1.),dz=smoothstep(.2,.8,bio),sz=smoothstep(1.2,1.8,-bio),ao=1.;"
+    "float rkm=max(smoothstep(.12,.23,sl+(big-.5)*.07),smoothstep(42.,66.,wp.y+(big-.5)*24.)*smoothstep(.04,.11,sl)),sf=1.-smoothstep(.8,2.3,wp.y);vec3 al=mix(vec3(.17,.235,.068),vec3(.25,.27,.1),big*.7);al=mix(al,vec3(.08,.145,.04),smoothstep(.5,.85,lar)*.6);al=mix(al,vec3(.33,.24,.15),smoothstep(.52,.7,n(p*.1+vec2(9.,2.))+sl)*.8);"
+    "al=mix(al,vec3(.045,.085,.03)*(.7+.9*lar),vsn*(.6+.4*big)*(1.-sz*.55));al=mix(al,vec3(.64,.55,.41),sf);al=mix(al,vec3(.62,.49,.32),dz);al=mix(al,vec3(.57,.605,.665),sz*(1.-.55*vsn));al=mix(al,vec3(.3,.28,.25),clamp(wo,0.,1.)*.75);"
+    "if(rkm>.01){vec3 nr;float oc;vec3 rb=rkA(wp*.45,N,bio,nr,oc);al=mix(al,rb,rkm);N=normalize(mix(N,nr,rkm*.8));ao=mix(1.,oc,rkm);}al=mix(al,vec3(.57,.61,.67),smoothstep(54.,72.,wp.y+(big-.5)*22.)*smoothstep(.6,.8,N.y)*(1.-dz));c=al*lgt(N,ao,1.);}}");
+  f = strRep(f, "c=vc*(.8+.4*n(wp.xz*4.));", "c=vc;"); f = strRep(f, "g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;", "g=.5;");
+  f = strRep(f, "float ff=(tx>3.5&&tx<7.5)?0.:fgf();gl_FragColor=vec4(mix(c,fgc(),ff),a);", "float ff=(tx>3.5&&tx<7.5)?0.:fv.a;gl_FragColor=vec4(mix(c,fv.rgb,ff),a);");
+}
+static const char* const LITE_VS = "wo=o;{vec3 r=w4.xyz-ey;float D=max(length(r),.01);r/=D;vec3 f=fog*(1.-.2*wsn);if(tw>.001){float q=max(dot(r,normalize(sd)),0.);q*=q;q*=q;f=mix(f,vec3(1.,.5,.22),clamp(q*tw*.85*exp(-abs(r.y)*2.2),0.,.9));}"
+  "float q=gl_Position.w/mix(360.,85.,wsn);fv=vec4(f,max((1.-exp(-pow(max(q,0.),1.3)))*(1.-.22*smoothstep(15.,90.,w4.y)*(1.-wsn)),smoothstep(720.,900.,gl_Position.w)));}}";
 static void buildWorldProgs() {   // one program per material: tx becomes a constant, the alpha test (leaf cards) and the horizon cut (clouds) stay only where they are needed
   string fs0 = FS;
   { GLint mu = 8; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &mu); nzOn = mu >= 9 && !nzOff(); dmOn = mu >= 10; rpOn = mu >= 13; rkOn = mu >= 15;
@@ -4577,11 +4695,13 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
     if (dx & 64) fs0 = strRep(fs0, "if(tx<.5){vec3 al=vc;", "if(tx<.5){c=vc.rrr*.1+.3;if(vc.b>19.5&&vc.b<29.5){vec2 tc=vc.rg;vec4 tq=texture2D(t0,tc);if(tq.a<.5)discard;c=tq.rgb;}}else if(false){vec3 al=vc;"); }
 #endif
   if (gqSh) fs0 = strRep(fs0, "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;", "");
-  farK = gqSh ? .7f : 1.f; if (gqSh) fs0 = strRep(fs0, "if(d<18.){k=1.-smoothstep(7.,18.,d);", "if(false){float k=0.;");   // the third layer of the stone (close up)
+  farK = gqLo ? .6f : gqSh ? .7f : 1.f; if (gqSh) fs0 = strRep(fs0, "if(d<18.){k=1.-smoothstep(7.,18.,d);", "if(false){float k=0.;");   // the third layer of the stone (close up)
   if (gqSh) fs0 = strRep(fs0, "if(d>70.||((c0<.001||c0>.999)&&sc1(q.xy+o1,z)==c0&&sc1(q.xy-o1,z)==c0))s=c0;else s=(c0*2.+sc1(q.xy+o1,z)+sc1(q.xy-o1,z)+sc1(q.xy+o2,z)+sc1(q.xy-o2,z))/6.;", "s=c0;");   // lighter shadows: only the 4 texels around the point (bilinear), no softened edge
   { char b[32]; snprintf(b, sizeof b, "%.4f", rayK(0, .07f)); fs0 = strRep(fs0, "@D@", b); snprintf(b, sizeof b, "%.4f", rayK(1, 1.f)); for (int k = 0; k < 2; k++) fs0 = strRep(fs0, "@G@", b); }
+  { char b[8]; snprintf(b, sizeof b, "%d", gqLo ? 1024 : 2048); while (fs0.find("@SN@") != string::npos) fs0 = strRep(fs0, "@SN@", b); }
+  bool lite = gqLo && rpOn && rkOn && nzOn; if (lite) liteFS(fs0);
   { static char fb1[20000], fb2[20000]; for (int i = 0; fsxGet(i, 0, fb1, sizeof fb1) >= 0; i++) { fsxGet(i, 1, fb2, sizeof fb2); size_t q = fs0.find(fb1); if (q == string::npos) fprintf(stderr, "FSR %d not found\n", i); else fs0 = strRep(fs0, fb1, fb2); } }
-  const string vs0 = VS, LEAFCUT = "if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+  const string vs0 = lite ? strRep(strRep(VS, "varying float vsn;", "varying float vsn;varying vec4 fv;uniform vec3 fog;uniform vec3 sd;uniform float tw;uniform float wsn;"), "wo=o;}", LITE_VS) : string(VS), LEAFCUT = "if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;", CLOUDCUT = "if(rd.y<.02)discard;";
   const float txs[11] = {0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11};
   for (int k = 0; k <= V_LEAF; k++) { float t = k == V_LEAF ? 0.f : txs[k]; char c[40]; snprintf(c, sizeof c, "const float tx=%d.;", (int)t);
     string vs = strRep(vs0, "uniform float tx;", c), fs = strRep(fs0, "uniform float tx;", c);
@@ -4591,7 +4711,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
 }
 int main() {
   EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
-  meter = meterOn(); gqV = gqVer(); kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f; gqSh = gqGet(1) > .5f; gqCl = gqGet(2) > .5f; gqAuto = gqGet(3) > .5f; if (gqAuto) autoReset(); cloudCfg();
+  meter = meterOn(); gqV = gqVer(); kCap = gqGet(0); if (!(kCap > .2f)) kCap = 1.5f; gqSh = gqGet(1) > .5f; gqCl = gqGet(2) > .5f; gqAuto = gqGet(3) > .5f; gqLo = gqGet(4) > .5f; if (gqAuto) autoReset(); cloudCfg();
   auto gctx = emscripten_webgl_create_context("#canvas", &a); emscripten_webgl_make_context_current(gctx); emscripten_webgl_enable_extension(gctx, "OES_standard_derivatives"); instOk = emscripten_webgl_enable_extension(gctx, "ANGLE_instanced_arrays");
 #ifdef NO_INST
   instOk = false;
@@ -4612,18 +4732,7 @@ int main() {
     const string SHCUT = "if(vc.b>29.5){float id=vc.b-29.5;vec2 tc=vc.rg;float a=id<1.?texture2D(t0,tc).a:(id<2.?texture2D(t1,tc).a:(id<3.?texture2D(t2,tc).a:texture2D(t3,tc).a));if(a<.5)discard;}";
     mkProg(V_SH, svs, strRep(sfs, SHCUT, ""), true); mkProg(V_SHLEAF, svs, sfs, true);   // casters without / with the alpha test (only leaf cards have vc.b > 29.5)
     uMat(U_SMM, ID4); useV(V_T1);
-    GLuint rb; glGenRenderbuffers(1, &rb); glBindRenderbuffer(GL_RENDERBUFFER, rb); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, 2048, 2048);
-    GLuint* tx2[2] = {&shTex, &shTexB}; GLuint* fb2[2] = {&shFboD, &shFbo}; shOk = true;   // two maps: one is read by the screen shaders, the other is being built (shFbo draws into shTexB)
-    for (int m = 0; m < 2; m++) {
-      glGenTextures(1, tx2[m]); glBindTexture(GL_TEXTURE_2D, *tx2[m]);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 2048, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-      glGenFramebuffers(1, fb2[m]); glBindFramebuffer(GL_FRAMEBUFFER, *fb2[m]);
-      glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, *tx2[m], 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb);
-      if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) shOk = false;
-      glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   // until the first map is drawn everything is lit
-    }
+    shAlloc();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
   }
   {   // warm every program once with the state it is drawn with (drivers finish compiling on the first draw: that hitch now happens while loading)
