@@ -131,7 +131,7 @@
                            Узлы: LeafR_hinge (x = +3.1606) -> LeafR;  LeafL_hinge (x = -3.1606) -> LeafL;
                            KeyLock_in (готовый замок, дочерний узел LeafR_hinge). Анимации Open / Close: 1 с;
                            правая створка вращается на -100 град, левая на +100 град вокруг Y.
-  double_door.glb          витрина «Двойная дверь + замки» из вкладки «Вещи» (соломенная рама + створки). В игре не нужна.
+  (витрина double_door.glb удалена вместе со старыми моделями дверей)
   lock_key.glb             замок с ключом: плита в плоскости z = 0, корпус к +z (толщина 0.078), x,y в пределах +-0.136.
  ЗАМОК:
   * одиночная дверь: lock_key.glb крепится дочерним узлом DoorHinge: translation [-2.0027, 2.2855, 0.059], без поворота
@@ -158,14 +158,12 @@
    камень: stone_back, stone_cut, stone_dark, stone_found, stone_front, stone_mortar, stone_paving
    железо: metal_grate, metal_rim, metal_sheet
    МВК:    hqm_mesh, hqm_plate, hqm_rust
-   door.glb                 door_back, door_front, door_wood
-   double_door.glb          bamboo, door_back, door_wood, steel, twigs
-   double_door_leaves.glb   door_back, door_wood, steel
-   double_door_leaves_n.glb door_back, door_wood, steel
-   furnace.glb              clay, fire, slate
    lock_key.glb             steel
-   sleeping_bag.glb         bag, pillow
-   wardrobe.glb             cab, paper, steel
+   С версии игры 53 двери и вещи новые: их делает tools/make_items.sh (описание моделей — tools/make_items_models.h).
+   У каждой одна текстура 1024x1024 без карты нормалей, тени уже запечены в неё:
+   door.glb — item_door;  double_door_leaves.glb, double_door_leaves_n.glb — item_double_door;  wardrobe.glb — item_wardrobe;
+   furnace.glb, furnace_fire.glb (угли и пламя, рисуется, пока печь горит) — item_furnace;  sleeping_bag.glb — item_sleeping_bag.
+   Размеры и описание дверей и вещей ниже в тексте и в manifest.json — от старых моделей.
 
 6. ТРЕУГОЛЬНИКИ И РЕШЁТКА ТОЧЕК (код: reference/viewer_builder.js, блок «triangles live on a lattice»: triGeo, sqGeo, bGeo)
  Квадратные клетки и все треугольники лежат на одной целочисленной решётке: точка [a,b,c,d] -> x = HH*a + TRI*c,
