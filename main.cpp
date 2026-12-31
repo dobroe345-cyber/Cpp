@@ -1593,10 +1593,10 @@ static float cliffTop(float x, float z); static bool cliffIn(float x, float z, f
 static float surfaceY(float x, float z, float feet, float base) {
   static vector<int> sl; pcNear(x, z, 4.f, sl); PcView nv = {&sl}; float g = base, hh = CELLW*.5f;
   for (const auto& p : nv) {
-    if (p.type == 0) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && feet >= top - STEP) g = fmaxf(g, top); }
-    else if (p.type == 6) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && feet >= top - STEP) g = fmaxf(g, top); }   // (from below the head stops at it, so it never catches him from underneath)
-    else if (p.type == 8) { float top = topOf(p); if (feet >= top - STEP && inTri(p, x, z, 0.f)) g = fmaxf(g, top); }
-    else if (p.type == 9) { float top = topOf(p); if (inTri(p, x, z, 0.f) && feet >= top - STEP) g = fmaxf(g, top); }
+    if (p.type == 0) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh + .01f && fabsf(lz) < hh + .01f && feet >= top - STEP) g = fmaxf(g, top); }
+    else if (p.type == 6) { float lx, lz; w2lc(p, x, z, lx, lz); float top = topOf(p); if (fabsf(lx) < hh + .01f && fabsf(lz) < hh + .01f && feet >= top - STEP) g = fmaxf(g, top); }   // (from below the head stops at it, so it never catches him from underneath)
+    else if (p.type == 8) { float top = topOf(p); if (feet >= top - STEP && inTri(p, x, z, .01f)) g = fmaxf(g, top); }
+    else if (p.type == 9) { float top = topOf(p); if (inTri(p, x, z, .01f) && feet >= top - STEP) g = fmaxf(g, top); }
     else if (p.type == 12 || p.type == 13) { int it = p.type - 12; float lx, lz; w2lc(p, x, z, lx, lz); float top = p.y + IHT[it]; if (fabsf(lx) < IHX[it] + .3f && fabsf(lz) < IHZ[it] + .3f && feet >= top - STEP) g = fmaxf(g, top); }
     else if (isWallK(p.type)) { float top = topOf(p); if (feet < top - STEP || top <= g) continue; float lx, lz; w2lc(p, x, z, lx, lz); if (fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f && !wallAbove(p, sl) && top + bodyH() <= headRoom(x, z, top) + .01f) g = top; }   // the top of any wall with nothing built on it is a place to stand (the body counts, not just a point: .15 of the wall + .35 of the player); under a ceiling only if the body, standing or crouched as it is, fits between
   }
@@ -1661,7 +1661,7 @@ static bool aimPoint(float& ax, float& ay, float& az) {   // view ray against te
     if (y <= meshH(x, z)) return true;
     for (const auto& p : nv) {
       float lx, lz; w2lc(p, x, z, lx, lz);
-      if (p.type == 0 || p.type == 6) { float top = topOf(p); if (fabsf(lx) < hh && fabsf(lz) < hh && y <= top && y >= top - 1.2f) { ay = top; return true; } }
+      if (p.type == 0 || p.type == 6) { float top = topOf(p); if (fabsf(lx) < hh + .01f && fabsf(lz) < hh + .01f && y <= top && y >= top - 1.2f) { ay = top; return true; } }
       else if (isTriK(p.type)) { float top = topOf(p); if (y <= top && y >= top - 1.2f && inTri(p, x, z, .1f)) { ay = top; return true; } }
       else if (isWallK(p.type) && fabsf(lx) < HW[p.type] + .1f && fabsf(lz) < .35f && y >= p.y && y <= p.y + WHT[p.type] + .2f) return true;
     }
