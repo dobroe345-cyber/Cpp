@@ -186,15 +186,20 @@ EM_JS(void, wready, (double seed, int np, double rk, double tk), { if (window.wo
 EM_JS(void, mapStrip, (const unsigned char* p, int m, float e, int y0, int n), { if (y0 === 0) { window.mapTmp = document.createElement('canvas'); window.mapTmp.width = window.mapTmp.height = m; } var c = window.mapTmp, g = c.getContext('2d'), d = g.createImageData(m, n); d.data.set(HEAPU8.subarray(p + y0*m*4, p + (y0 + n)*m*4)); g.putImageData(d, 0, y0); if (y0 + n >= m) { window.mapCanvas = c; window.MAPE = e; window.MAPM = m; window.mapTmp = null; } });   // the 2048 x 2048 picture goes to the page in strips of 128 rows, one per frame (one big putImageData froze the game for a moment)
 
 static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;attribute vec4 i1;attribute vec4 i2;attribute vec4 i3;uniform mat4 m;uniform mat4 lm;uniform mat4 mm;uniform float tx;uniform float tm;uniform float inst;uniform vec4 gp[16];uniform vec3 ey;uniform vec3 nrc;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;"
-  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){float am=smoothstep(.05,1.3,c.r)*(1.-smoothstep(30.,46.,distance(p.xz,ey.xz)));q.y+=am*(.095*sin(dot(p.xz,vec2(.58,.4))-tm*2.2+1.5*sin(dot(p.xz,vec2(.053,-.089))))+.06*sin(dot(p.xz,vec2(-.31,.96))-tm*2.6+1.5*sin(dot(p.xz,vec2(.097,.041)))));}"
+  "void main(){vec3 q=p,cc=c;float o=0.;if(tx>1.5&&tx<2.5){float D=c.g,Dm=max(D,2.5),fr=1.-smoothstep(30.,46.,distance(p.xz,ey.xz));cc.b=.62*Dm+2.2*sqrt(Dm+.6)+tm*1.35+1.3*sin(dot(p.xz,vec2(.047,.061)))+.8*sin(dot(p.xz,vec2(-.11,.083)));"
+  "float s1=sin(cc.b),k=.5+.5*sin(cc.b+.5*s1);o=(1.-smoothstep(9.,20.,D))*(.2+.07*sin(dot(p.xz,vec2(.035,-.052))+tm*.31))*(mix(.85*k,k*(.35+.65*k*k),smoothstep(2.,7.,D))-.3);"   // the surf: crests that roll in along the distance from the shore (c.g), steep in front, closer together where it gets shallow; from 2.5 units before the water line on (Dm) the water rises and falls as one, so no puddle is left on the sand: the same wave runs up the sand and back
+  "q.y+=fr*(o+smoothstep(3.,14.,D)*(.095*sin(dot(p.xz,vec2(.58,.4))-tm*2.2+1.5*sin(dot(p.xz,vec2(.053,-.089))))+.06*sin(dot(p.xz,vec2(-.31,.96))-tm*2.6+1.5*sin(dot(p.xz,vec2(.097,.041))))));}"
   "else if(tx>7.5&&c.r>1.5){float k=floor(c.r*.5);cc.r-=2.*k;float g=sin(tm*1.9+p.x*.55+p.z*.4)*.7+sin(tm*3.3+p.x*1.7-p.z*.9)*.3,w=g*(k>1.5?.07:.02);q.x+=w;q.z+=w*.55;q.y-=abs(w)*(k>1.5?.35:0.);vec2 d0=q.xz-gp[0].xz;if(dot(d0,d0)<30.){vec2 pv=vec2(0.);float ws=0.,hs=0.;for(int j=0;j<8;j++){vec2 dj=q.xz-gp[j].xz;float R=(j<1||j>6)?2.2:1.3,r=length(dj),u=1.-smoothstep(.2,R,r),f=gp[j].w*u*(.4+.6*u);ws+=f;hs+=f*max(q.y-gp[j].y,0.);pv+=dj/max(r,.08)*f;}if(ws>.001){float hr=hs/ws;q.xz+=pv/max(ws,1.)*hr*.95;q.y-=min(ws,1.)*hr*.8;}}}"   // blades sway in the vertex shader: red channel +2 = middle, +4 = tip
   "mat4 M=inst>.5?mat4(i0,i1,i2,i3):mm;vsn=M[0][3];if(tx>8.5&&tx<9.5){vec3 s2=vec3(dot(M[0].xyz,M[0].xyz),dot(M[1].xyz,M[1].xyz),dot(M[2].xyz,M[2].xyz));cc=normalize(M[0].xyz*(c.x/s2.x)+M[1].xyz*(c.y/s2.y)+M[2].xyz*(c.z/s2.z))*length(c);}if(tx>10.5){vec2 e=normalize(ey.xz-i0.xz+.001);q=vec3(i0.x+e.y*p.x*i1.x,i0.y+i1.y+(i1.z-i1.y)*p.y,i0.z-e.x*p.x*i1.x);M=mat4(1.);cc=vec3((i1.w-6.*floor(i1.w/6.+.01)+.5+p.x*.47)/6.,(floor(i1.w/6.+.01)+.03+.94*p.y)/6.,p.x);vsn=i0.w;}else if(tx>9.5){vsn=i0.x;o=i0.y;if(max(abs(p.x-nrc.x),abs(p.z-nrc.y))<nrc.z-.5)q.y=-400.;}vec4 w4=M*vec4(q,1.);w4.w=1.;gl_Position=m*w4;vc=cc;d=gl_Position.w;wp=w4.xyz;ls=lm*w4;wo=o;}";
 // value noise n(): the lattice values come from the hash h() (ALU: 4 hashes + 3 mixes, ~45 operations per call, and the ground shader calls it 15+ times per pixel).
 // Where the GPU has a 9th texture unit the lattice values live in a 512x512 texture instead (NTEX) and the hardware blends the two neighbours (the quintic fade is applied to the fraction first): one fetch per call.
 #define NALU "float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=mix(f,f*f*(3.-2.*f),.5);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}"
 #define NTEX "uniform sampler2D nz;float ns(vec2 p){vec2 i=floor(p),f=p-i;f=mix(f,f*f*(3.-2.*f),.5);return texture2D(nz,(i+f+.5)*.001953125).r;}float n(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return texture2D(nz,(i+f+.5)*.001953125).r;}"
+// the surf in the fragment shaders (vc: depth, distance from the shore, phase). SURFN: its slope; SURFF: its foam - white water on the breaking crests, a lace left behind them, a soft line at the edge of the water
+#define SURFN "float D=vc.g,sf=1.-smoothstep(9.,20.,D),s1=sin(vc.b),si1=vc.b+.5*s1,sq=.5+.5*sin(si1);vec2 dir=normalize(aa);{float q2=sq*sq;gd-=dir*(1.15*(1.-smoothstep(32.,85.,d))*smoothstep(1.,3.5,D)*sf*.2*(.35+1.95*q2)*.5*cos(si1)*(1.+.5*cos(vc.b))*(.62+1.1/sqrt(max(D,0.)+.6)));}"
+#define SURFF "{float e=dp+(fo-.5)*.07,ed=smoothstep(.0,.02,e)*(1.-smoothstep(.02,.09,e)),wk=.5+.5*sin(vc.b-1.25),lc=fo*.55+bub*.45,la=smoothstep(.66,.8,lc+.24*wk)*(1.-smoothstep(1.5,7.5,D)),br=smoothstep(.8,1.02,sq+(lc-.5)*.7)*(1.-smoothstep(3.,8.,D))*smoothstep(.02,.2,dp)*smoothstep(-2.,3.,D);foam=max(max(ed*(.45+.55*smoothstep(.35,.6,lc)),la*.75),br*.92);}"
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform vec3 hcl;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 mkp;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform vec3 hcl;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   NALU
   "@OCN@"
@@ -243,13 +248,13 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "if(mt<2.5){if(d<45.){vec3 t1=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(N,t1);float h0=hf(wp);N=normalize(N-((hf(wp+t1*.3)-h0)*t1+(hf(wp+t2*.3)-h0)*t2)*.7*(1.-smoothstep(18.,45.,d)));}"
   "vec2 mp=wp.xz*.8+wp.y*vec2(.9,.4);float pw2=max(length(dFdx(wp)),length(dFdy(wp)));al=rkn(wp,pw2,1.-smoothstep(30.,70.,d))*1.15*(.9+.2*st)*(.92+.16*gr);if(d<45.)N=normalize(N+vec3(rcr-.5,rfn-.5,rbb-.5)*.35*(1.-smoothstep(15.,45.,d)));"
   "float bo=smoothstep(.35,.7,n(mp*.9+5.)),sp=n(wp.xz*16.+wp.y*vec2(11.,-8.))*.6+n(wp.xz*33.+wp.y*vec2(-14.,21.))*.4,sp2=n(wp.xz*26.+wp.y*vec2(9.,15.));"
-  "float gv=step(1.5,vc.g)*(1.-step(2.5,vc.g)),br=step(2.5,vc.g);"
-  "if(mt<.5){al*=vec3(1.08,1.11,1.18);al=mix(al,vec3(.24,.36,.14),smoothstep(.66,.92,N.y)*smoothstep(.55,.75,n(wp.xz*5.))*.4*(1.-sn)*(1.-br));al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.4);al=mix(al,vec3(.5,.52,.26),smoothstep(.62,.74,n(wp.xz*3.3+wp.y*2.7))*(.15+.3*sp)*(1.-br));al*=(1.-.36*gv)*(1.+.1*br);}"
-  "else if(mt<1.5){al*=vec3(.92,.86,.82)*(1.+.1*br)*(1.-.2*gv);float ru=max(max(gv*smoothstep(.5,.62,sp+.12*bo),vein*smoothstep(.3,.7,bo)*.9),smoothstep(.6,.68,sp)*bo*.85);al=mix(al,vec3(.66,.31,.09),ru*.92);al=mix(al,vec3(.2,.16,.15),smoothstep(.7,.76,sp2)*.3);}"
-  "else{al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.45)*vec3(1.02,1.02,1.)*(1.+.08*br)*(1.-.16*gv);float ye=max(max(gv*smoothstep(.44,.58,sp+.14*bo),vein*smoothstep(.2,.6,bo)),smoothstep(.61,.69,sp)*bo*.85);al=mix(al,vec3(.86,.8,.08),ye*.93);al=mix(al,vec3(.98,.95,.45),smoothstep(.62,.7,sp2)*ye*.6);}"
+  "float gv=step(1.5,vc.g)*(1.-step(2.5,vc.g)),br=step(2.5,vc.g),nu=step(.5,vc.b);"
+  "if(mt<.5){al*=vec3(.62,.64,.68);al=mix(al,vec3(.16,.22,.09),smoothstep(.66,.92,N.y)*smoothstep(.55,.75,n(wp.xz*5.))*.4*(1.-sn)*(1.-br));al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.4);al=mix(al,vec3(.3,.31,.2),smoothstep(.62,.74,n(wp.xz*3.3+wp.y*2.7))*(.15+.3*sp)*(1.-br));al*=(1.-.5*gv)*(1.+.3*br);}"
+  "else if(mt<1.5){al*=vec3(.58,.5,.44)*(1.+.3*br)*(1.-.45*gv);float ru=max(smoothstep(.56,.84,sp*.7+bo*.42)*.34,vein*smoothstep(.45,.8,bo)*.45);al=mix(al,vec3(.34,.2,.12)*(.7+.6*sp2),ru);al=mix(al,mix(vec3(.27,.12,.05),vec3(.78,.43,.17),smoothstep(.3,.75,sp*.6+sp2*.4))*(.8+.3*gr),nu);}"
+  "else{al=mix(vec3(dot(al,vec3(.3,.6,.1))),al,.45)*vec3(.62,.61,.56)*(1.+.3*br)*(1.-.45*gv);float ye=max(smoothstep(.52,.74,sp*.7+bo*.42)*.6,vein*smoothstep(.45,.8,bo)*.55);al=mix(al,vec3(.56,.5,.15)*(.7+.5*sp2),ye);al=mix(al,mix(vec3(.46,.38,.06),vec3(.93,.84,.22),smoothstep(.3,.72,sp*.6+sp2*.4))*(.8+.3*gr),nu);}"
   "}else if(mt>3.5&&mt<4.5){al*=.78+.3*abs(sin(vc.g*50.27))+.15*h(floor(wp.xz*11.+wp.y*7.));}"
   "if(mt>2.5&&mt<3.5&&vc.g>.5){vec3 nn;float oc;float ds=step(1.5,vc.b);al=rkA(wp,N,sn>.5?-2.:ds,nn,oc)*(.82+.4*(vc.b-2.*ds))*(.55+.45*oc);N=nn;sn=0.;}if(mt>5.5&&mt<6.5)sn=1.;if(sn>.5)al=mix(al,vec3(.93,.96,1.),smoothstep(.3,.7,N.y)*.92);}"
-  "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.66,.7,.77),smoothstep(.1,.6,N.y)*vsn*(lq?.9:.5));}"
+  "if(pc){float id=floor(vc.b-19.5);bool lq=id>9.5;if(lq)id-=10.;vec2 tc=vc.rg;vec4 tq;if(id<.5)tq=texture2D(t0,tc);else if(id<1.5)tq=texture2D(t1,tc);else if(id<2.5)tq=texture2D(t2,tc);else if(id<3.5)tq=texture2D(t3,tc);else if(id<4.5)tq=texture2D(t4,tc);else tq=texture2D(t5,tc);if(lq){vec3 ma=wp-ey,mb=mkp-ey;float mt=dot(ma,mb)/dot(mb,mb),mr=length(ma-mb*mt),ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(tq.a<.5||(d<1.2&&ig>d*.83)||(mt<1.04&&mr<(.1+.3*mt)*(.75+.5*ig)))discard;}al=tq.rgb;if(vsn>.01)al=mix(al,vec3(.66,.7,.77),smoothstep(.1,.6,N.y)*vsn*(lq?.9:.5));}"
   "vec3 L=normalize(sd);float dl=dot(N,L),dif=lfx?(max(dl,0.)+.25*max(-dl,0.)):max(dl,0.),hm=.5+.5*N.y,si=sv(L.y),nt=1.-clamp(L.y*4.+.6,0.,1.);"
   "float g=0.;if(lfx||!(rk||pc)){g=n(wp.xz*5.+wp.y*3.)*.55+.225;if(d<(pc?9.:28.))g+=n(wp.xz*19.+wp.y*11.)*.45-.225;}c=al*(lfx?.84+.28*g:((rk||pc)?1.:.72+.56*g));float sh=1.;if(ss>.5){if(pc){sh=shw1(.0012+.004*(1.-dif));if(d<4.)sh*=psh();}else sh=shw(.0012+.004*(1.-dif))*psh();}c*=(rk?.38+.17*hm:pc?.3+.34*hm:.22+.3*hm)*(1.+.45*tw*(1.-nt))*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(lit,.62,nt)+si*dif*sh*sc3(L.y)+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt;if(vc.b>20.05&&vc.b<20.49){float bk=clamp((vc.b-20.1)*3.125,0.,1.);c=vc.b>20.44?al*1.25:al*(vec3(.19,.2,.23)*(.6+.4*hm)+vec3(1.05,.82,.52)*bk*(.75+.25*max(N.y,0.)));}if(gt>2.5){float hk=clamp(gt-3.,0.,1.),hp=.5+.5*sin(tm*3.2),hw=.5+.5*sin(tm*2.1-(wp.x*.8+wp.z*1.1+wp.y*1.6)*2.6);hw*=hw;c=hcl*(.62+.5*dif+.2*hm)+vec3(.2)*hw;a=hk*(.2+.14*hp+.24*hw);}else if(gt>.5){vec3 gc=gt<1.5?vec3(.22,.6,1.):vec3(1.,.25,.2);c=gc*(.5+.6*dif+.3*hm);a=.6;}}"
   "else if(tx<1.5){if(wp.y>-2.7){vec2 p=wp.xz;float hh=wp.y;vec3 Nv=vec3(vc.r,0.,vc.g);Nv.y=sqrt(max(.01,1.-dot(Nv.xz,Nv.xz)));Nv=normalize(Nv);vec3 Nl=Nv;float sl=1.-Nv.y,bio=vc.b,ao=1.,big=ns(p*.07),mid=ns(p*.6);vec2 pq=mat2(.8,.6,-.6,.8)*p,dpx=dFdx(p),dpy=dFdy(p);float pw=sqrt(max(dot(dpx,dpx),dot(dpy,dpy)));float f13=.5,f5=.5,f3=.5;if(pw<.0667)f13=mix(.5,ns(pq*9.+vec2(5.,2.)),1.-smoothstep(.2,.6,pw*9.));if(pw<.1463)f5=mix(.5,ns(pq*4.1+vec2(8.,3.)),1.-smoothstep(.2,.6,pw*4.1));if(pw<.2609)f3=mix(.5,ns(p*2.3),1.-smoothstep(.2,.6,pw*2.3));float fine=f3*.45+f5*.3+f13*.25;"
@@ -261,23 +266,21 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "{float as=smoothstep(54.,72.,hh+(big-.5)*22.+(mid-.5)*9.)*smoothstep(.72,.86,Nl.y)*(1.-dz);al=mix(al,sw,as);}"   // the peaks carry snow
   "float rdm=0.;vec4 rv=vec4(0.);if(rmo.z>0.)rv=texture2D(rm,(wp.xz-rmo.xy)/rmo.z);if(rv.r+rv.g+rv.b>.01){float g2=n(p*22.)*.5+n(p*7.)*.5,ra=smoothstep(.44,.56,rv.r+(fine-.5)*.26+(mid-.5)*.18+(n(p*2.2+5.)-.5)*.3),rg=smoothstep(.03,.3,rv.r+(fine-.5)*.2),tq=smoothstep(.3,.62,rv.g+(fine-.5)*.3),pa=smoothstep(.46,.54,rv.b),mq=smoothstep(.46,.54,rv.a);vec3 tc=mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),g2),mix(vec3(.66,.5,.3),vec3(.72,.57,.35),g2),dz);if(sz>.002){vec3 wt=mix(vec3(.3,.22,.15),vec3(.45,.35,.24),g2);wt=mix(wt,vec3(.66,.68,.73),smoothstep(.56,.76,n(p*1.7+3.)+(g2-.5)*.35)*.85);tc=mix(tc,wt,sz);}float cr=ck(p)*(1.-smoothstep(26.,70.,d)),ha=hlf(p,rv.r),hole=smoothstep(0.,.04,ha);vec3 ac=vec3(.33,.33,.34)*(.8+.5*g2)*(.8+.4*mix(.5,n(p*64.),1.-smoothstep(8.,30.,d)))*(.9+.2*n(p*26.))*(.9+.2*n(p*1.5))*(.86+.26*n(p*.35+5.));ac=mix(ac,vec3(.46,.45,.43),smoothstep(.6,.8,n(p*.9+3.))*.45);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.62,.8,n(p*.5+19.))*.35);ac=mix(ac,vec3(.44,.43,.4),smoothstep(-.05,0.,ha)*(1.-hole)*.55);ac=mix(ac,vec3(.04,.04,.045),cr*.95*(1.-hole));float scv=sz*smoothstep(.32,.66,ns(p*.42+vec2(2.,8.)));vec3 snd=mix(vec3(.72,.62,.42),vec3(.84,.74,.52),g2),snv=mix(vec3(.82,.86,.93),vec3(.96,.98,1.),g2),grn=mix(mix(vec3(.16,.29,.075),vec3(.5,.46,.27),dz),vec3(.9,.94,1.),sz);ac=mix(ac,snv,scv*.95);ac=mix(ac,snd,dz*smoothstep(.4,.7,ns(p*.5+vec2(13.,3.)))*.65*(1.-hole)*(1.-cr*.7));vec3 dt=mix(vec3(.27,.19,.12),vec3(.4,.3,.19),g2)*(.85+.3*ns(p*9.));dt=mix(dt,snd*(.92+.12*ns(p*5.)),dz);dt=mix(dt,snv,sz);dt=mix(dt,grn,smoothstep(.4,.62,ns(p*2.6+9.))*.85*(1.-dz*.6)*(1.-sz*.5));dt=mix(dt,mix(vec3(.09,.07,.05),vec3(.5,.58,.72),sz),(1.-smoothstep(.02,.1,ha))*.55);ac=mix(ac,dt,hole);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),g2);gv=mix(gv,snd,dz);gv=mix(gv,snv,sz);gv=mix(gv,grn,smoothstep(.45,.7,ns(p*5.+2.))*.6*(1.-ra)*(1.-dz*.7)*(1.-sz*.7));vec3 rc=mix(gv,ac,ra);rdm=max(max(pa,rg*ra*(1.-scv)),tq*sz*.85);vec3 cc=mix(vec3(.5),vec3(.62,.62,.6),g2)*(.88+.2*n(p*.8));al=mix(al,tc,tq*.92);al=mix(al,rc,rg);al=mix(al,cc,pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*(.45+.55*smoothstep(.25,.6,n(p*2.7+7.)))*(1.-cr)*(1.-hole)*max(ra,pa));}"
   "float snc=sz*(1.-rdm),imk=smoothstep(.62,.92,sz*(1.-.5*sf)*(1.-rkm))*(1.-rdm);vec3 snb=vec3(1.);if(snc>.01&&d<130.){float aaK=1.-smoothstep(.15,.5,pw*2.3);float hs=ns(p*.31+vec2(3.,7.))*.6+ns(pq*.9+vec2(1.,5.))*.34+mix(.5,ns(p*2.3+vec2(6.,1.)),aaK)*.06;float Hh=(hs-.5)*.2,dep=0.;vec2 gd=vec2(0.);@DMF@dep*=imk;gd*=imk;vec3 sX=dFdx(wp),sY=dFdy(wp),R1=cross(sY,Nf),R2=cross(Nf,sX);float dtm=dot(sX,R1);vec3 Ns=normalize(abs(dtm)*Nf-sign(dtm)*(dFdx(Hh)*R1+dFdy(Hh)*R2));Ns=normalize(Ns+vec3(.1*gd.x,0.,.1*gd.y));vec3 Lb=normalize(vec3(sd.x,abs(sd.y)*.75+.28,sd.z));float rel=(max(dot(Ns,Lb),0.)+.5)/(max(dot(Nf,Lb),0.)+.5),bm=snc*(1.-smoothstep(60.,130.,d)),hol=1.-smoothstep(.3,.6,hs),dd=smoothstep(0.,1.,dep);snb=vec3(mix(1.,rel,bm*.5))*(1.-bm*(.15*dd+.04*hol))*mix(vec3(1.),vec3(.88,.93,1.04),bm*(dd*.5+.1*hol))*(1.+.06*bm);}"
-  "float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.),shg=1.;if(ss>.5)shg=1.-(1.-shw(.004)*psh())*smoothstep(-.9,-.15,hh);c=al*(.84+.32*(mid*.4+fine*.6))*snb*lgt(Nl,ao,shg);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt);c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
+  "float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.),shg=1.;if(ss>.5)shg=1.-(1.-shw(.004)*psh())*smoothstep(-.9,-.15,hh);c=al*(.84+.32*(mid*.4+fine*.6))*snb*lgt(Nl,ao,shg);if(hh<-.2){float yd=hh+.2,ca=abs(swn(p*.37+tm*.021)-swn(p*.35-tm*.017));c+=vec3(.22,.322,.24)*exp(-ca*34.)*mix(lit,.62,nt)*smoothstep(.02,.3,-yd);c=mix(c*mix(vec3(1.),vec3(.74,1.05,1.14),smoothstep(0.,.2,-yd)),vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),1.-exp(yd*1.34));}}"
   "else{float nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);vec3 k=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);c=mix(vec3(.5,.4,.28)*k,vec3(.015,.42,.445)*(.6+.4*sv(sd.y))*k,1.-exp((wp.y+.2)*1.34));}}"   // deeper than 2.5 m: no sand, grass or rock to work out
   "else if(tx<2.5){vec2 aa=wp.xz;float dp=vc.r+wo;vec3 r3=rpw(aa)*(1.-smoothstep(8.5,11.,d)),s3=swellg(aa);float wv0=r3.x,sw0=s3.x;"   // the ocean of the "Дикий берег" project: normals from the swell texture and the wave grid, planar mirror, depth colour, foam
   "vec2 gd=-.04*s3.yz-.5*r3.yz;gd*=1.-.55*smoothstep(25.,120.,d);"
-  "float am=smoothstep(.05,1.3,dp),wfd=1.-smoothstep(32.,85.,d),ph1=dot(aa,vec2(.58,.4))-tm*2.2+1.5*sin(dot(aa,vec2(.053,-.089)));{float c2=cos(dot(aa,vec2(-.31,.96))-tm*2.6+1.5*sin(dot(aa,vec2(.097,.041)))),c3=cos(dot(aa,vec2(1.45,-.62))-tm*3.4);gd-=am*wfd*1.15*(.095*cos(ph1)*vec2(.58,.4)+.06*c2*vec2(-.31,.96)+.028*(1.-smoothstep(18.,55.,d))*c3*vec2(1.45,-.62));}"   // the swell: the same two waves that move the surface, plus a shorter one
+  "float am=smoothstep(3.,14.,vc.g),wfd=1.-smoothstep(32.,85.,d),ph1=dot(aa,vec2(.58,.4))-tm*2.2+1.5*sin(dot(aa,vec2(.053,-.089)));{float c2=cos(dot(aa,vec2(-.31,.96))-tm*2.6+1.5*sin(dot(aa,vec2(.097,.041)))),c3=cos(dot(aa,vec2(1.45,-.62))-tm*3.4);gd-=am*wfd*1.15*(.095*cos(ph1)*vec2(.58,.4)+.06*c2*vec2(-.31,.96)+.028*(1.-smoothstep(18.,55.,d))*c3*vec2(1.45,-.62));}" SURFN   // the swell: the same two waves that move the surface, plus a shorter one; then the surf
   "vec3 N=normalize(vec3(gd.x,.53,gd.y)),V=normalize(ey-wp),L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.),si=sv(L.y),fres=pow(1.-max(0.,dot(V,N)),3.),sh=1.;"
   "vec3 dl=mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt);"
   "vec3 R=reflect(-V,N),zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));{float m2=max(dot(R,normalize(sd)),0.),q2=m2*m2;q2*=q2;skr=mix(skr,vec3(1.,.5,.22),clamp(q2*tw*.85*exp(-abs(R.y)*2.2),0.,.9));skr=mix(skr,mix(vec3(1.,.42,.14),vec3(1.,.78,.42),pow(m2,12.)),clamp(tw*pow(m2,2.5)*exp(-max(R.y,0.)*1.5)*.8,0.,.85));}"   // the sky where the mirror picture has no ground (the sky is not drawn into it)
   "vec4 q4=mvp*vec4(wp,1.),mu=vec4(q4.xy/q4.w*.5+.5+N.xz*vec2(.022,.048),0.,0.),m1=mir(clamp(mu.xy,.002,.998)),m2=mir(clamp(mu.xy+vec2(.002,.007),.002,.998));float ma=m1.a+m2.a,ed=smoothstep(-.03,.02,min(min(mu.x,1.-mu.x),min(mu.y,1.-mu.y)));vec3 refl=mix(skr,(m1.rgb*m1.a+m2.rgb*m2.a)/max(ma,.001),.5*ma*ed);"
-  "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*(.54+.46*sh)*dl;base+=vec3(.012,.065,.055)*am*wfd*max(0.,sin(ph1))*dl;"
+  "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*(.54+.46*sh)*dl;base+=(vec3(.012,.065,.055)*am*wfd*max(0.,sin(ph1))+vec3(.03,.13,.11)*sq*sq*sf*smoothstep(.1,.6,dp))*dl;"
   "c=mix(base,refl,.15+.8*fres);"
   "vec3 Ls=L.y>0.?L:-L;float spc=max(dot(R,Ls),0.),slv=L.y>0.?si:.3*clamp(-L.y*3.,0.,1.);vec3 sgc=L.y>0.?mix(sc3(L.y),vec3(1.,.955,.8),smoothstep(.12,.55,L.y)):vec3(.7,.8,1.1);c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);"
-  "float wsl=length(r3.yz)*.25,wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),band=0.,foam=0.;"
-  "float sp=dp<1.2?sin(dp*5.5+tm*1.8+sw0*2.4+aa.x*.11+aa.y*.07):0.;if(wf>.02||sp>.62){float fo=swn(aa*.54+gd*.046+tm*.014)*.65+swn(aa*1.67-tm*.024)*.35,lo=dp;vec2 dg=vc.gb;for(int i=0;i<6;i++){float an=float(i)*1.047;vec2 of=vec2(sin(an),cos(an))*(.18+.09*sin(tm*2.+aa.x)+.26*(fo-.5));lo=min(lo,dp+dot(dg,of));}"   // the lowest ground within ~.3 m (the six taps of the archive, read from the slope of the shore triangle)
-  "band=1.-smoothstep(-.04,.29,lo+.12*(sw0-.8)+.07*sin(tm*2.1+aa.x));float bub=swn(aa*3.48+tm*.052+gd*.09);foam=smoothstep(.59,.765,fo*.62+bub*.38+band*.18+wf*.45)*clamp(band*1.6+wf*1.4,0.,1.);foam*=1.-.6*clamp(wf*1.6-band*2.,0.,1.)*(1.-smoothstep(.36,.66,swn(aa*6.3+gd*.3+tm*.08)));"
-  "float s1=smoothstep(.62,.96,sp)*(1.-smoothstep(.45,1.2,dp))*smoothstep(.03,.16,dp);foam=max(foam,s1*smoothstep(.3,.68,fo*.55+bub*.55));}"
-  "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam);}"
+  "float wsl=length(r3.yz)*.25,wf=clamp(wsl*14.+abs(wv0)*.3,0.,1.),foam=0.;"
+  "if(wf>.02||D<9.){vec2 fu=aa+dir*.35*sq;vec2 fv2=mat2(.8,.6,-.6,.8)*fu;float fo=swn(fu*.137+tm*.006)*.6+swn(fv2*.331-tm*.009)*.4,bub=swn(fv2.yx*.823+tm*.02)*.6+swn(fu*1.91-tm*.03)*.4;" SURFF "foam=max(foam,smoothstep(.59,.765,fo*.62+bub*.38+wf*.45)*wf);}"
+  "float alp=clamp(.135+.72*deep+fres*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.3*(1.-smoothstep(0.,.5,dp)));c=mix(c,vec3(.957,1.,1.)*(.62+.38*sh)*dl,foam);a=mix(alp,1.,foam)*smoothstep(0.,.045,dp);}"
 "else if(tx>10.5){vec4 q=texture2D(t0,vc.xy);if(q.a<.45)discard;vec3 L=normalize(sd);float nt=1.-clamp(L.y*4.+.6,0.,1.);c=q.rgb/max(q.a,.45);c=mix(c,vec3(.8,.84,.9),smoothstep(.25,.6,c.g*1.5+.25*ns(vc.xy*160.))*vsn*.75);c*=.46*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt)*mix(1.,.7,nt)+.6*sv(L.y)*sc3(L.y)*vec3(1.,1.12,1.45);}"   // a distant tree: a picture of its model turned to the camera
 "else if(tx>9.5){vec2 p=wp.xz;vec3 Nv=vec3(vc.r,0.,vc.g);Nv.y=sqrt(max(.01,1.-dot(Nv.xz,Nv.xz)));Nv=normalize(Nv);float bio=vc.b,sl=1.-Nv.y,big=ns(p*.07),mid=ns(p*.021);"   // the land beyond the near blocks: the same colours without the small detail
   "if(wp.y<-.12){vec3 V=normalize(ey-wp);float fr=pow(1.-max(V.y,0.),3.),nt=1.-clamp(normalize(sd).y*4.+.6,0.,1.);vec3 zen=fog*mix(vec3(.14,.2,.35),vec3(.3,.52,.89),1.-nt),skr=mix(fog*1.04,zen,smoothstep(0.,.6,V.y+.06));c=mix(vec3(.012,.31,.36)*mix(lit,.62,nt)*mix(vec3(1.),vec3(.55,.7,1.25),nt),skr,.15+.62*fr);}"
@@ -303,9 +306,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MV, U_NR, U_LA, U_LS, U_LB, U_LN, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mvp", "nrc", "lam", "lsu", "lmo", "sdn", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 16, 3, 3, 3, 3, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MK, U_MV, U_NR, U_LA, U_LS, U_LB, U_LN, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mkp", "mvp", "nrc", "lam", "lsu", "lmo", "sdn", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 3, 16, 3, 3, 3, 3, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_T9, V_T10, V_T11, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -502,12 +505,16 @@ static const int TCN = 32, TCV = TCN + 1, TCB = 5, TCM = TCN - 1; static const f
 struct TChunk { int cx, cz; unsigned vbo, wvbo, nvbo; bool up, wup, nup; int wn, nn; float y0, y1; float h[TCV*TCV]; V v[TCV*TCV]; vector<V> wv, nv; unsigned hvbo; int hn; };   // hvbo / hn: the block with the opening cut out (-1: not built)
 static unordered_map<long long, TChunk*> tcm; static vector<TChunk*> tcPool; static TChunk* tcLast = 0;
 static inline long long ckey(int a, int b) { return ((long long)a << 32) ^ (long long)(unsigned)b; }
+// How far out at sea a point is: the distance from the water line of its bearing (worked out once for every 4 units of the coast). The surf rolls along it: smooth, whatever the sea bed looks like.
+static vector<float> rwT; static float coastR(float cu, float su) { return 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)); }   // the radius of the island, as in hgtB
+static float rwBin(int i) { float& w = rwT[i]; if (w > 0.f) return w; float a = i*6.2831853f/rwT.size(), cu = cosf(a), su = sinf(a), R = coastR(cu, su), dc = 13.f, h0 = 1e9f; while (dc > -8.f) { float h = hgtB(cu*(R - dc), su*(R - dc)); if (h < -.2f) { dc += 1.5f*(h0 > 99.f ? 0.f : (-.2f - h)/(h0 - h)); break; } h0 = h; dc -= 1.5f; } return w = R - dc; }
+static float seaD(float x, float z) { if (rwT.empty()) rwT.assign((int)(330.f*MS*6.2831853f/4.f) + 1, 0.f); int n = (int)rwT.size(); float f = atan2f(z, x)/6.2831853f*n; f -= floorf(f/n)*n; int i = (int)f; f -= i; i %= n; f = f*f*(3.f - 2.f*f); float a = rwBin(i), b = rwBin((i + 1) % n); return fminf(fmaxf(hypotf(x, z) - a - (b - a)*f, -8.f), 60.f); }
 static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float b, float d, float e) {   // one sea cell as 2x2 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
   static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};
-  float sh[3][3]; for (int sj = 0; sj < 3; sj++) for (int si = 0; si < 3; si++) { float u = si*.5f, v = sj*.5f;
-    sh[sj][si] = -.2f - (u >= v ? a + (b - a)*u + (e - b)*v : a + (e - d)*u + (d - a)*v); }
+  float sh[3][3], sd[3][3]; for (int sj = 0; sj < 3; sj++) for (int si = 0; si < 3; si++) { float u = si*.5f, v = sj*.5f;
+    sh[sj][si] = -.2f - (u >= v ? a + (b - a)*u + (e - b)*v : a + (e - d)*u + (d - a)*v); sd[sj][si] = seaD((cx*TCN + i + u)*TCS, (cz*TCN + j + v)*TCS); }
   for (int sj = 0; sj < 2; sj++) for (int si = 0; si < 2; si++) for (int k = 0; k < 6; k++) { int ii = si + Q[k][0], jj = sj + Q[k][1];
-    V t = {(cx*TCN + i)*TCS + ii*TCS*.5f, -.2f, (cz*TCN + j)*TCS + jj*TCS*.5f, sh[jj][ii], 0, 0}; out.push_back(t); }
+    V t = {(cx*TCN + i)*TCS + ii*TCS*.5f, -.2f, (cz*TCN + j)*TCS + jj*TCS*.5f, sh[jj][ii], sd[jj][ii], 0}; out.push_back(t); }
 }
 static const int TGW = TCV + 2, TBW = TGW + 2*TRB;
 struct TcJob { int cx, cz, st; bool on; float hi, N[TBW*TBW]; }; static TcJob tcj = {0, 0, 0, false, 0.f, {0}};   // the block the streaming is working on: a row of heights per call
@@ -534,7 +541,7 @@ static TChunk* tcMake(int cx, int cz) {
     float lo = 1e9f, hi = -1e9f; for (int b = 0; b < 3; b++) for (int a = 0; a < 3; a++) { float h = c->h[(j + b)*TCV + i + a]; lo = fminf(lo, h); hi = fmaxf(hi, h); }
     if (lo > .5f) continue;
     static const int Q[6][2] = {{0,0},{1,0},{1,1},{0,0},{1,1},{0,1}};
-    if (hi < -1.2f) { for (int k = 0; k < 6; k++) { int ii = i + Q[k][0]*2, jj = j + Q[k][1]*2; V t = {(cx*TCN + ii)*TCS, -.2f, (cz*TCN + jj)*TCS, -.2f - c->h[jj*TCV + ii], 0, 0}; c->wv.push_back(t); } continue; }
+    if (hi < -1.2f) { for (int k = 0; k < 6; k++) { int ii = i + Q[k][0]*2, jj = j + Q[k][1]*2; V t = {(cx*TCN + ii)*TCS, -.2f, (cz*TCN + jj)*TCS, -.2f - c->h[jj*TCV + ii], seaD((cx*TCN + ii)*TCS, (cz*TCN + jj)*TCS), 0}; c->wv.push_back(t); } continue; }
     for (int q = 0; q < 4; q++) { int ii = i + (q & 1), jj = j + (q >> 1); const float* H = c->h + jj*TCV + ii; float a = H[0], b = H[1], d = H[TCV], e = H[TCV + 1];
       if (fminf(fminf(a, b), fminf(d, e)) <= .5f) tcFine(c->wv, cx, cz, ii, jj, a, b, d, e); }   // shore cells
   }
@@ -1682,7 +1689,7 @@ struct NChunk { int cx, cz, n, dead; bool mod; vector<float> x, z, y, t, sc, rt,
     vector<signed char> cell; Cell c[4]; };
 static unordered_map<long long, NChunk*> nchm;
 struct DeadRef { NChunk* c; int i; }; static vector<DeadRef> deadList;   // harvested nodes waiting to respawn (event driven, nothing else is touched)
-static int nodeHp(int ty) { if (ty >= 20) { int k = SPC[ty - 20].kind; return k == 1 ? 1 : k == 2 ? 3 : 5; } return ty == 1 || ty == 5 || ty == 6 ? 12 : 1; }
+static int nodeHp(int ty) { if (ty >= 20) { int k = SPC[ty - 20].kind; return k == 1 ? 1 : k == 2 ? 3 : 5; } return ty == 1 || ty == 5 || ty == 6 ? 9 : 1; }
 static void ndTurn(float x, float z, float& ca, float& sa);   // which way an ore boulder is turned (defined with its mesh)
 static NChunk* ncFind(int cx, int cz) { auto it = nchm.find(ckey(cx, cz)); return it == nchm.end() ? 0 : it->second; }
 static void nodeStep(float dt) {   // collision with the nodes around the player (3x3 chunks) + respawn timers
@@ -1701,7 +1708,7 @@ static void nodeStep(float dt) {   // collision with the nodes around the player
   }
   for (size_t q = 0; q < deadList.size();) {
     NChunk* c = deadList[q].c; int i = deadList[q].i;
-    if ((c->t[i] -= dt) <= 0) { c->hp[i] = nodeHp(c->type[i]); if (c->type[i] < 20) c->rt[i] = 0.f; c->c[c->cell[i]].dirty = true; c->dead--; deadList[q] = deadList.back(); deadList.pop_back(); shDirty = true; } else q++;
+    if ((c->t[i] -= dt) <= 0) { c->hp[i] = nodeHp(c->type[i]); c->c[c->cell[i]].dirty = true; c->dead--; deadList[q] = deadList.back(); deadList.pop_back(); shDirty = true; } else q++;
   }
 }
 static bool aimPoint(float& ax, float& ay, float& az) {   // view ray against terrain, floor slabs and walls (only the pieces near the ray are tested)
@@ -2435,9 +2442,9 @@ static void plyInventory() {   // the player stands in the inventory screen: dra
   { PlyEnv E = {1.35f, 0.f, 1.f, 0.f, {.95f, .9f, .8f}, false}; plyDraw(VP, 0.f, 0.f, 0.f, -.28f, ld, E); }
   glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST); glViewport(0, 0, W, H);
 }
-// ---- ore deposits: stone (node type 1), metal (5) and sulfur (6) boulders in small groups. A 44 unit lattice decides where a group may be (rocky hill country and the
+// ---- ore deposits: stone (node type 1), metal (5) and sulfur (6) boulders in small groups. A 35 unit lattice decides where a group may be (rocky hill country and the
 // feet of the mountains are favoured, open ground gets a few too, the desert and the snow are rich in sulfur / metal), pure function of the seed so every chunk agrees. ----
-static const float OCS = 44.f;
+static const float OCS = 35.f;
 static float rockyAt(float x, float z) {   // 0..1: rocky hill patches and the mountain massifs (same noise fields as the terrain)
   float hil = sst(.3f, .72f, pn(x*.0045f - 9, z*.0045f + 13)), patch = sst(.55f, .74f, pn(x*.017f + 3, z*.017f))*(.35f + .65f*hil);
   float ux = .8f*x - .6f*z, uz = .6f*x + .8f*z;
@@ -2445,15 +2452,16 @@ static float rockyAt(float x, float z) {   // 0..1: rocky hill patches and the m
   float reg = pn(wx*.0022f + 17, wz*.0022f - 5)*.55f + pn(wz*.0031f - 3, wx*.0031f + 29)*.3f + pn(wx*.013f, wz*.013f + 21)*.15f;
   return fmaxf(patch, sst(.5f, .72f, reg));
 }
+static float cliffTopG(float x, float z);
 static int oreCell(int i, int j, float* ox, float* oz, int* ot) {   // boulders of lattice cell (i, j): up to 4, returns the count
   float cx = (i + .12f + .76f*vn(i*7 + 1, j*13 + 4))*OCS, cz = (j + .12f + .76f*vn(i*11 + 5, j*3 + 9))*OCS;
   float sl, h = meshH(cx, cz, &sl); if (h < 3.2f || h > 78.f || hypotf(cx - spX, cz - spZ) < 16.f) return 0;
-  float bio = biomeAt(cx, cz), rk = rockyAt(cx, cz), p = .17f + .4f*rk + (bio > .3f ? .08f : 0.f);
+  float bio = biomeAt(cx, cz), rk = rockyAt(cx, cz), p = .46f + .34f*rk + (bio > .3f ? .08f : 0.f);
   if (vn(i*131 + 7, j*197 + 3) > p) return 0;
-  int want = 1 + (int)(vn(i*17 + 2, j*5 + 8)*2.4f), n = 0;
+  int want = 1 + (int)(vn(i*17 + 2, j*5 + 8)*2.6f), n = 0;
   for (int k = 0; k < want*4 && n < want; k++) {
     float a = vn(i*23 + k*7, j*31 + k*3)*6.2832f, d = k ? 3.4f + 5.f*vn(i*5 + k*13, j*19 + k*11) : 0.f, x = cx + cosf(a)*d, z = cz + sinf(a)*d, s2;
-    float hh = meshH(x, z, &s2); if (hh < 2.8f || s2 > .4f || blockedAt(x, z) || hypotf(x - spX, z - spZ) < 8.f) continue;
+    float hh = meshH(x, z, &s2); if (hh < 2.8f || s2 > .4f || blockedAt(x, z) || hypotf(x - spX, z - spZ) < 8.f || cliffTopG(x, z) > hh + .2f) continue;   // (not inside one of the big rocks: another place is tried)
     bool near = false; for (int q = 0; q < n; q++) if (hypotf(x - ox[q], z - oz[q]) < 4.f) near = true; if (near) continue;
     float q = vn(i*41 + k*3, j*29 + k*17), bi = biomeAt(x, z);
     int t = bi > 1.3f ? (q < .38f ? 1 : q < .76f ? 5 : 6) : bi > .3f ? (q < .28f ? 1 : q < .5f ? 5 : 6) : rk > .5f ? (q < .42f ? 1 : q < .82f ? 5 : 6) : (q < .72f ? 1 : q < .92f ? 5 : 6);
@@ -2561,9 +2569,9 @@ static void update(float dt) {
           for (int k = 0; k < c->n; k++) { int ty = c->type[k]; if (ty < 20 || c->hp[k] <= 0 || SPC[ty - 20].kind != 0) continue; float d = hypotf(c->x[k] - px, c->z[k] - pz); if (d < bd) { bd = d; bx = c->x[k]; bz = c->z[k]; } } }
         if (bd < 1e8f) { t[0] = bx; t[1] = bz + 2.2f; t[2] = 0.f; t[3] = t[5]; } else { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
         t[4] = 0.f; }
-      else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0]; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), 7 units away, looking at it
+      else if (t[4] > 2.5f && t[4] < 3.5f) { int want = (int)t[0], nth = (int)t[2]; float di = t[1] > 0.f ? t[1] : 7.f; bool hit = false;   // 3 = to the nearest ore deposit with a boulder of type t[0] (1 stone, 5 metal, 6 sulfur), t[1] (7) units away, looking at it; t[2]: how many to pass over
         for (int ring = 0; ring < 30 && !hit; ring++) for (int j = -ring; j <= ring && !hit; j++) for (int i = -ring; i <= ring && !hit; i++) { if (max(abs(i), abs(j)) != ring) continue;
-          float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want) { t[0] = ox[k] + 7.f; t[1] = oz[k]; t[2] = 1.5708f; t[3] = -.12f; hit = true; } }
+          float ox[4], oz[4]; int ot[4], n = oreCell(i, j, ox, oz, ot); for (int k = 0; k < n && !hit; k++) if (ot[k] == want && cliffTopG(ox[k], oz[k]) < meshH(ox[k], oz[k]) + .2f && nth-- <= 0) { t[0] = ox[k] + di; t[1] = oz[k]; t[2] = 1.5708f; t[3] = t[5] != 0.f ? t[5] : -.12f; hit = true; } }
         if (!hit) { t[0] = px; t[1] = pz; t[2] = yaw; t[3] = pitch; }
         t[4] = 0.f; }
       if (t[4] > .5f) { bool hit = false; for (float r = 40.f; r < WE*.9f && !hit; r += 14.f) for (float a = 0.f; a < 6.28f && !hit; a += .09f) { float x = r*cosf(a), z = r*sinf(a), h = hgt(x, z), b = biomeAt(x, z);
@@ -2731,87 +2739,98 @@ static void blobR(const RB& o0, int lev) {
 static void blob(float x, float y, float z, float rx, float ry, float rz, int seed, int mat, float rough, int lev) {   // one fused displaced icosphere
   float yw = (float)(seed & 1023)*2.399f; RB o = {x, y, z, rx*1.16f, ry, rz*.84f, rough, seed, mat, cosf(yw), sinf(yw), 1.f, 0.f, 0.f, 0.f, 0, 0, 0.f, 0.f, 0.f, -1}; blobR(o, lev);   // a stone is turned at random and squashed 1.16 x .84 in plan, as in the island project
 }
-// ---- ore nodes (node types 1 stone, 5 metal ore, 6 sulfur ore): a boulder of five thick slabs standing side by side with deep grooves between them, as in Rust.
-// Every slab is three stones on top of each other, the three levels of the node: 12 blows, four for each level from the top. A blow breaks a stone of the top level
-// out (the fourth takes what is left of that level), and they are real loose pieces: thrown, tumbling, bouncing, coming to rest, then sinking away.
-// c->rt holds the stones that are gone (bit level*5 + slab; 15 bits are exact in a float). ----
-static const int NSL = 5; static const float NRX = 1.2f, NRZ = .84f, NH = 1.32f;   // slabs; half length, half depth and height of the boulder
-static inline int t3Tier(int hp) { return hp > 8 ? 2 : hp > 4 ? 1 : 0; }   // the level that is being broken
+// ---- ore nodes (node types 1 stone, 5 metal ore, 6 sulfur ore): a squat, angular boulder, as in Rust. It is one solid cut into 16 stones that fit together exactly (the cells of a
+// Voronoi diagram, every cell with its own slightly shifted outer planes, so the skin is stepped and not one smooth hull); lumps of ore are stuck in the skin.
+// The stones belong to three levels: the crown and the flanks (7), the shell under them (5), the foot (4). 9 blows, three for each level: the first two only crack the level (its stones
+// work loose and splinters fly), the third one breaks it and all its stones fall down. What is left is a smaller boulder with fresh faces. The state follows from the hit points alone.
+// A few shapes are made at the start; every boulder is one of them, turned and scaled. ----
+static const int NDK = 8, NDC = 16; static const float NH = 1.34f;   // shapes, stones in one, height
+static inline int t3Tier(int hp) { return hp > 6 ? 2 : hp > 3 ? 1 : 0; }   // the level that is being broken
+static inline int ndLev(int ch) { return ch < 4 ? 0 : ch < 9 ? 1 : 2; }
 static float ndR(int sd, int a, int b) { return vn(sd*37 + a*11 + b*101 + 7, sd + a*53 - b*29); }
 static inline int ndSeed(float x, float z) { return (int)(x*7) ^ (int)(z*13); }
 static void ndTurn(float x, float z, float& ca, float& sa) { float yaw = ndR(ndSeed(x, z), 1, 1)*6.2832f; ca = cosf(yaw); sa = sinf(yaw); }
-struct Node { float x, y, z, ca, sa; int sd; float bx[NSL + 1], ln[NSL + 1], tw[NSL + 1], dp[NSL], yy[NSL][4]; };
-static void ndShape(float x, float y, float z, int sd, Node& n) {
-  n.x = x; n.y = y; n.z = z; n.sd = sd; ndTurn(x, z, n.ca, n.sa);
-  float w[NSL], sum = 0.f; for (int i = 0; i < NSL; i++) { w[i] = (.65f + .7f*ndR(sd, i, 2))*(i == 0 || i == NSL - 1 ? .85f : 1.15f); sum += w[i]; }
-  n.bx[0] = -NRX; for (int i = 0; i < NSL; i++) n.bx[i + 1] = n.bx[i] + w[i]/sum*2.f*NRX;
-  float lean = (ndR(sd, 9, 3) - .5f)*.36f;   // the cracks of one boulder run the same way
-  for (int i = 0; i <= NSL; i++) { bool in = i > 0 && i < NSL; n.ln[i] = in ? lean + (ndR(sd, i, 3) - .5f)*.2f : 0.f; n.tw[i] = in ? (ndR(sd, i, 4) - .5f)*.34f : 0.f; }
-  for (int i = 0; i < NSL; i++) {
-    float xc = (n.bx[i] + n.bx[i + 1])*.5f/(NRX*1.16f), e = sqrtf(fmaxf(1.f - xc*xc, .2f)), H = NH*powf(e, .8f)*(.84f + .28f*ndR(sd, i, 5));
-    n.dp[i] = NRZ*powf(e, .7f)*(.86f + .3f*ndR(sd, i, 6));
-    n.yy[i][0] = -.36f; n.yy[i][1] = H*(.33f + .14f*ndR(sd, i, 7)); n.yy[i][2] = H*(.63f + .12f*ndR(sd, i, 8)); n.yy[i][3] = H;
+struct NdT { float v[9]; signed char ch, nb, kind, big; };   // kind 0 skin | 1 the rounded edge of a crack (always seen) | 2 a face inside the boulder (seen when the stone nb next to it is gone or loose) | 3 a lump of ore | 4 the underside
+struct NdS { vector<NdT> t[2]; float c[NDC][3]; }; static NdS ndS[NDK]; static bool ndOk = false;   // t[0]: with rounded edges, t[1]: plain (far away and for flying stones)
+static float ndH(int s, int a, int b) { unsigned h = s*374761393u + a*668265263u + b*2246822519u + 977u; h = (h ^ (h >> 13))*1274126177u; h ^= h >> 16; h *= 2654435761u; return ((h ^ (h >> 15)) & 0xffff)/65535.f; }
+struct NdP { float n[3], d; int nb; };   // a plane n*p <= d; nb: the stone behind it, -1 open air, -2 the ground
+static int ndFace(const vector<NdP>& P, int i, float (*o)[3]) {   // the polygon of plane i of the convex solid
+  const float* n = P[i].n; float a[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .8f) { a[0] = 1.f; a[1] = 0.f; }
+  float u[3] = {a[1]*n[2] - a[2]*n[1], a[2]*n[0] - a[0]*n[2], a[0]*n[1] - a[1]*n[0]}, l = sqrtf(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]); for (int k = 0; k < 3; k++) u[k] /= l;
+  float w[3] = {n[1]*u[2] - n[2]*u[1], n[2]*u[0] - n[0]*u[2], n[0]*u[1] - n[1]*u[0]}, A[40][3], B[40][3]; int m = 4; static const float S[4][2] = {{-6, -6}, {6, -6}, {6, 6}, {-6, 6}};
+  for (int q = 0; q < 4; q++) for (int k = 0; k < 3; k++) A[q][k] = n[k]*P[i].d + u[k]*S[q][0] + w[k]*S[q][1];
+  for (size_t j = 0; j < P.size() && m; j++) { if ((int)j == i) continue; const NdP& p = P[j]; int r = 0;
+    for (int q = 0; q < m && r < 38; q++) { const float *v0 = A[q], *v1 = A[(q + 1) % m]; float d0 = v0[0]*p.n[0] + v0[1]*p.n[1] + v0[2]*p.n[2] - p.d, d1 = v1[0]*p.n[0] + v1[1]*p.n[1] + v1[2]*p.n[2] - p.d;
+      if (d0 <= 0.f) { for (int k = 0; k < 3; k++) B[r][k] = v0[k]; r++; }
+      if ((d0 < 0.f && d1 > 0.f) || (d0 > 0.f && d1 < 0.f)) { float t = d0/(d0 - d1); for (int k = 0; k < 3; k++) B[r][k] = v0[k] + (v1[k] - v0[k])*t; r++; } }
+    m = r; memcpy(A, B, sizeof(float)*3*m); }
+  int r = 0; for (int q = 0; q < m; q++) { const float *v0 = A[q], *v1 = A[(q + 1) % m]; if (fabsf(v0[0] - v1[0]) + fabsf(v0[1] - v1[1]) + fabsf(v0[2] - v1[2]) > .004f) { for (int k = 0; k < 3; k++) o[r][k] = v0[k]; r++; } }
+  return r < 3 ? 0 : r;
+}
+static void ndMake(int s) {
+  NdS& N = ndS[s]; float S[NDC][3]; const float A = 1.2f, B = .96f, Y0 = .16f; auto R = [&](int a, int b) { return ndH(s + 3, a, b); };
+  for (int i = 0; i < NDC; i++) {   // the centres of the stones
+    int L = ndLev(i); float an, r, y;
+    if (L == 0) { an = (i + .35f + .5f*R(i, 1))*1.5708f; r = .32f + .14f*R(i, 2); y = .1f + .14f*R(i, 3); }
+    else if (i == 4) { an = R(i, 1)*6.2832f; r = .1f*R(i, 2); y = .6f + .1f*R(i, 3); }
+    else if (L == 1) { an = (i - 5 + .2f + .6f*R(i, 1))*1.5708f + .6f; r = .5f + .12f*R(i, 2); y = .44f + .16f*R(i, 3); }
+    else if (i < 12) { an = (i - 9 + .25f + .5f*R(i, 1))*2.0944f + s; r = .34f + .16f*R(i, 2); y = .92f + .16f*R(i, 3); }
+    else { an = (i - 12 + .15f + .7f*R(i, 1))*1.5708f + 1.1f; r = .84f + .1f*R(i, 2); y = .22f + .22f*R(i, 3); }
+    S[i][0] = cosf(an)*r*A; S[i][1] = y*NH/1.25f; S[i][2] = sinf(an)*r*B;
+  }
+  vector<NdP> H;   // the planes of the hull: three rings and a cap, touching an ellipsoid with a flat foot
+  auto hp = [&](float an, float el, int q) { NdP p; p.n[0] = cosf(an)*cosf(el); p.n[1] = sinf(el); p.n[2] = sinf(an)*cosf(el); float C = NH - Y0; p.d = (sqrtf(A*A*p.n[0]*p.n[0] + C*C*p.n[1]*p.n[1] + B*B*p.n[2]*p.n[2])*(.8f + .27f*R(q, 7))) + p.n[1]*Y0; p.nb = -1; H.push_back(p); };
+  for (int i = 0; i < 7; i++) hp((i + .7f*R(i, 11))*.8976f, -.12f + .34f*R(i, 12), 20 + i);
+  for (int i = 0; i < 6; i++) hp((i + .8f*R(i, 13))*1.0472f + .4f, .5f + .35f*R(i, 14), 40 + i);
+  for (int i = 0; i < 3; i++) hp((i + .8f*R(i, 15))*2.0944f, 1.02f + .3f*R(i, 16), 60 + i);
+  for (int lod = 0; lod < 2; lod++) N.t[lod].clear();
+  for (int i = 0; i < NDC; i++) {
+    vector<NdP> P; for (size_t q = 0; q < H.size(); q++) { NdP p = H[q]; p.d += (R(i*40 + (int)q, 21) - .5f)*.22f; P.push_back(p); }
+    for (int j = 0; j < NDC; j++) if (j != i) { NdP p; float l = 0.f; for (int k = 0; k < 3; k++) { p.n[k] = S[j][k] - S[i][k]; l += p.n[k]*p.n[k]; } l = sqrtf(l); p.d = 0.f; for (int k = 0; k < 3; k++) { p.n[k] /= l; p.d += p.n[k]*(S[i][k] + S[j][k])*.5f; } p.nb = j; P.push_back(p); }
+    { NdP g = {{0.f, -1.f, 0.f}, .38f, -2}; P.push_back(g); }
+    struct Fc { int n, p; float v[40][3]; }; static vector<Fc> F; F.clear(); float cc[3] = {0, 0, 0}; int cn = 0;
+    for (size_t q = 0; q < P.size(); q++) { Fc f; f.p = (int)q; f.n = ndFace(P, (int)q, f.v); if (!f.n) continue; F.push_back(f); for (int e = 0; e < f.n; e++) { for (int k = 0; k < 3; k++) cc[k] += f.v[e][k]; cn++; } }
+    for (int k = 0; k < 3; k++) { cc[k] /= max(cn, 1); N.c[i][k] = cc[k]; }
+    auto onSkin = [&](const float* v) { for (const NdP& p : P) if (p.nb == -1 && fabsf(v[0]*p.n[0] + v[1]*p.n[1] + v[2]*p.n[2] - p.d) < .006f) return true; return false; };
+    auto tri = [&](int lod, const float* a, const float* b, const float* c, int nb, int kind, int big = 1) { NdT t; for (int k = 0; k < 3; k++) { t.v[k] = a[k]; t.v[3 + k] = b[k]; t.v[6 + k] = c[k]; } t.ch = (signed char)i; t.nb = (signed char)nb; t.kind = (signed char)kind; t.big = (signed char)big; N.t[lod].push_back(t); };
+    for (size_t fi = 0; fi < F.size(); fi++) {
+      const Fc& f = F[fi]; const NdP& p = P[f.p]; float O[40][3], Q[40][3], fc[3] = {0, 0, 0}; int kind = p.nb == -1 ? 0 : p.nb == -2 ? 4 : 2;
+      for (int e = 0; e < f.n; e++) for (int k = 0; k < 3; k++) fc[k] += f.v[e][k]/f.n;
+      float rad = 0.f; for (int e = 0; e < f.n; e++) rad += hypotf(hypotf(f.v[e][0] - fc[0], f.v[e][1] - fc[1]), f.v[e][2] - fc[2])/f.n;
+      for (int e = 0; e < f.n; e++) { const float* v = f.v[e]; float d = 0.f, g = 0.f; for (int k = 0; k < 3; k++) { d += (v[k] - cc[k])*(v[k] - cc[k]); g += (v[k] - fc[k])*(v[k] - fc[k]); } d = sqrtf(d) + 1e-5f; g = sqrtf(g) + 1e-5f;
+        float a = fminf(.034f, d*.12f), b = fminf(.07f, g*.28f); for (int k = 0; k < 3; k++) { O[e][k] = v[k] + (cc[k] - v[k])/d*a; Q[e][k] = v[k] + (fc[k] - v[k])/g*b - p.n[k]*.004f; } }   // O: the corner rounded off (the same for every face that meets there), Q: the edge of the flat part
+      float mid[3], bu = (ndH(s*31 + i, (int)fi, 31) - .4f)*.26f*fminf(rad, .5f); for (int k = 0; k < 3; k++) mid[k] = fc[k] + p.n[k]*bu;   // no face is quite flat
+      for (int e = 0; e < f.n; e++) { int g = (e + 1) % f.n; bool sk = kind == 2 && onSkin(f.v[e]) && onSkin(f.v[g]); int ks = sk ? 1 : kind;
+        tri(0, O[e], O[g], Q[g], p.nb, ks); tri(0, O[e], Q[g], Q[e], p.nb, ks); tri(0, mid, Q[e], Q[g], p.nb, kind); if (e && g) tri(1, O[0], O[e], O[g], p.nb, kind); }
+      if (kind == 0 && rad > .17f && fc[1] > .06f && ndH(s*31 + i, (int)fi, 33) < .5f) {   // lumps of ore in the skin
+        float a[3] = {0.f, 1.f, 0.f}; if (fabsf(p.n[1]) > .8f) { a[0] = 1.f; a[1] = 0.f; } float u[3] = {a[1]*p.n[2] - a[2]*p.n[1], a[2]*p.n[0] - a[0]*p.n[2], a[0]*p.n[1] - a[1]*p.n[0]}, l = sqrtf(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]); for (int k = 0; k < 3; k++) u[k] /= l;
+        float w[3] = {p.n[1]*u[2] - p.n[2]*u[1], p.n[2]*u[0] - p.n[0]*u[2], p.n[0]*u[1] - p.n[1]*u[0]}; int nl = 1 + (int)(2.99f*ndH(s*31 + i, (int)fi, 34)); float a0 = ndH(s*31 + i, (int)fi, 35)*6.2832f;
+        for (int q = 0; q < nl; q++) { int hs = s*977 + i*61 + (int)fi*7 + q; float sz = (q ? .05f : .1f) + .06f*ndH(hs, 1, 36), rr = q ? sz + .08f + .06f*ndH(hs, 2, 36) : rad*.2f*ndH(hs, 2, 36), aa = a0 + q*2.3f, c0[3]; for (int k = 0; k < 3; k++) c0[k] = fc[k] + (u[k]*cosf(aa) + w[k]*sinf(aa))*rr + p.n[k]*(bu - sz*.28f);
+          vector<NdP> G; for (int e = 0; e < 8; e++) { float an = (e + .7f*ndH(hs, e, 37))*(e < 5 ? 1.2566f : 2.0944f), el = e < 5 ? .12f + .3f*ndH(hs, e, 38) : .8f + .5f*ndH(hs, e, 38), ce = cosf(el), se = sinf(el); NdP g; g.d = sz*(e < 5 ? .8f + .55f*ndH(hs, e, 39) : .55f + .3f*ndH(hs, e, 39)); g.nb = -1;
+            for (int k = 0; k < 3; k++) { g.n[k] = (u[k]*cosf(an) + w[k]*sinf(an))*ce + p.n[k]*se; g.d += g.n[k]*c0[k]; } G.push_back(g); }
+          { NdP g; g.nb = -2; g.d = sz*.3f; for (int k = 0; k < 3; k++) { g.n[k] = -p.n[k]; g.d += g.n[k]*c0[k]; } G.push_back(g); }
+          for (int e = 0; e < 8; e++) { float V[40][3]; int m = ndFace(G, e, V); for (int k = 1; k + 1 < m; k++) for (int lod = 0; lod < 2; lod++) tri(lod, V[0], V[k], V[k + 1], -1, 3, sz > .125f ? 2 : 1); } } }
+    }
   }
 }
+struct Node { float x, y, z, ca, sa, sx, sy; int k; };
+static void ndShape(float x, float y, float z, int sd, Node& n) { if (!ndOk) { ndOk = true; for (int s = 0; s < NDK; s++) ndMake(s); } n.x = x; n.y = y; n.z = z; ndTurn(x, z, n.ca, n.sa); n.k = (int)(ndR(sd, 2, 5)*7.99f); n.sx = .93f + .16f*ndR(sd, 3, 5); n.sy = .9f + .18f*ndR(sd, 4, 5); }
+static inline void ndW(const Node& n, const float* p, float* o) { float x = p[0]*n.sx, z = p[2]*n.sx; o[0] = n.x + x*n.ca + z*n.sa; o[1] = n.y + p[1]*n.sy; o[2] = n.z - x*n.sa + z*n.ca; }
 static float t3Frand() { static unsigned s = 2463534242u; s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xffffff)/16777216.f; }
-// one stone of a slab (L = -1: the whole slab). part 0: all of it; 1 / 2: its front / back half (the pieces it breaks into). The three stones of a slab are cut from
-// one outline (7 corners in front, 7 behind, shared where they touch), so an untouched boulder is one smooth slab. emit(a, b, c, flag): 1 weathered face, 2 groove, 3 fresh break
-template<class F> static void ndBlock(const Node& n, int i, int L, int part, F emit, int det = 0) {
-  float y01 = n.yy[i][1], y12 = n.yy[i][2], H = n.yy[i][3], D = n.dp[i];
-  float hy[7] = {n.yy[i][0], fmaxf(y01*.55f, .14f), y01, (y01 + y12)*.5f, y12, y12 + (H - y12)*.62f, H};
-  float fy[7], fz[7], by[7], bz[7];
-  for (int p = 0; p < 7; p++) {
-    float t = hy[p]/H, q = (t - .3f)/.8f, z = t < .3f ? D*(t < 0.f ? .92f : 1.f) : D*sqrtf(fmaxf(1.f - q*q, .18f));
-    if ((p == 2 || p == 4) && ndR(n.sd, i, 30 + p) < .34f) z *= .88f;   // here and there a crack runs across a slab too
-    fy[p] = hy[p] + (ndR(n.sd, i*64 + p, 20) - .5f)*.07f; by[p] = hy[p] + (ndR(n.sd, i*64 + p, 21) - .5f)*.07f;
-    fz[p] = z + (ndR(n.sd, i*64 + p, 22) - .5f)*.12f; bz[p] = -z + (ndR(n.sd, i*64 + p, 23) - .5f)*.12f;
-  }
-  float ty = H + .09f, tz = (ndR(n.sd, i, 40) - .5f)*.3f;   // the crest
-  int lo = L < 0 ? 0 : L*2, hi = L < 0 ? 6 : L*2 + 2; bool roof = L < 0 || L == 2;
-  float yv[18], zv[18], fv[18]; int kv[18], m = 0;   // the outline: corner, its flag (of the edge to the next one), its number (for the jitter shared by all stones of the slab)
-  auto add = [&](float y, float z, float f, int key) { yv[m] = y; zv[m] = z; fv[m] = f; kv[m] = key; m++; };
-  float midT = roof ? ty : (fy[hi] + by[hi])*.5f, midB = (fy[lo] + by[lo])*.5f;
-  if (part != 2) for (int p = lo; p <= hi; p++) add(fy[p], fz[p], p < hi ? 1.f : roof ? 1.f : 3.f, p);
-  if (part == 0) { if (roof) add(ty, tz, 1.f, 14); }
-  else if (part == 1) { add(midT, tz, 3.f, 14); add(midB, tz, 3.f, 15); }
-  else add(midT, tz, roof ? 1.f : 3.f, 14);
-  if (part != 1) for (int p = hi; p >= lo; p--) add(by[p], bz[p], p > lo ? 1.f : 3.f, 7 + p);
-  if (part == 2) add(midB, tz, 3.f, 15);
-  float R[5][18][3], cy = H*.4f, w = n.bx[i + 1] - n.bx[i], bev = fminf(.085f, w*.22f);
-  for (int r = 0; r < 5; r++) {
-    bool edge = r == 0 || r == 4, cap = (i == 0 && r == 0) || (i == NSL - 1 && r == 4), end = (i == 0 && r < 2) || (i == NSL - 1 && r > 2);
-    for (int p = 0; p < m; p++) {
-      float y = yv[p], z = zv[p]; int key = i*512 + r*32 + kv[p];
-      if (edge) { y = cy + (y - cy)*(cap ? .66f : .92f); z *= cap ? .56f : .85f; }
-      else z *= (r == 2 ? 1.05f : 1.f) + (ndR(n.sd, key, 24) - .5f)*.14f;
-      int s = r < 2 ? i : i + 1; float x = n.bx[s] + n.ln[s]*(y - .55f) + n.tw[s]*z;
-      if (r == 2) x = (x + n.bx[i] + n.ln[i]*(y - .55f) + n.tw[i]*z)*.5f + (ndR(n.sd, key, 25) - .5f)*w*.24f;
-      else x += r == 0 ? .005f : r == 4 ? -.005f : (r == 1 ? bev : -bev)*(end ? 2.2f : 1.f) + (ndR(n.sd, key, 25) - .5f)*.05f;
-      R[r][p][0] = n.x + x*n.ca + z*n.sa; R[r][p][1] = n.y + y; R[r][p][2] = n.z - x*n.sa + z*n.ca;
-    }
-  }
-  static const int RL[3][5] = {{0, 1, 2, 3, 4}, {0, 1, 3, 4, 0}, {0, 2, 4, 0, 0}}; const int* rl = RL[det]; int nr = 5 - det;   // far away: fewer rings
-  for (int k = 0; k + 1 < nr; k++) {
-    int r = rl[k], r2 = rl[k + 1]; bool gr = det < 2 && (r == 0 || r2 == 4), cap = (i == 0 && r == 0) || (i == NSL - 1 && r2 == 4);
-    for (int p = 0; p < m; p++) {
-      int q = (p + 1) % m; if (part == 0 && L <= 0 && q == 0) continue;   // the underside of the lowest stones is in the ground
-      float fl = fv[p] > 2.5f ? 3.f : gr && !cap ? 2.f : 1.f;
-      emit(R[r][p], R[r2][p], R[r2][q], fl); emit(R[r][p], R[r2][q], R[r][q], fl);
-    }
-  }
-  for (int r = 0; r < 5; r += 4) {
-    float C[3] = {0.f, 0.f, 0.f}; for (int p = 0; p < m; p++) for (int k = 0; k < 3; k++) C[k] += R[r][p][k]/m;
-    float fl = (r == 0 && i == 0) || (r == 4 && i == NSL - 1) ? 1.f : 3.f;
-    for (int p = 0; p < m; p++) emit(C, R[r][p], R[r][(p + 1) % m], fl);
-  }
-}
 static inline float ndMat(int ty, bool snow) { return 10.f*((snow ? 8 : 0) + (ty == 5 ? 1 : ty == 6 ? 2 : 0) + 1) + .9f; }
-static void ndBake(float x, float y, float z, int ty, int mask, bool snow, int lod) {
-  Node n; ndShape(x, y, z, ndSeed(x, z), n); float mr = ndMat(ty, snow);
-  auto put = [&](const float* a, const float* b, const float* c, float g) { const float* v[3] = {a, b, c};
-    for (int i = 0; i < 3; i++) { if (rcol) { rcol->push_back(v[i][0]); rcol->push_back(v[i][1]); rcol->push_back(v[i][2]); } else tv(v[i][0], v[i][1], v[i][2], mr, g, 0.f); } };
-  if (!mask && !rcol) { for (int i = 0; i < NSL; i++) ndBlock(n, i, -1, 0, put, min(lod, 2)); return; }   // untouched: whole slabs
-  for (int L = 0; L < 3; L++) for (int i = 0; i < NSL; i++) if (!((mask >> (L*NSL + i)) & 1)) ndBlock(n, i, L, 0, put);
+// flag (vc.g): 1 weathered skin, 2 inside a crack, 3 fresh break; vc.b: 1 = a lump of ore
+static void ndBake(float x, float y, float z, int ty, int hp, bool snow, int lod) {
+  Node n; ndShape(x, y, z, ndSeed(x, z), n); const NdS& N = ndS[n.k]; float mr = ndMat(ty, snow); int L = t3Tier(hp), b = 3 - (hp - L*3); bool ore = ty != 1;   // b: blows that the level has taken
+  float sh[NDC][3][3]; bool ls[NDC]; for (int i = 0; i < NDC; i++) { ls[i] = b > 0 && ndLev(i) == L; }
+  if (b > 0) for (int i = 0; i < NDC; i++) if (ls[i]) { float a = (ndH(n.k + 5, i, b) - .5f)*.1f*b, c = cosf(a), s = sinf(a), k = 1.f - .022f*b; float d = hypotf(N.c[i][0], N.c[i][2]) + .2f; sh[i][0][0] = c*k; sh[i][0][1] = s*k; sh[i][0][2] = N.c[i][0]/d*.022f*b; sh[i][1][0] = -s*k; sh[i][1][1] = c*k; sh[i][1][2] = L == 2 ? .006f*b : 0.f; sh[i][2][0] = k; sh[i][2][1] = 0.f; sh[i][2][2] = N.c[i][2]/d*.022f*b; }   // a loose stone: a little smaller, a little turned, a little further out
+  for (const NdT& t : N.t[lod > 0 && !b]) {
+    if (ndLev(t.ch) > L || t.kind == 4 || (t.kind == 3 && (!ore || (lod > 1 && t.big < 2)))) continue;
+    bool gone = t.nb >= 0 && ndLev(t.nb) > L, loose = ls[t.ch] || (t.nb >= 0 && ls[t.nb]); if (t.kind == 2 && !gone && !loose) continue;
+    float g = t.kind == 0 || t.kind == 3 ? 1.f : gone ? 3.f : 2.f, w[3];
+    for (int i = 0; i < 3; i++) { const float* p = t.v + i*3; float q[3];
+      if (ls[t.ch]) { const float* c = N.c[t.ch]; float dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2]; const float (*m)[3] = sh[t.ch]; q[0] = c[0] + m[0][0]*dx + m[0][1]*dy + m[0][2]; q[1] = c[1] + m[1][0]*dx + m[1][1]*dy + m[1][2]; q[2] = c[2] + m[2][0]*dz + m[2][2]; p = q; }
+      ndW(n, p, w); if (rcol) { rcol->push_back(w[0]); rcol->push_back(w[1]); rcol->push_back(w[2]); } else tv(w[0], w[1], w[2], mr, g, t.kind == 3 ? 1.f : 0.f); }
+  }
 }
 struct Shard { float p[3], v[3], q[4], w[3], age, rad, nx, nz, hold, top, hold2, top2; bool rest; vector<V> m; };   // m: the triangles about the centre | hold / top (and 2): the tiers left under it
 static vector<Shard> shards;
@@ -2865,26 +2884,21 @@ static void t3Chips(const float* hit, const float* d, float mr, float g, int cou
     shardAdd(tri, vel, 18.f, nx, nz, 0.f, -1e9f);
   }
 }
-static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) {   // the blow (from hp = c->hp before it is counted): stones of the top level break out and fly
-  float x = c->x[k], y = c->y[k], z = c->z[k]; int hp = c->hp[k], L = t3Tier(hp), mask = (int)c->rt[k], left = 0, ty = c->type[k];
-  Node n; ndShape(x, y, z, ndSeed(x, z), n);
-  float hit[3] = {o[0] + d[0]*bt, o[1] + d[1]*bt, o[2] + d[2]*bt}, lx = (hit[0] - x)*n.ca - (hit[2] - z)*n.sa;   // where it struck, along the boulder
-  for (int i = 0; i < NSL; i++) if (!((mask >> (L*NSL + i)) & 1)) left++;
-  int take = (hp - 1) % 4 == 0 ? left : min(1, left); float mr = ndMat(ty, biomeAt(x, z) > 1.3f);
-  for (int t = 0; t < take; t++) {
-    int best = -1; float bd = 1e9f; for (int i = 0; i < NSL; i++) if (!((mask >> (L*NSL + i)) & 1)) { float da = fabsf((n.bx[i] + n.bx[i + 1])*.5f - lx); if (da < bd) { bd = da; best = i; } }
-    if (best < 0) break; mask |= 1 << (L*NSL + best);
-    for (int part = 1; part <= 2; part++) {
-      vector<V> tri; ndBlock(n, best, L, part, [&](const float* a, const float* b, const float* cc, float g) { const float* v[3] = {a, b, cc}; for (int i = 0; i < 3; i++) tri.push_back({v[i][0], v[i][1], v[i][2], mr, g, 0.f}); });
+static bool t3Lite() { return gqLo || gqSh; }
+static void t3Knock(NChunk* c, int k, const float* o, const float* d, float bt) {   // the blow (from hp = c->hp before it is counted): splinters; the third one of a level brings all its stones down
+  float x = c->x[k], y = c->y[k], z = c->z[k]; int hp = c->hp[k], L = t3Tier(hp), ty = c->type[k]; float mr = ndMat(ty, biomeAt(x, z) > 1.3f);
+  float hit[3] = {o[0] + d[0]*bt, o[1] + d[1]*bt, o[2] + d[2]*bt}; t3Chips(hit, d, mr, 3.f, 7, x, z); if ((hp - 1) % 3) return;
+  Node n; ndShape(x, y, z, ndSeed(x, z), n); const NdS& N = ndS[n.k];
+  for (int i = 0; i < NDC; i++) if (ndLev(i) == L) {
+    float cw[3], top = L == 2 ? y + NH*.66f : L == 1 ? y + NH*.34f : -1e9f; ndW(n, N.c[i], cw); float am = atan2f(cw[2] - z, cw[0] - x);
+    for (int part = 0; part < 2; part++) {   // the stone itself (a little smaller than the place it leaves: its edges crumble) and a small lump off it
+      vector<V> tri; float f = part ? .2f + .14f*t3Frand() : .64f + .16f*t3Frand(), w[3], of[3] = {0, 0, 0}; if (part) for (int e = 0; e < 3; e++) of[e] = (t3Frand() - .5f)*.35f;
+      for (const NdT& t : N.t[part || t3Lite()]) if (t.ch == i && (t.kind != 3 || (ty != 1 && !part))) for (int q = 0; q < 3; q++) { ndW(n, t.v + q*3, w); tri.push_back({cw[0] + (w[0] - cw[0])*f + of[0], cw[1] + (w[1] - cw[1])*f + of[1], cw[2] + (w[2] - cw[2])*f + of[2], mr, t.kind == 0 || t.kind == 3 ? 1.f : 3.f, t.kind == 3 ? 1.f : 0.f}); }
       if (tri.empty()) continue;
-      float cx = 0, cy = 0, cz = 0; for (const V& v : tri) { cx += v.x; cy += v.y; cz += v.z; } cx /= tri.size(); cy /= tri.size(); cz /= tri.size();
-      float f = .55f + .16f*t3Frand(); for (V& v : tri) { v.x = cx + (v.x - cx)*f; v.y = cy + (v.y - cy)*f; v.z = cz + (v.z - cz)*f; }   // it crumbles as it comes off: the loose stone is smaller than the place it leaves
-      float am = atan2f(cz - z, cx - x) + (t3Frand() - .5f)*.6f, sp = .4f + .7f*t3Frand(), vel[3] = {cosf(am)*sp, (L ? .8f : 1.1f) + 1.4f*t3Frand(), sinf(am)*sp};
-      shardAdd(tri, vel, 7.f, x, z, L ? .95f : 0.f, L ? y + NH*(L == 2 ? .58f : .28f) : -1e9f, L > 1 ? 1.08f : 0.f, L > 1 ? y + NH*.28f : -1e9f);
+      float a = am + (t3Frand() - .5f)*(part ? 2.f : .5f), sp = (L ? 1.f : .6f) + (part ? 1.6f : .8f)*t3Frand(), vel[3] = {cosf(a)*sp, (part ? 1.6f : .5f) + 1.3f*t3Frand(), sinf(a)*sp};
+      shardAdd(tri, vel, part ? 14.f : 6.f, x, z, L ? .8f : 0.f, top, L > 1 ? .9f : 0.f, L > 1 ? y + NH*.34f : -1e9f);
     }
   }
-  c->rt[k] = (float)mask;
-  t3Chips(hit, d, mr, 3.f, 6, x, z);
 }
 // ---- the big rocks (as the cliff and formation models of Rust): six shapes made once at the start, each a clump of blocks cut by planes, with broken layers and cracks, in three levels of
 // detail; thousands of instances (turned, scaled, sunk into the slope) stand on the steep flanks of the mountains, along the sea cliffs and as lone formations on the rocky hills.
@@ -3322,7 +3336,7 @@ static int plantPick(float bio, float h, float stand, float q) {
   if (h < 2.8f) return -1;   // snow: only conifers (no birches), a few dry bushes, rocks
   return q < .28f ? P_SPRS : q < .58f ? P_SPRM : q < .86f ? P_SPRT : q < .94f ? P_BUSHD : 1;
 }
-struct NGen { NChunk* c; int cx, cz, i, oN, ci, cj, ci0, ci1, cj1; bool placed; float oX[56], oZ[56]; int oT[56]; vector<Crag> cgs; };   // a chunk that is being generated (the lattice is walked 8 points per call, so one call never takes long)
+struct NGen { NChunk* c; int cx, cz, i, oN, ci, cj, ci0, ci1, cj1; bool placed; float oX[96], oZ[96]; int oT[96]; vector<Crag> cgs; };   // a chunk that is being generated (the lattice is walked 8 points per call, so one call never takes long)
 static NGen* ngp = 0;
 static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk is finished and registered in nchm
   if (ngp && (ngp->cx != cx || ngp->cz != cz)) { delete ngp->c; delete ngp; ngp = 0; }   // the player went elsewhere: a half made chunk is dropped
@@ -3339,7 +3353,7 @@ static bool ncGen(int cx, int cz) {   // resumable: returns true when the chunk 
     // Ore boulders (stone / metal / sulfur) of the deposits whose lattice cells touch this chunk (3 cells per call; the plants below keep off all of them), then the boulders themselves and the crags.
     if (g.cj <= g.cj1) {
       for (int n = 0; n < 3 && g.cj <= g.cj1; n++) {
-        float tx[4], tz[4]; int tt[4], m = oreCellC(g.ci, g.cj, tx, tz, tt); for (int k = 0; k < m && g.oN < 56; k++) { g.oX[g.oN] = tx[k]; g.oZ[g.oN] = tz[k]; g.oT[g.oN] = tt[k]; g.oN++; }
+        float tx[4], tz[4]; int tt[4], m = oreCellC(g.ci, g.cj, tx, tz, tt); for (int k = 0; k < m && g.oN < 96; k++) { g.oX[g.oN] = tx[k]; g.oZ[g.oN] = tz[k]; g.oT[g.oN] = tt[k]; g.oN++; }
         if (++g.ci > g.ci1) { g.ci = g.ci0; g.cj++; } }
       return false;
     }
@@ -3398,7 +3412,7 @@ static void cellBuild(NChunk* c, int k, int band) {
     if (c->cell[i] != k || c->hp[i] <= 0) continue;
     int ty = c->type[i]; if (ty != 1 && ty != 5 && ty != 6) continue;   // plants are not baked: they are drawn instanced from their models
     float nx = c->x[i], ny = c->y[i], nz = c->z[i];
-    ndBake(nx, ny, nz, ty, (int)c->rt[i], biomeAt(nx, nz) > 1.3f, lod);
+    ndBake(nx, ny, nz, ty, c->hp[i], biomeAt(nx, nz) > 1.3f, lod);
   }
   { static vector<Crag> cg; cg.clear(); float x0 = c->cx*64.f + (k & 1)*32.f, z0 = c->cz*64.f + (k >> 1)*32.f; cragsIn(x0, z0, x0 + 32.f, z0 + 32.f, cg, band < 2);
     for (size_t q = 0; q < cg.size(); q++) { const Crag& g = cg[q]; if (band >= 2 && g.r < 2.2f) continue; if (instOk && g.r > .55f) cragInst(g, e.cm); else cragBake(g, g.solid && band < 2 ? 1 : 0); } }
@@ -3703,17 +3717,28 @@ static void drawPcsInst(const Frus& f, bool shadow) {
 }
 // ---- plants: the GLB models (3 detail levels each) are uploaded once, every plant node is one instance (scale / yaw / snow in its matrix) ----
 struct TrPart { GLuint vbo, ibo; int n; };   // n = number of indices (0: this part does not exist)
-struct TrSp { bool ok; float bb[6], R; GLuint tex[4]; TrPart p[3][2]; vector<float> hit; float tcx, tcz, tr; bool hok; };   // hit: triangles (9 floats each, model space) of the trunk at full detail; tcx/tcz/tr: trunk axis and radius
+struct TrSp { bool ok; float bb[6], R; GLuint tex[4]; TrPart p[3][2]; vector<float> hit; float tcx, tcz, tr; bool hok; float pr[44][3]; int npr; };   // pr: the axis (x, z) and the radius of the bare trunk every 10 cm from the ground up to the first fork   // hit: triangles (9 floats each, model space) of the trunk at full detail; tcx/tcz/tr: trunk axis and radius
 static TrSp TS[NSP]; static GLuint trTexId[64]; static bool trTexOk[64]; static int trStage = 0, trNext = 0;
 static vector<float> tinst[NSP][3];
 static void restoreModelTex() {   // the plants borrow texture units 2..5 while they are drawn: give them back to the building pieces
   bindSet(curSet);
 }
+static int rayMesh(const float* tr, int nt, const float* o, const float* d, float tmax, float& tb, float* nrm);
+struct TrComp { vector<int> up; vector<float> rm, ay, y0, y1; int root(int a) { while (up[a] != a) { up[a] = up[up[a]]; a = up[a]; } return a; } };   // the separate pieces of a mesh: for the root of every one the corner nearest to the middle (distance, height), its lowest and highest corner
+static void trComps(const vector<V>& v, const vector<unsigned short>& ix, TrComp& c) {
+  int n = (int)v.size(); c.up.resize(n); for (int i = 0; i < n; i++) c.up[i] = i;
+  unordered_map<long long, int> at; for (int i = 0; i < n; i++) { long long k = (((long long)lrintf(v[i].x*400.f) + 100000)*400000LL + (long long)lrintf(v[i].y*400.f) + 100000)*400000LL + lrintf(v[i].z*400.f) + 100000; auto f = at.emplace(k, i); if (!f.second) c.up[c.root(i)] = c.root(f.first->second); }   // corners in the same place belong together
+  for (size_t i = 0; i + 2 < ix.size(); i += 3) { c.up[c.root(ix[i + 1])] = c.root(ix[i]); c.up[c.root(ix[i + 2])] = c.root(ix[i]); }
+  c.rm.assign(n, 1e9f); c.ay.assign(n, 0.f); c.y0.assign(n, 1e9f); c.y1.assign(n, -1e9f); for (int i = 0; i < n; i++) { int q = c.root(i); float d = hypotf(v[i].x, v[i].z); if (d < c.rm[q]) { c.rm[q] = d; c.ay[q] = v[i].y; } c.y0[q] = fminf(c.y0[q], v[i].y); c.y1[q] = fmaxf(c.y1[q], v[i].y); }
+}
 static void trHitBuild(int s, const vector<V>& v, const vector<unsigned short>& ix) {   // the trunk of a species as a small triangle list: the axle and radius first (the same measure the page uses for the collision), then the triangles close to the axle
-  TrSp& t = TS[s]; double sx = 0, sz = 0; int n = 0;
-  for (const V& q : v) if (q.y > .3f && q.y < 1.1f) { sx += q.x; sz += q.z; n++; }
-  float cx = 0.f, cz = 0.f, r = SPC[s].rad*.6f;
-  if (n > 5) { cx = (float)(sx/n); cz = (float)(sz/n); double sr = 0; for (const V& q : v) if (q.y > .3f && q.y < 1.1f) sr += hypot(q.x - cx, q.z - cz); r = (float)(sr/n); }
+  TrSp& t = TS[s]; double sx = 0, sz = 0; int n = 0; TrComp cm; trComps(v, ix, cm); float big = 0.f; int tk = -1;
+  if (SPC[s].kind == 0) for (size_t i = 0; i < ix.size(); i++) { int q = cm.root(ix[i]); if (cm.y0[q] < .2f && cm.y1[q] - cm.y0[q] > big) { big = cm.y1[q] - cm.y0[q]; tk = q; } }   // the trunk is the piece that stands on the ground and goes up the highest: the branches of the spruces are pieces of their own and have no say in its axis
+  vector<float> cut;   // the corners of the trunk between .3 and 1.1; where it has none there (the rings of the tall spruce are far apart) the cuts through it
+  for (size_t i = 0; i < v.size(); i++) if (v[i].y > .3f && v[i].y < 1.1f && (tk < 0 || cm.root((int)i) == tk)) { cut.push_back(v[i].x); cut.push_back(v[i].z); }
+  if (cut.size() < 12) { cut.clear(); for (size_t i = 0; i + 2 < ix.size(); i += 3) if (tk < 0 || cm.root(ix[i]) == tk) for (int e = 0; e < 3; e++) { const V &a = v[ix[i + e]], &b = v[ix[i + (e + 1) % 3]]; for (int h = 0; h < 3; h++) { float y = .4f + .3f*h; if ((a.y < y) != (b.y < y)) { float u = (y - a.y)/(b.y - a.y); cut.push_back(a.x + (b.x - a.x)*u); cut.push_back(a.z + (b.z - a.z)*u); } } } }
+  n = (int)cut.size()/2; for (int i = 0; i < n; i++) { sx += cut[i*2]; sz += cut[i*2 + 1]; } float cx = 0.f, cz = 0.f, r = SPC[s].rad*.6f;
+  if (n > 5) { cx = (float)(sx/n); cz = (float)(sz/n); double sr = 0; for (int i = 0; i < n; i++) sr += hypot(cut[i*2] - cx, cut[i*2 + 1] - cz); r = (float)(sr/n); }
   r = fmaxf(r, .06f); t.tcx = cx; t.tcz = cz; t.tr = r; t.hit.clear();
   float lim = fmaxf(r*2.2f, r + .3f);
   for (size_t i = 0; i + 2 < ix.size(); i += 3) {
@@ -3723,7 +3748,30 @@ static void trHitBuild(int s, const vector<V>& v, const vector<unsigned short>& 
     else if (my > 4.6f || hypotf(mx - cx, mz - cz) > lim) continue;   // crowns and far branches are not the trunk
     const float q9[9] = {a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z}; t.hit.insert(t.hit.end(), q9, q9 + 9);
   }
-  t.hok = t.hit.size() >= 27;
+  t.hok = t.hit.size() >= 27; t.npr = 0;
+  if (t.hok && SPC[s].kind < 2) {   // the trunk without its branches: rays from the axis outwards; what most of them hit is the bark, a longer one went into a branch
+    float ax = cx, az = cz, pr = 0.f; static vector<float> L;
+    for (int k = 0; k < 44; k++) { float y = k*.1f + .02f, D[24]; L.clear(); for (size_t i = 0; i + 8 < t.hit.size(); i += 9) { const float* q = &t.hit[i]; if (fminf(fminf(q[1], q[4]), q[7]) <= y && fmaxf(fmaxf(q[1], q[4]), q[7]) >= y) L.insert(L.end(), q, q + 9); }
+      float R = 0.f; int nh = 0;
+      for (int pass = 0; pass < 2; pass++) { nh = 0; float so[24]; for (int a = 0; a < 24; a++) { float O[3] = {ax, y, az}, d[3] = {cosf(a*.2618f), 0.f, sinf(a*.2618f)}, tb; D[a] = rayMesh(L.data(), (int)L.size()/9, O, d, r*4.f + 1.f, tb, 0) >= 0 ? tb : -1.f; if (D[a] > 0.f) so[nh++] = D[a]; }
+        if (nh < 17) break; std::sort(so, so + nh); R = so[nh/2]; if (pass) break; float mx = 0.f, mz = 0.f; for (int a = 0; a < 24; a++) { float u = D[a] < 0.f ? R : fminf(fmaxf(D[a], R*.6f), R*1.4f); mx += cosf(a*.2618f)*u; mz += sinf(a*.2618f)*u; } ax += mx/24.f; az += mz/24.f; }   // (the mean of the cut is the axis)
+      if (nh < 17 || (k > 7 && fabsf(R - pr) > .3f*pr)) break; pr = R; t.pr[k][0] = ax; t.pr[k][1] = az; t.pr[k][2] = R; t.npr = k + 1; }
+  }
+}
+// The spruces of the models carry branches down to the ground: nobody could see the trunk, or the cross on it. The lowest ones are sawn off, as on the firs of Rust: a branch is a separate
+// little mesh that starts at the trunk; the needles go with the branch nearest to them.
+struct TrTwig { float at; vector<float> p; }; static vector<TrTwig> trTw;   // the branches of the species that is being loaded: where they start, their points
+static void trTrim(int s, int l, int pt, const vector<V>& v, vector<unsigned short>& ix) {
+  float cut = s == P_SPRS - 20 ? 2.2f : s == P_SPRM - 20 ? 2.8f : s == P_SPRT - 20 ? 3.2f : 0.f; if (cut <= 0.f) return; size_t o = 0;
+  if (pt == 0) {
+    TrComp c; trComps(v, ix, c);
+    if (l == 0) { trTw.clear(); unordered_map<int, int> id; for (int i = 0; i < (int)v.size(); i++) { int q = c.root(i); if (c.y1[q] - c.y0[q] > cut) continue; auto f = id.emplace(q, (int)trTw.size()); if (f.second) trTw.push_back({c.ay[q], vector<float>()}); vector<float>& P = trTw[f.first->second].p; P.push_back(v[i].x); P.push_back(v[i].y); P.push_back(v[i].z); } }
+    for (size_t i = 0; i + 2 < ix.size(); i += 3) { int q = c.root(ix[i]); if (c.y1[q] - c.y0[q] <= cut && c.ay[q] < cut) continue; for (int e = 0; e < 3; e++) ix[o++] = ix[i + e]; }
+  } else for (size_t i = 0; i + 2 < ix.size(); i += 3) {
+    const V &a = v[ix[i]], &b = v[ix[i + 1]], &c = v[ix[i + 2]]; float mx = (a.x + b.x + c.x)/3.f, my = (a.y + b.y + c.y)/3.f, mz = (a.z + b.z + c.z)/3.f, bd = 1e9f, at = 1e9f;
+    if (my < cut + .5f) for (const TrTwig& t : trTw) { if (t.at > cut + 1.5f) continue; for (size_t k = 0; k < t.p.size(); k += 3) { float dx = t.p[k] - mx, dy = t.p[k + 1] - my, dz = t.p[k + 2] - mz, d = dx*dx + dy*dy + dz*dz; if (d < bd) { bd = d; at = t.at; } } }
+    if (at < cut) continue; for (int e = 0; e < 3; e++) ix[o++] = ix[i + e]; }
+  ix.resize(o);
 }
 static void trLoadStep() {   // runs every frame until everything is uploaded: the textures first, then one species per frame (no long hitch)
   if (trStage == 0) {
@@ -3744,7 +3792,7 @@ static void trLoadStep() {   // runs every frame until everything is uploaded: t
   for (int l = 0; l < 3; l++) for (int pt = 0; pt < 2; pt++) {
     TrPart& q = t.p[l][pt]; q.vbo = q.ibo = 0; q.n = 0;
     int nv = trN(s, l, pt, 0), ni = trN(s, l, pt, 1); if (!nv || !ni) continue;
-    vector<V> v(nv); vector<unsigned short> ix(ni); trV(s, l, pt, (float*)v.data()); trI(s, l, pt, ix.data());
+    vector<V> v(nv); vector<unsigned short> ix(ni); trV(s, l, pt, (float*)v.data()); trI(s, l, pt, ix.data()); trTrim(s, l, pt, v, ix); ni = (int)ix.size(); if (!ni) continue;
     if (l == 0 && pt == 0) trHitBuild(s, v, ix);
     glGenBuffers(1, &q.vbo); glBindBuffer(GL_ARRAY_BUFFER, q.vbo); glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)nv*sizeof(V), v.data(), GL_STATIC_DRAW);
     glGenBuffers(1, &q.ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, q.ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)ni*2, ix.data(), GL_STATIC_DRAW); q.n = ni;
@@ -3819,7 +3867,7 @@ struct Fell {
   float bx, by, bz;                               // the foot of the trunk: the hinge while the tree falls, then the low end of the log
   float th, om, psi, rho, phi;                    // tilt from the vertical and its rate, heading of the lean, roll about the trunk, pitch of the log (0: lying level)
   float L, rb, rc, cs, mass, w;                   // trunk length, radius at the foot / under the crown, where the crown starts (0..1), mass in kg, weight 0..1
-  float age, vp, va, mx, mz, seed, snd;           // log: speed across / along the trunk, its middle on the ground; random seed; rolling sound timer
+  float age, lie, vp, va, mx, mz, seed, snd;           // log: speed across / along the trunk, its middle on the ground; random seed; rolling sound timer
   int st, bounce; bool hit, hurt;                  // st: 0 falls, 1 log
 };
 static vector<Fell> fells;
@@ -3837,9 +3885,8 @@ static float fellR(const Fell& f, float s) {   // the radius the log rests on at
   float t = (s/f.L - f.cs)/.35f; t = fminf(fmaxf(t, 0.f), 1.f); t = t*t*(3.f - 2.f*t); return f.rb + (f.rc - f.rb)*t;
 }
 static float fg(float x, float z) { return fmaxf(meshH(x, z), -.02f); }
-static float fellSink(const Fell& f) {   // the last seconds before the tree grows back the log sinks into the ground
-  float t = f.c->t[f.ci]; if (t >= 4.f) return 0.f; float u = 1.f - t/4.f; return u*u*(3.f - 2.f*u)*(fmaxf(TS[f.s].R*f.sc*1.1f, 2.f) + f.rb + .5f);   // deep enough for the branches too
-}
+static const float FLIE = 4.f, FSNK = 1.8f;   // a felled tree lies for 4 seconds, then the ground takes it within 1.8 (the new one grows much later: NChunk::t)
+static float fellSink(const Fell& f) { if (f.lie <= FLIE) return 0.f; float u = fminf((f.lie - FLIE)/FSNK, 1.f); return u*u*(3.f - 2.f*u)*(fmaxf(TS[f.s].R*f.sc*1.1f, 2.f) + f.rb + .5f); }   // deep enough for the branches too
 static void fellMat(const Fell& f, float* M) {   // the instance matrix of the tree in its current pose: p -> foot + R*sc*(p - axle)
   float R[9]; fellRot(f, R); const TrSp& ts = TS[f.s]; float qx = ts.hok ? ts.tcx : 0.f, qz = ts.hok ? ts.tcz : 0.f, sc = f.sc;
   M[0] = R[0]*sc; M[1] = R[3]*sc; M[2] = R[6]*sc; M[3] = f.sn;
@@ -3923,7 +3970,7 @@ static float segD2(float ox, float oz, float dx, float dz, float tm, float cx, f
 static float hsh(int a, int b, int c) { unsigned h = a*374761393u + b*668265263u + c*2246822519u + 12345u; h = (h ^ (h >> 13))*1274126177u; return ((h ^ (h >> 16)) & 0xffff)/65535.f; }
 static vector<float> rkTri; static float rkX = 1e30f, rkZ = 1e30f; static int rkM = 0;   // the triangles of the last ore boulder that was asked for (world space, the same mesh the cell batch draws)
 static void rockMesh(NChunk* c, int k) {
-  float nx = c->x[k], ny = c->y[k], nz = c->z[k]; int m = (int)c->rt[k]; if (rkX == nx && rkZ == nz && rkM == m) return;
+  float nx = c->x[k], ny = c->y[k], nz = c->z[k]; int m = c->hp[k]; if (rkX == nx && rkZ == nz && rkM == m) return;
   rkTri.clear(); rcol = &rkTri; ndBake(nx, ny, nz, c->type[k], m, false, 0); rcol = 0; rkX = nx; rkZ = nz; rkM = m;
 }
 static void treeAxle(NChunk* c, int k, float& ax, float& az) {   // the trunk axle in the world
@@ -4036,11 +4083,11 @@ static void fallStep(Fell& f, float dt) {
   }
 }
 static void fellStep(float dt) {
-  if (dt > .05f) dt = .05f;
+  float rd = fminf(dt, .5f); if (dt > .05f) dt = .05f;
   for (size_t i = 0; i < fells.size();) {
     Fell& f = fells[i];
-    if (f.c->hp[f.ci] > 0) { fells[i] = fells.back(); fells.pop_back(); continue; }   // the tree has grown back
-    f.age += dt;
+    if (f.c->hp[f.ci] > 0 || f.lie >= FLIE + FSNK) { fells[i] = fells.back(); fells.pop_back(); shDirty = true; continue; }   // it is gone (or the tree has grown back)
+    f.age += dt; if (f.st == 1 || f.age > 12.f) f.lie += rd;
     if (hypotf(f.bx - px, f.bz - pz) < 260.f) { if (f.st == 0) fallStep(f, dt); else logStep(f, dt); }
     i++;
   }
@@ -4131,7 +4178,7 @@ static bool nodeRay(NChunk* c, int k, const float* o, const float* d, float tmax
   if (segD2(o[0], o[2], d[0], d[2], tmax, c->x[k], c->z[k]) > 1.7f*1.7f) return false;
   rockMesh(c, k); if (rayMesh(rkTri.data(), (int)rkTri.size()/9, o, d, tmax, t, 0) >= 0) return true;
   if (c->type[k] >= 20) return false;
-  int L = t3Tier(c->hp[k]); float r = 1.f, yt = c->y[k] + NH*(L == 2 ? .95f : L == 1 ? .68f : .36f);   // an ore boulder: a blow through a gap already broken out still counts against the level
+  int L = t3Tier(c->hp[k]); float r = L == 2 ? .95f : .7f, yt = c->y[k] + NH*(L == 2 ? .9f : L == 1 ? .6f : .36f);   // an ore boulder: a blow through a crack still counts
   float ex = o[0] - c->x[k], ez = o[2] - c->z[k], a2 = d[0]*d[0] + d[2]*d[2], b2 = 2.f*(ex*d[0] + ez*d[2]), ds = b2*b2 - 4.f*a2*(ex*ex + ez*ez - r*r); if (a2 < 1e-8f || ds < 0.f) return false;
   float t0 = (-b2 - sqrtf(ds))/(2.f*a2), t1 = (-b2 + sqrtf(ds))/(2.f*a2), y0 = o[1] + d[1]*t0;
   if (y0 > yt && d[1] < 0.f) { t0 = (yt - o[1])/d[1]; if (t0 > t1) return false; y0 = yt; }   // through the top
@@ -4199,20 +4246,28 @@ static void sparkBuild(NChunk* c, int k) {
     { float dbg[49*3 + 20]; for (int q = 0; q < 49; q++) for (int e = 0; e < 3; e++) dbg[q*3 + e] = gp[q][e]; float* o = dbg + 147; o[0] = nx; o[1] = ny; o[2] = nz; o[3] = a; o[4] = sc; o[5] = E[0]; o[6] = E[1]; o[7] = E[2]; o[8] = m[0]; o[9] = m[1]; o[10] = m[2]; o[11] = n[0]; o[12] = n[1]; o[13] = n[2]; o[14] = (float)ne; o[15] = (float)nl; o[16] = (float)nt; o[17] = hs; o[18] = vis ? 1.f : 0.f; o[19] = 0.f; sparkDbg(dbg, 167); }
   } else if (ty >= 20) {
     int s = ty - 20; const TrSp& ts = TS[s]; float sc = c->sc[k], a = c->rt[k], ca = cosf(a), sa = sinf(a), trm = ts.hok ? ts.tr : SPC[s].rad*.6f, R = trm*sc, ax, az; treeAxle(c, k, ax, az);
-    float ang = atan2f(pz - az, px - ax) + (h1 - .5f)*.9f, hh = 1.05f + .75f*h2, hs = fminf(.23f, fmaxf(.11f, R*1.1f)), hm = hh/sc;   // facing the player, a little to the side, between the hip and the shoulder
-    float lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f;
-    if (ts.hok) { double sx = 0, sz = 0; int n = 0; for (size_t i = 0; i + 8 < ts.hit.size(); i += 9) { float my = (ts.hit[i + 1] + ts.hit[i + 4] + ts.hit[i + 7])/3.f; if (fabsf(my - hm) < .3f) { sx += (ts.hit[i] + ts.hit[i + 3] + ts.hit[i + 6])/3.f; sz += (ts.hit[i + 2] + ts.hit[i + 5] + ts.hit[i + 8])/3.f; n++; } } if (n > 3) { lx = (float)(sx/n); lz = (float)(sz/n); } }   // where the trunk really is at that height (a leaning birch)
-    float wdx = cosf(ang), wdz = sinf(ang), mdx = ca*wdx - sa*wdz, mdz = sa*wdx + ca*wdz, th = atan2f(mdz, mdx), psi = fminf(hs/fmaxf(R, .05f), 1.1f);
+    float hs = fminf(.23f, fmaxf(.11f, R*1.1f)), to = atan2f(pz - az, px - ax), best = 1e9f, hm = 1.3f/sc, th = 0.f, lx = ts.hok ? ts.tcx : 0.f, lz = ts.hok ? ts.tcz : 0.f, tr = trm, psi = 0.f; int nb = 0;
+    float top = ts.npr > 6 ? (ts.npr - 1)*.1f - hs/sc - .04f : 99.f; static vector<float> Lt; Lt.clear();   // only the triangles of these heights
+    for (size_t i = 0; i + 8 < ts.hit.size(); i += 9) { const float* q = &ts.hit[i]; if (fmaxf(fmaxf(q[1], q[4]), q[7]) > .6f/sc && fminf(fminf(q[1], q[4]), q[7]) < 2.1f/sc) Lt.insert(Lt.end(), q, q + 9); }
+    int nl = (int)Lt.size()/9; auto axis = [&](float y, float& x, float& z, float& r) { if (ts.npr < 2) { x = ts.hok ? ts.tcx : 0.f; z = ts.hok ? ts.tcz : 0.f; r = trm; return; } float f = fminf(fmaxf((y - .02f)*10.f, 0.f), ts.npr - 1.001f); int i = (int)f; f -= i; const float *a = ts.pr[i], *b = ts.pr[i + 1]; x = a[0] + (b[0] - a[0])*f; z = a[1] + (b[1] - a[1])*f; r = a[2] + (b[2] - a[2])*f; };
+    auto toM = [&](float ang) { float wx = cosf(ang), wz = sinf(ang); return atan2f(sa*wx + ca*wz, ca*wx - sa*wz); };
+    for (int cn = 0; cn < 28 && best > 0.f; cn++) {   // facing the player, a little to the side, between the hip and the shoulder; where a branch or a stub grows the next place is tried
+      float q1 = fmodf(h1 + cn*.381966f, 1.f), q2 = fmodf(h2 + cn*.618034f, 1.f), y = fminf((1.05f + .75f*q2)/sc, fmaxf(top, .5f)), t0 = toM(to + (q1 - .5f)*(.9f + .03f*cn)), ps = 0.f, bad = 0.f; if (!nl) { hm = y; th = t0; psi = fminf(hs/fmaxf(R, .05f), 1.1f); axis(y, lx, lz, tr); break; }
+      for (int j = -2; j <= 2; j++) { float x, z, rr; axis(y + j*.55f*hs/sc, x, z, rr); if (!j) ps = fminf(hs/fmaxf(rr*sc, .05f), 1.1f); }
+      for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { float x, z, rr, tb, ym = y + j*.55f*hs/sc, t2 = t0 + i*.55f*ps, d[3] = {cosf(t2), 0.f, sinf(t2)}; axis(ym, x, z, rr); float O[3] = {x, ym, z}, far = rr + .5f/sc, P[3] = {x + d[0]*far, ym, z + d[2]*far}, e[3] = {-d[0], 0.f, -d[2]}, tc;
+        if (rayMesh(Lt.data(), nl, O, d, far*2.f, tb, 0) < 0 || tb > rr*1.25f || tb < rr*.72f) bad += 1.f; if (rayMesh(Lt.data(), nl, P, e, far, tc, 0) >= 0 && tc < .5f/sc - rr*.25f) bad += 1.f; }   // from the inside: the bark is where the trunk ends; from the outside: nothing in front of it
+      if (bad < best) { best = bad; nb = cn; hm = y; th = t0; psi = ps; } }
     for (int j = 0; j <= G; j++) for (int i = 0; i <= G; i++) {
-      float u = (i - G*.5f)/(G*.5f), w = (j - G*.5f)/(G*.5f), t2 = th + u*psi, ym = hm + w*hs/sc, dx = cosf(t2), dz = sinf(t2), tb = trm, O[3] = {lx, ym, lz}, D[3] = {dx, 0.f, dz};
-      if (ts.hok) { float t3; if (rayMesh(ts.hit.data(), (int)ts.hit.size()/9, O, D, trm*4.f + 1.f, t3, 0) >= 0) tb = t3; }
-      tb += .009f/sc; float mx = lx + dx*tb, mz = lz + dz*tb;
+      float u = (i - G*.5f)/(G*.5f), w = (j - G*.5f)/(G*.5f), t2 = th + u*psi, ym = hm + w*hs/sc, dx = cosf(t2), dz = sinf(t2); axis(ym, lx, lz, tr); float tb = tr, O[3] = {lx, ym, lz}, D[3] = {dx, 0.f, dz}, t3;
+      if (nl && rayMesh(Lt.data(), nl, O, D, tr*3.f + .5f, t3, 0) >= 0) tb = fminf(fmaxf(t3, tr*.75f), tr*1.25f);
+      tb += .018f/sc; float mx = lx + dx*tb, mz = lz + dz*tb;
       gp[j*(G + 1) + i][0] = c->x[k] + sc*(ca*mx + sa*mz); gp[j*(G + 1) + i][1] = c->y[k] + sc*ym; gp[j*(G + 1) + i][2] = c->z[k] + sc*(-sa*mx + ca*mz);
     }
+    { float dbg[8] = {best, (float)nb, tr*sc, hm*sc, top*sc, (float)ts.npr, (float)nl, hs}; sparkDbg(dbg, 8); }
     spk.hr = hs;
   } else {   // a boulder: the glint sits on the side of the level being broken that faces the player (looked for from outside, so a groove does not matter)
     rockMesh(c, k); const float* M = rkTri.data(); int nt = (int)rkTri.size()/9, L = t3Tier(c->hp[k]);
-    float C[3] = {nx, ny + NH*(L == 2 ? .66f : L == 1 ? .42f : .18f), nz}, want = atan2f(pz - nz, px - nx), S[3] = {nx, C[1], nz};
+    float C[3] = {nx, ny + NH*(L == 2 ? .6f : L == 1 ? .4f : .18f), nz}, want = atan2f(pz - nz, px - nx), S[3] = {nx, C[1], nz};
     for (int tr = 0; tr < 8; tr++) {
       float a1 = fmodf(h1 + tr*.381966f, 1.f), a2 = fmodf(h2 + tr*.618034f, 1.f), ang = want + (a1 - .5f)*1.3f, el = (L == 2 ? .15f : .08f) + .45f*a2;
       float u0[3] = {cosf(ang)*cosf(el), sinf(el), sinf(ang)*cosf(el)}, O[3], D[3], tb; for (int q = 0; q < 3; q++) { O[q] = C[q] + u0[q]*3.f; D[q] = -u0[q]; }
@@ -4266,14 +4321,14 @@ static void act() {
   }
   int ty = bc->type[bi], kd = ty >= 20 ? SPC[ty - 20].kind : -1; bc->mod = true;
   bool bonus = kd != 1 && kd != 2 && sparkHit(bc, bi, o, d, bt), last = false;
-  bool node = ty == 1 || ty == 5 || ty == 6, tierDown = node && (bc->hp[bi] - 1) % 4 == 0;
+  bool node = ty == 1 || ty == 5 || ty == 6, tierDown = node && (bc->hp[bi] - 1) % 3 == 0;
   if (node) { t3Knock(bc, bi, o, d, bt); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
   if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); if (kd == 0 || kd == 3) fellStart(bc, bi); }
   int m = bonus ? 2 : 1;
   if (kd == 0 || kd == 3) { wood += 10*m; note(bonus ? 2 : 1, 0, 10*m); }
   else if (kd == 2) { thirst = fminf(100.f, thirst + 22); note(3, 0, 22); }
   else if (node) {   // every level broken off gives a bonus
-    int got = (ty == 1 ? 8 : 6)*m + (tierDown ? 12 : 0); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
+    int got = (ty == 1 ? 10 : 8)*m + (tierDown ? (ty == 1 ? 14 : 12) : 0); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
     note(bonus ? 2 : 1, ty == 1 ? 1 : ty == 5 ? 5 : 6, got); if (tierDown && !last) sfx(10);
   }
   sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
@@ -4287,7 +4342,7 @@ static void useAct() {   // «Использовать»: opens / closes the doo
 static void resetWorldCaches() {
   for (auto& kv : tcm) { TChunk* c = kv.second; bufPut(c->vbo); bufPut(c->wvbo); bufPut(c->nvbo); c->vbo = c->wvbo = c->nvbo = 0; tcPool.push_back(c); } tcm.clear(); tcLast = 0; farClear(false); clClear(); ftClear(false);
   for (auto& kv : nchm) { NChunk* c = kv.second; for (int k = 0; k < 4; k++) cellFree(c->c[k]); delete c; } nchm.clear(); deadList.clear(); fells.clear();
-  if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear();
+  if (ngp) { delete ngp->c; delete ngp; ngp = 0; } rps = -1; oreCache.clear(); rwT.clear();
   for (auto& kv : gcm) { bufPut(kv.second->vbo); delete kv.second; } gcm.clear();
   for (auto& m : pmesh) bufPut(m.vbo); pmesh.assign(plats.size(), PlatMesh{0, 0});
   pcClear(); shDirty = true; spk.on = false; spk.k = -1; rkX = rkZ = 1e30f; shards.clear();
@@ -4800,7 +4855,7 @@ static void render(float dt) {
     glUseProgram(skProg); curV = -1;   // the sky: one full-screen quad, the colour is worked out per pixel from the view ray (gradient, glow around the sun at sunrise / sunset)
     glUniform3fv(skU[0], 1, sky); glUniform3fv(skU[1], 1, top); glUniform3fv(skU[2], 1, sd); glUniform1f(skU[3], tw); glUniform1f(skU[4], snowI);
     cloudQuad(true); }
-    uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); uF(U_TM, tt); uF(U_TW, tw); uF(U_SN, snowI);
+    uV3(U_SD, sd[0], sd[1], sd[2]); uV3(U_EY, cxp, cyp, czp); if (spk.on && spk.ty >= 20) uV3(U_MK, spk.p); else uV3(U_MK, 0.f, -1e4f, 0.f); uF(U_TM, tt); uF(U_TW, tw); uF(U_SN, snowI);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE);
     float night = fminf(fmaxf(.3f - sn*3.5f, 0.f), 1.f)*(1.f - snowI);   // stars only when the sun is under the horizon
     if (night > .02f && !camDeep) {
@@ -4956,11 +5011,11 @@ static void swapPart(string& f, const char* from, const char* to, const string& 
 static const char* const LWATER = "vec3 V=normalize(ey-wp);float fr=1.-max(V.y,0.);fr*=fr*fr;vec3 zen=fog*mix(vec3(.3,.52,.89),vec3(.14,.2,.35),lmo.x),skr=mix(fog*1.04,zen,smoothstep(0.,.6,V.y+.06));";
 static void liteSea(string& f) {   // the simple sea: two reads of the swell texture instead of the waves, the foam and the mirror
   swapPart(f, "else if(tx<2.5){", "else if(tx>10.5){", string("else if(tx<2.5){vec2 aa=wp.xz,t=vec2(.021,-.014)*tm;float dp=vc.r+wo;vec3 P=texture2D(sw,aa*vec2(.115,.204)+t).rgb,Q=texture2D(sw,aa*vec2(.28,.51)-t*1.31).rgb;"
-    "vec2 gd=-2.56*(vec2(.115,.204)*(P.gb-.502)+vec2(.1372,.2499)*(Q.gb-.502));gd*=1.-.55*smoothstep(25.,120.,d);float am=smoothstep(.05,1.3,dp)*(1.-smoothstep(32.,85.,d));if(am>.01){float p1=dot(aa,vec2(.58,.4))-tm*2.2,p2=dot(aa,vec2(-.31,.96))-tm*2.6;gd-=am*(.109*cos(p1)*vec2(.58,.4)+.069*cos(p2)*vec2(-.31,.96));}"
+    "vec2 gd=-2.56*(vec2(.115,.204)*(P.gb-.502)+vec2(.1372,.2499)*(Q.gb-.502));gd*=1.-.55*smoothstep(25.,120.,d);" SURFN "float am=smoothstep(3.,14.,D)*(1.-smoothstep(32.,85.,d));if(am>.01){float p1=dot(aa,vec2(.58,.4))-tm*2.2,p2=dot(aa,vec2(-.31,.96))-tm*2.6;gd-=am*(.109*cos(p1)*vec2(.58,.4)+.069*cos(p2)*vec2(-.31,.96));}"
     "vec3 N=normalize(vec3(gd.x,.53,gd.y)),dl=mix(lit,.62,lmo.x)*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x);") + LWATER + "vec3 R=reflect(-V,N);fr=1.-max(0.,dot(V,N));fr*=fr*fr;skr=mix(fog*1.04,zen,smoothstep(0.,.6,abs(R.y)));float m2=max(dot(R,sdn),0.);if(tw>.001)skr=mix(skr,vec3(1.,.55,.24),clamp(tw*m2*m2*.8,0.,.85));"
-    "float deep=smoothstep(.03,2.9,dp);vec3 base=mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)*dl;c=mix(base,skr*(1.-.3*fr),.12+.7*fr);float s8=m2*m2;s8*=s8;s8*=s8;c+=lsu*(s8*.12+pow(m2,130.)*1.6);"
-    "float foam=0.,band=0.;if(dp<.6){float fo=texture2D(sw,aa*.54+tm*.014).r;band=1.-smoothstep(-.04,.32,dp+.12*(P.r+.49*Q.r-.8)+.07*sin(tm*2.1+aa.x));foam=clamp(smoothstep(.42,.62,fo*.8+band*.22)*band*1.5,0.,1.);}"
-    "float alp=clamp(.135+.72*deep+fr*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.36*band);c=mix(c,vec3(.957,1.,1.)*dl,foam);a=mix(alp,1.,foam);}\n");
+    "float deep=smoothstep(.03,2.9,dp);vec3 base=(mix(vec3(.12,.79,.69),vec3(.012,.322,.37),deep)+vec3(.03,.13,.11)*sq*sq*sf*smoothstep(.1,.6,dp))*dl;c=mix(base,skr*(1.-.3*fr),.12+.7*fr);float s8=m2*m2;s8*=s8;s8*=s8;c+=lsu*(s8*.12+pow(m2,130.)*1.6);"
+    "float foam=0.;if(D<9.){vec2 fu=aa+dir*.35*sq,fw=mat2(.8,.6,-.6,.8)*fu;float fo=texture2D(sw,fu*.137+tm*.006).r,bub=texture2D(sw,fw*.723-tm*.02).r;" SURFF "}"
+    "float alp=clamp(.135+.72*deep+fr*.75,.16,.986);c=mix(c,vec3(.66,.91,.89)*dl,.3*(1.-smoothstep(0.,.5,dp)));c=mix(c,vec3(.957,1.,1.)*dl,foam);a=mix(alp,1.,foam)*smoothstep(0.,.045,dp);}\n");
 }
 static const char* const LITEU = "varying float vsn;uniform vec3 lam;uniform vec3 lsu;uniform vec3 lmo;uniform vec3 sdn;";
 static void liteFS(string& f) {
@@ -4985,7 +5040,7 @@ static void liteFS(string& f) {
     "float ha=ra>.01&&d<55.?hlf(p,rv.r):-.1,hole=smoothstep(0.,.05,ha),cr=1.-smoothstep(.1,.3,rkx(p*.06).b);vec3 gv=mix(vec3(.33,.26,.18),vec3(.45,.37,.26),fine),ac=vec3(.33,.33,.34)*(.62+.45*fine)*(.75+.5*mid);ac=mix(ac,vec3(.17,.17,.18),smoothstep(.6,.8,big)*.35);ac=mix(ac,vec3(.06),cr*.7);"
     "vec3 snv=vec3(.8,.84,.9),snd=vec3(.74,.62,.42);ac=mix(ac,snv,sz*smoothstep(.35,.65,mid)*.95);ac=mix(ac,snd,dz*smoothstep(.45,.7,mid)*.65);ac=mix(ac,mix(mix(sc,snd,dz),snv,sz),hole);gv=mix(mix(gv,snd,dz),snv,sz);al=mix(al,mix(mix(mix(vec3(.4,.3,.19),vec3(.5,.39,.25),fine),vec3(.69,.53,.32),dz),mix(vec3(.4,.31,.22),snv,smoothstep(.4,.7,mid)),sz),tq*.92);"
     "al=mix(al,mix(gv,ac,ra),rg);al=mix(al,vec3(.55,.55,.54)*(.8+.35*fine),pa);al=mix(al,rv.b>.5?vec3(.92,.74,.1):vec3(.9,.82,.5),mq*.8*(1.-hole)*max(ra,pa));}"
-    "float shg=1.;if(ss>.5)shg=1.-(1.-shw(.004)*psh())*smoothstep(-.9,-.15,hh);c=al*(.86+.28*k)*lgt(N,ao,shg);if(hh<-.2)c=mix(c*vec3(.74,1.05,1.14),vec3(.015,.42,.445)*lmo.z*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x),1.-exp((hh+.2)*1.34));}"
+    "float shg=1.;if(ss>.5)shg=1.-(1.-shw(.004)*psh())*smoothstep(-.9,-.15,hh);c=al*(.86+.28*k)*lgt(N,ao,shg);if(hh<-.2)c=mix(c*mix(vec3(1.),vec3(.74,1.05,1.14),smoothstep(0.,.2,-.2-hh)),vec3(.015,.42,.445)*lmo.z*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x),1.-exp((hh+.2)*1.34));}"
     "else c=vec3(.015,.42,.445)*lmo.z*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x);}"));
   if (!gqWa) liteSea(f);
   swapPart(f, "else if(tx>9.5){", "else if(tx>8.5){", string("else if(tx>9.5){vec2 p=wp.xz;if(wp.y<-.12){") + LWATER + "c=mix(vec3(.012,.31,.36)*mix(lit,.62,lmo.x)*mix(vec3(1.),vec3(.55,.7,1.25),lmo.x),skr,.15+.62*fr);}"
@@ -5034,7 +5089,7 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
   bool lite = gqLo && rpOn && rkOn && nzOn; if (lite) liteFS(fs0); else if (!gqWa && rpOn) { fs0 = strRep(fs0, "varying float vsn;", LITEU); liteSea(fs0); }
   if (!gqGl) { fs0 = strRep(fs0, "c+=sh*sgc*slv*(pow(spc,130.)*2.+pow(spc,13.)*.165);", ""); fs0 = strRep(fs0, "float s8=m2*m2;s8*=s8;s8*=s8;c+=lsu*(s8*.12+pow(m2,130.)*1.6);", ""); fs0 = strRep(fs0, "bool sn=vc.z<.5;", "bool sn=vc.z<.5;if(sn)r*=.35;"); fs0 = strRep(fs0, "hz=clamp(exp(-r*6.)*.46+exp(-r*2.4)*.15,0.,1.)", "hz=0."); }   // no glitter on the water, no big halo round the sun
   { static char fb1[20000], fb2[20000]; for (int i = 0; fsxGet(i, 0, fb1, sizeof fb1) >= 0; i++) { fsxGet(i, 1, fb2, sizeof fb2); size_t q = fs0.find(fb1); if (q == string::npos) fprintf(stderr, "FSR %d not found\n", i); else fs0 = strRep(fs0, fb1, fb2); } }
-  string vs0 = lite ? strRep(strRep(VS, "varying float vsn;", "varying float vsn;varying vec4 fv;uniform vec3 fog;uniform vec3 sd;uniform float tw;uniform float wsn;"), "wo=o;}", LITE_VS) : string(VS); const string LEAFCUT = "if(lq&&(tq.a<.5||(d<1.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*.83)))discard;", CLOUDCUT = "if(rd.y<.02)discard;";
+  string vs0 = lite ? strRep(strRep(VS, "varying float vsn;", "varying float vsn;varying vec4 fv;uniform vec3 fog;uniform vec3 sd;uniform float tw;uniform float wsn;"), "wo=o;}", LITE_VS) : string(VS); const string LEAFCUT = "if(lq){vec3 ma=wp-ey,mb=mkp-ey;float mt=dot(ma,mb)/dot(mb,mb),mr=length(ma-mb*mt),ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(tq.a<.5||(d<1.2&&ig>d*.83)||(mt<1.04&&mr<(.1+.3*mt)*(.75+.5*ig)))discard;}", CLOUDCUT = "if(rd.y<.02)discard;";
   if (gqFar < 2) { char a[64], b[64]; snprintf(a, sizeof a, "mix(%d.,%d.,wsn)", gqFar ? 250 : 130, gqFar ? 80 : 70); snprintf(b, sizeof b, "smoothstep(%d.,%d.,", gqFar ? 470 : 230, gqFar ? 620 : 340);   // a shorter view: thicker haze, and nothing beyond farR
     for (string* q : {&fs0, &vs0}) { *q = strRep(*q, "mix(360.,85.,wsn)", a); *q = strRep(*q, "smoothstep(720.,900.,", b); } }
   const float txs[11] = {0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11};
