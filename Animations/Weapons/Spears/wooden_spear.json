@@ -1,0 +1,158 @@
+{
+ "item": "wooden_spear",
+ "name": "Деревянное копьё",
+ "model": "models/Weapons/Spears/wooden_spear.glb",
+ "model_low": "models/Weapons/Spears/wooden_spear_low.glb",
+ "data": "wooden_spear.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Draw": {
+   "name": "достать",
+   "dur": 0.684,
+   "frames": 42,
+   "loop": false,
+   "events": {
+    "grab": 0.3135,
+    "ready": 0.475
+   },
+   "fp": 0,
+   "tp": 253472
+  },
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.0,
+   "frames": 37,
+   "loop": true,
+   "events": {},
+   "fp": 29904,
+   "tp": 292280
+  },
+  "Hit1": {
+   "name": "удар",
+   "dur": 0.798,
+   "frames": 49,
+   "loop": false,
+   "events": {
+    "swing": 0.2042,
+    "hit": 0.2869
+   },
+   "fp": 56248,
+   "tp": 326468
+  },
+  "Miss1": {
+   "name": "мимо",
+   "dur": 0.798,
+   "frames": 49,
+   "loop": false,
+   "events": {
+    "swing": 0.2042
+   },
+   "fp": 91136,
+   "tp": 371744
+  },
+  "Aim": {
+   "name": "замах для броска",
+   "dur": 0.532,
+   "frames": 33,
+   "loop": false,
+   "events": {
+    "grab": 0.095,
+    "ready": 0.456
+   },
+   "fp": 126024,
+   "tp": 417020
+  },
+  "AimIdle": {
+   "name": "прицел",
+   "dur": 2.4,
+   "frames": 30,
+   "loop": true,
+   "events": {},
+   "fp": 149520,
+   "tp": 450284
+  },
+  "Throw": {
+   "name": "бросок",
+   "dur": 1.2825,
+   "frames": 78,
+   "loop": false,
+   "events": {
+    "swing": 0.114,
+    "release": 0.2375,
+    "next": 0.76
+   },
+   "fp": 170880,
+   "tp": 478004
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 226416,
+   "tp": 550076
+  }
+ },
+ "tip": [
+  0.0079,
+  -0.0055,
+  -0.7636
+ ],
+ "tp_back": 0.1247,
+ "fp_shift": [
+  -0.005,
+  0.085,
+  -0.01
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "item": "stone_axe",
+ "name": "Каменный топор",
+ "model": "models/Weapons/Tools/stone_axe.glb",
+ "model_low": "models/Weapons/Tools/stone_axe_low.glb",
+ "data": "stone_axe.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Draw": {
+   "name": "достать",
+   "dur": 0.5828,
+   "frames": 36,
+   "loop": false,
+   "events": {
+    "grab": 0.1598,
+    "ready": 0.423
+   },
+   "fp": 0,
+   "tp": 230688
+  },
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 25632,
+   "tp": 263952
+  },
+  "Hit1": {
+   "name": "удар",
+   "dur": 0.8084,
+   "frames": 50,
+   "loop": false,
+   "events": {
+    "swing": 0.2538,
+    "hit": 0.3544
+   },
+   "fp": 53400,
+   "tp": 299988
+  },
+  "Miss1": {
+   "name": "мимо",
+   "dur": 0.8836,
+   "frames": 54,
+   "loop": false,
+   "events": {
+    "swing": 0.2538
+   },
+   "fp": 89000,
+   "tp": 346188
+  },
+  "Hit2": {
+   "name": "второй удар",
+   "dur": 0.846,
+   "frames": 52,
+   "loop": false,
+   "events": {
+    "swing": 0.2679,
+    "hit": 0.3732
+   },
+   "fp": 127448,
+   "tp": 396084
+  },
+  "Miss2": {
+   "name": "второй мимо",
+   "dur": 0.9024,
+   "frames": 55,
+   "loop": false,
+   "events": {
+    "swing": 0.2679
+   },
+   "fp": 164472,
+   "tp": 444132
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 203632,
+   "tp": 494952
+  }
+ },
+ "tip": [
+  0.0,
+  0.3635,
+  -0.1747
+ ],
+ "tp_back": 0.0964
+}

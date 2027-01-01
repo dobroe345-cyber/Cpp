@@ -1,0 +1,136 @@
+{
+ "item": "stone_pickaxe",
+ "name": "Каменная кирка",
+ "model": "models/Weapons/Tools/stone_pickaxe.glb",
+ "model_low": "models/Weapons/Tools/stone_pickaxe_low.glb",
+ "data": "stone_pickaxe.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Draw": {
+   "name": "достать",
+   "dur": 0.7178,
+   "frames": 44,
+   "loop": false,
+   "events": {
+    "grab": 0.3201,
+    "ready": 0.5044
+   },
+   "fp": 0,
+   "tp": 232112
+  },
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.4,
+   "frames": 42,
+   "loop": true,
+   "events": {},
+   "fp": 31328,
+   "tp": 272768
+  },
+  "Hit1": {
+   "name": "удар",
+   "dur": 1.0864,
+   "frames": 66,
+   "loop": false,
+   "events": {
+    "swing": 0.3589,
+    "hit": 0.4821
+   },
+   "fp": 61232,
+   "tp": 311576
+  },
+  "Miss1": {
+   "name": "мимо",
+   "dur": 1.1252,
+   "frames": 69,
+   "loop": false,
+   "events": {
+    "swing": 0.3589
+   },
+   "fp": 108224,
+   "tp": 372560
+  },
+  "Hit2": {
+   "name": "второй удар",
+   "dur": 1.0864,
+   "frames": 66,
+   "loop": false,
+   "events": {
+    "swing": 0.3443,
+    "hit": 0.4675
+   },
+   "fp": 157352,
+   "tp": 436316
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.64,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 204344,
+   "tp": 497300
+  }
+ },
+ "tip": [
+  0.0,
+  0.3811,
+  -0.2011
+ ],
+ "tp_back": 0.0816,
+ "fp_shift": [
+  0,
+  0.045,
+  0
+ ]
+}

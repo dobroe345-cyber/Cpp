@@ -1,0 +1,163 @@
+{
+ "item": "berdanka",
+ "name": "Берданка",
+ "model": "models/Weapons/Guns/berdanka.glb",
+ "model_low": "models/Weapons/Guns/berdanka_low.glb",
+ "data": "berdanka.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 0,
+   "tp": 275980
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 27768,
+   "tp": 312016
+  },
+  "Draw": {
+   "name": "достать",
+   "dur": 0.78,
+   "frames": 48,
+   "loop": false,
+   "events": {
+    "grab": 0.36,
+    "ready": 0.52
+   },
+   "fp": 54824,
+   "tp": 347128
+  },
+  "Fire": {
+   "name": "выстрел",
+   "dur": 0.46,
+   "frames": 29,
+   "loop": false,
+   "events": {
+    "shot": 0.0,
+    "next": 0.165
+   },
+   "fp": 89000,
+   "tp": 391480,
+   "parts": [
+    "Bolt",
+    "Trigger"
+   ],
+   "fp_parts": 109648,
+   "tp_parts": 418276
+  },
+  "AimIdle": {
+   "name": "прицел",
+   "dur": 2.8,
+   "frames": 35,
+   "loop": true,
+   "events": {},
+   "fp": 110460,
+   "tp": 419088
+  },
+  "AimFire": {
+   "name": "выстрел с прицелом",
+   "dur": 0.46,
+   "frames": 29,
+   "loop": false,
+   "events": {
+    "shot": 0.0,
+    "next": 0.165
+   },
+   "fp": 135380,
+   "tp": 451428,
+   "parts": [
+    "Bolt",
+    "Trigger"
+   ],
+   "fp_parts": 156028,
+   "tp_parts": 478224
+  },
+  "Reload": {
+   "name": "перезарядка",
+   "dur": 2.66,
+   "frames": 161,
+   "loop": false,
+   "events": {
+    "magout": 0.38,
+    "magin": 1.31,
+    "bolt": 1.89,
+    "bolt2": 1.975,
+    "ready": 2.36
+   },
+   "fp": 156840,
+   "tp": 479036,
+   "parts": [
+    "Bolt",
+    "Magazine"
+   ],
+   "fp_parts": 271472,
+   "tp_parts": 627800
+  }
+ },
+ "muzzle": [
+  [
+   0.0,
+   0.1065,
+   -0.5095
+  ]
+ ]
+}

@@ -1,0 +1,163 @@
+{
+ "item": "kalash",
+ "name": "Калаш",
+ "model": "models/Weapons/Guns/kalash.glb",
+ "model_low": "models/Weapons/Guns/kalash_low.glb",
+ "data": "kalash.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 0,
+   "tp": 280420
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 27768,
+   "tp": 316456
+  },
+  "Draw": {
+   "name": "достать",
+   "dur": 0.78,
+   "frames": 48,
+   "loop": false,
+   "events": {
+    "grab": 0.36,
+    "ready": 0.52
+   },
+   "fp": 54824,
+   "tp": 351568
+  },
+  "Fire": {
+   "name": "выстрел",
+   "dur": 0.42,
+   "frames": 26,
+   "loop": false,
+   "events": {
+    "shot": 0.0,
+    "next": 0.12
+   },
+   "fp": 89000,
+   "tp": 395920,
+   "parts": [
+    "Bolt",
+    "Trigger"
+   ],
+   "fp_parts": 107512,
+   "tp_parts": 419944
+  },
+  "AimIdle": {
+   "name": "прицел",
+   "dur": 2.8,
+   "frames": 35,
+   "loop": true,
+   "events": {},
+   "fp": 108240,
+   "tp": 420672
+  },
+  "AimFire": {
+   "name": "выстрел с прицелом",
+   "dur": 0.42,
+   "frames": 26,
+   "loop": false,
+   "events": {
+    "shot": 0.0,
+    "next": 0.12
+   },
+   "fp": 133160,
+   "tp": 453012,
+   "parts": [
+    "Bolt",
+    "Trigger"
+   ],
+   "fp_parts": 151672,
+   "tp_parts": 477036
+  },
+  "Reload": {
+   "name": "перезарядка",
+   "dur": 2.86,
+   "frames": 173,
+   "loop": false,
+   "events": {
+    "magout": 0.45,
+    "magin": 1.42,
+    "bolt": 2.09,
+    "bolt2": 2.165,
+    "ready": 2.56
+   },
+   "fp": 152400,
+   "tp": 477764,
+   "parts": [
+    "Bolt",
+    "Magazine"
+   ],
+   "fp_parts": 275576,
+   "tp_parts": 637616
+  }
+ },
+ "muzzle": [
+  [
+   0.0,
+   0.0747,
+   -0.563
+  ]
+ ]
+}

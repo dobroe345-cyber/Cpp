@@ -1,0 +1,188 @@
+{
+ "item": "rocket_launcher",
+ "name": "Ракетница",
+ "model": "models/Weapons/Guns/rocket_launcher.glb",
+ "model_low": "models/Weapons/Guns/rocket_launcher_low.glb",
+ "data": "rocket_launcher.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 0,
+   "tp": 348222
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 27768,
+   "tp": 384258
+  },
+  "Draw": {
+   "name": "достать",
+   "dur": 1.014,
+   "frames": 62,
+   "loop": false,
+   "events": {
+    "grab": 0.468,
+    "ready": 0.676
+   },
+   "fp": 54824,
+   "tp": 419370
+  },
+  "Fire": {
+   "name": "выстрел",
+   "dur": 0.9,
+   "frames": 55,
+   "loop": false,
+   "events": {
+    "shot": 0.04,
+    "next": 0.9
+   },
+   "fp": 98968,
+   "tp": 476658,
+   "parts": [
+    "Trigger"
+   ],
+   "fp_parts": 138128,
+   "tp_parts": 527478,
+   "hidden": {
+    "Rocket": [
+     [
+      0.04,
+      99
+     ]
+    ]
+   }
+  },
+  "AimIdle": {
+   "name": "прицел",
+   "dur": 2.8,
+   "frames": 35,
+   "loop": true,
+   "events": {},
+   "fp": 138898,
+   "tp": 528248
+  },
+  "AimFire": {
+   "name": "выстрел с прицелом",
+   "dur": 0.9,
+   "frames": 55,
+   "loop": false,
+   "events": {
+    "shot": 0.04,
+    "next": 0.9
+   },
+   "fp": 163818,
+   "tp": 560588,
+   "parts": [
+    "Trigger"
+   ],
+   "fp_parts": 202978,
+   "tp_parts": 611408,
+   "hidden": {
+    "Rocket": [
+     [
+      0.04,
+      99
+     ]
+    ]
+   }
+  },
+  "Reload": {
+   "name": "перезарядка",
+   "dur": 3.3,
+   "frames": 199,
+   "loop": false,
+   "events": {
+    "down": 0.55,
+    "slide": 1.64,
+    "loaded": 2.13,
+    "ready": 2.95
+   },
+   "fp": 203748,
+   "tp": 612178,
+   "parts": [
+    "Rocket"
+   ],
+   "fp_parts": 345436,
+   "tp_parts": 796054,
+   "hidden": {
+    "Rocket": [
+     [
+      -1,
+      0.78
+     ]
+    ]
+   }
+  }
+ },
+ "muzzle": [
+  [
+   0.0,
+   0.1473,
+   -0.3527
+  ]
+ ],
+ "exhaust": [
+  0.0,
+  0.1473,
+  0.5398
+ ]
+}

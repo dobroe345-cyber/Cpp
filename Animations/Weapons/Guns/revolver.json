@@ -1,0 +1,240 @@
+{
+ "item": "revolver",
+ "name": "Револьвер",
+ "model": "models/Weapons/Guns/revolver_anim.glb",
+ "model_low": "models/Weapons/Guns/revolver_anim_low.glb",
+ "data": "revolver.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 0,
+   "tp": 284038,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 27768,
+   "tp": 320074,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "Draw": {
+   "name": "достать",
+   "dur": 0.58,
+   "frames": 36,
+   "loop": false,
+   "events": {
+    "grab": 0.29,
+    "ready": 0.4
+   },
+   "fp": 54824,
+   "tp": 355186,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "Fire": {
+   "name": "выстрел",
+   "dur": 0.66,
+   "frames": 41,
+   "loop": false,
+   "events": {
+    "shot": 0.05,
+    "next": 0.34
+   },
+   "fp": 80456,
+   "tp": 388450,
+   "parts": [
+    "Cylinder",
+    "Hammer",
+    "Trigger",
+    "Rounds",
+    "Holes",
+    "Loader"
+   ],
+   "fp_parts": 109648,
+   "tp_parts": 426334,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "AimIdle": {
+   "name": "прицел",
+   "dur": 2.8,
+   "frames": 35,
+   "loop": true,
+   "events": {},
+   "fp": 113092,
+   "tp": 429778,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "AimFire": {
+   "name": "выстрел с прицелом",
+   "dur": 0.66,
+   "frames": 41,
+   "loop": false,
+   "events": {
+    "shot": 0.05,
+    "next": 0.34
+   },
+   "fp": 138012,
+   "tp": 462118,
+   "parts": [
+    "Cylinder",
+    "Hammer",
+    "Trigger",
+    "Rounds",
+    "Holes",
+    "Loader"
+   ],
+   "fp_parts": 167204,
+   "tp_parts": 500002,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      99
+     ]
+    ]
+   }
+  },
+  "Reload": {
+   "name": "перезарядка",
+   "dur": 2.4,
+   "frames": 145,
+   "loop": false,
+   "events": {
+    "open": 0.21,
+    "eject": 0.53,
+    "loaded": 1.38,
+    "shut": 1.865,
+    "ready": 2.1
+   },
+   "fp": 170648,
+   "tp": 503446,
+   "parts": [
+    "Cylinder",
+    "Rounds",
+    "Holes",
+    "Loader",
+    "Crane"
+   ],
+   "fp_parts": 273888,
+   "tp_parts": 637426,
+   "hidden": {
+    "Loader": [
+     [
+      -1,
+      0.62
+     ],
+     [
+      1.4,
+      99
+     ]
+    ],
+    "Rounds": [
+     [
+      0.52,
+      1.39
+     ]
+    ]
+   }
+  }
+ },
+ "muzzle": [
+  [
+   0.0,
+   0.0543,
+   -0.2181
+  ]
+ ]
+}
