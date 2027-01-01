@@ -1,0 +1,4 @@
+Where the sounds of this folder come from
+furnace_door: a recording, CC0 (public domain), opengameart.org, page 100-cc0-sfx (metal_12)
+Everything else: made with ElevenLabs sound effects (paid plan)
+The player chose every one of them by ear. The steps are cut out of one walk each.

@@ -1147,9 +1147,8 @@ var tries=0,iv=setInterval(function(){if(window.G[11]||++tries>60){clearInterval
 (function(){var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;var AC;
 try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){return;}}
 try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}   /* iOS 17+: the sound is heard with the silent switch on */
-/* surfaces (the game sends the index): 0 grass, 1 sand, 2 snow, 3 concrete (road / monument yard); STP: the loops of the steps, a walking and a running one for every surface (none now).
-   Version 61: every sound was taken out to be made anew, one by one; what stays is the building, the upgrades and the music of the menu. A new sound: its files into sounds/fx and a line in FX */
-var SFS=['grass','sand','snow','concrete'],STP=[],N=['place','up_wood','up_stone','up_metal','up_hqm'],B={},L={},EV=0,I={};
+/* here are the building, the upgrades and the music of the menu; every other sound is in FX below (the player chose them one by one) */
+var N=['place','up_wood','up_stone','up_metal','up_hqm'],B={},L={},EV=0,I={};
 /* one-shot samples: the silence before the hit is cut off, the level is brought to a common peak (the files come from different recordings) */
 var TG={up_wood:.85,up_stone:.85,up_metal:.85,up_hqm:.85};
 function prep(n,b){if(TG[n]===undefined&&n!=='place')return;var d=b.getChannelData(0),k,pk=0,f=-1,a;for(k=0;k<d.length;k++){a=d[k]<0?-d[k]:d[k];if(a>pk)pk=a;if(f<0&&a>.004)f=k;}
@@ -1170,31 +1169,31 @@ if(AC.state==='running'){unl=true;warm();}}catch(e){}musicSync();}
 ['touchstart','touchend','pointerdown','pointerup','mousedown','mouseup','click','keydown'].forEach(function(t){document.addEventListener(t,kick,{passive:true,capture:true});window.addEventListener(t,kick,{passive:true,capture:true});});
 AC.onstatechange=function(){if(AC.state!=='running')unl=false;else{musicSync();warm();}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden){unl=false;kick();}});
-function mk(n){var g=AC.createGain();g.gain.value=0;g.connect(SG);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;var q=FLP[n];if(q){s.loopStart=q[0];s.loopEnd=q[1];}s.connect(g);s.start(0,q?q[0]:0);return L[n]={g:g,t:0};}
-/* every loop (steps, bushes, morning / evening) starts running silently as soon as it is decoded and the sound is allowed: a step is then only a fade, it is heard at once */
-function warm(){if(AC.state!=='running')return;var i,n;for(i=0;i<STP.length;i++){n=STP[i];if(B[n]&&!L[n])mk(n);}['bush','morning','evening'].forEach(function(n){if(B[n]&&!L[n])mk(n);});}
-function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n]||mk(n);if(l.t===v)return;var up=v>l.t;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,up?.022:.09);}
+function mk(n){var g=AC.createGain();g.gain.value=0;g.connect(SG);var s=AC.createBufferSource();s.buffer=B[n];s.loop=true;var q=FLP[n];if(q){s.loopStart=q[0];s.loopEnd=q[1];}s.connect(g);s.start(0,q?q[0]:0);return L[n]={g:g,t:0,s:s,q:0};}
+/* every loop starts running silently as soon as it is decoded and the sound is allowed: then it is only a fade */
+function warm(){if(AC.state!=='running')return;['amb_day','amb_night'].forEach(function(n){if(B[n]&&!L[n])mk(n);});}
+function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;var l=L[n]||mk(n);if(l.t===v)return;var up=v>l.t;if(!v)l.q=AC.currentTime;l.t=v;l.g.gain.setTargetAtTime(v,AC.currentTime,up?.022:.09);}
 /* everything one-shot goes through a limiter: no clipping when several overlap */
 var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(SG);
 function once(n,v,r){if(!B[n]||AC.state!=='running')return false;var o=I[n]||{off:0,g:1},g=AC.createGain();g.gain.value=v*o.g;g.connect(OUT);var s=AC.createBufferSource();s.buffer=B[n];if(r)s.playbackRate.value=r;s.connect(g);s.start(0,o.off);return true;}
-/* the recorded sounds (sounds/fx): event -> [file, how many takes, level]. The takes change at random and never repeat twice in a row. They are fetched after the world is ready, three at a time; an event without a line here is silent */
-var FX={},FQ=[],FLP={};   /* FQ: loops to fetch too; FLP: a loop with its seam inside the file: name -> [start, end] */
+/* the sounds the player chose (sounds/fx): event -> [file, how many takes, level (or a level for every take)]. The takes change at random and never repeat twice in a row. They are fetched after the world is ready, three at a time; an event without a line here is silent */
+var FX={3:['rock_hit',1,1.13],5:['swing',3,[.26,.7,.34]],6:['cactus',1,1.14],7:['drink',1,.68],9:['rock_star',1,.63],10:['rock_break',1,.99],15:['tree_crack',1,.71],17:['log_knock',1,.74],18:['door_open',2,[.71,.72]],19:['door_knock',1,.9],20:['furnace_on',2,[.64,1.38]],21:['furnace_off',1,.48],23:['door_locked',1,.78],25:['door_shut',2,[.75,.89]],26:['pickup',2,[.47,.44]],27:['hit_thatch',1,.66],28:['hit_wood',2,[.94,.91]],31:['break_thatch',1,1.36],32:['break_wood',2,[.92,1.06]],33:['break_brick',1,1.31],34:['break_metal',1,.89],35:['lock_put',1,.87],36:['cup_open',1,.64],37:['cup_close',1,.57],38:['crate_open',1,.62],39:['furnace_door',1,.59],40:['land',2,[.47,.54]],41:['jump',2,[.33,.31]],42:['step_grass',6,.36],43:['step_sand',6,.36],44:['step_snow',6,.36],45:['step_road',6,.56],50:['bush',1,.45]},
+FQ=['furnace_loop','amb_day','amb_night'],FLP={furnace_loop:[.1,9.5],amb_day:[.1,13.6],amb_night:[.1,13.6],bush:[.1,1.92]};   /* FQ: loops to fetch too; FLP: a loop with its seam inside the file: name -> [start, end] */
 Object.keys(FX).forEach(function(k){var a=FX[k],i;for(i=1;i<=a[1];i++){var n=a[1]>1?a[0]+'_'+i:a[0];if(TG[n]===undefined){TG[n]=0;FQ.push(n);}}});
 function fxLoad(){var n=FQ.shift();if(!n)return;var x=new XMLHttpRequest();x.open('GET','sounds/fx/'+n+'.mp3');x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300){DQ.push([n,x.response]);dpump();}fxLoad();};x.onerror=fxLoad;x.send();}
 (function w(k){if(window.TRDY||k>40)setTimeout(function(){fxLoad();fxLoad();fxLoad();},900);else setTimeout(function(){w(k+1);},500);})(0);
-function fx(id){var a=FX[id];if(!a)return false;var k=1;if(a[1]>1){k=1+Math.floor(Math.random()*(a[1]-(a[3]?1:0)));if(a[3]&&k>=a[3])k++;}if(!once(a[1]>1?a[0]+'_'+k:a[0],a[2],(a[4]||1)*(.96+Math.random()*.08)))return false;a[3]=k;window.LFX=[id,a[0],k];return true;}
-window.audioFire=function(v){vol('furnace_loop',v);};   /* the nearest burning furnace */
-/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a heavy tree hits the ground, 17 a light tree / a rolling log knocks, 18 a door opens, 19 a knock on a door, 20 a furnace is lit, 21 it goes out, 22 a lock, 23 a locked door is tried, 24 a door is closed, 25 it has shut, 26 something picked up / thrown away, 27..30 an axe hits a building of thatch / wood / stone / metal, 31..34 a piece of it breaks (29: the pick on a rock), 35 a lock is put on, 36 / 37 the wardrobe opens / closes, 38 a crate opens, 39 the hatch of a furnace, 40 he lands, 41 he jumps */
+function fx(id,m){var a=FX[id];if(!a)return false;var k=1;if(a[1]>1){k=1+Math.floor(Math.random()*(a[1]-(a[3]?1:0)));if(a[3]&&k>=a[3])k++;}if(!once(a[1]>1?a[0]+'_'+k:a[0],(a[2].length?a[2][k-1]:a[2])*(m||1),.96+Math.random()*.08))return false;a[3]=k;window.LFX=[id,a[0],k];return true;}
+window.audioFire=function(v){vol('furnace_loop',v*2.6);};   /* the nearest burning furnace */
+/* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a heavy tree hits the ground, 17 a light tree / a rolling log knocks, 18 a door opens, 19 a knock on a door, 20 a furnace is lit, 21 it goes out, 22 a lock, 23 a locked door is tried, 24 a door is closed, 25 it has shut, 26 something picked up / thrown away, 27..30 an axe hits a building of thatch / wood / stone / metal, 31..34 a piece of it breaks (29: the pick on a rock), 35 a lock is put on, 36 / 37 the wardrobe opens / closes, 38 a crate opens, 39 the hatch of a furnace, 40 he lands, 41 he jumps, 42..45 a step on grass / sand / snow / a hard floor, 46..49 the same when he sneaks, 50 a bush is chopped */
 window.audioEvent=function(id){EV++;if(AC.state!=='running')return;
-try{if(fx(id))return;if(id===1)once('place',.9);else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}}catch(e){}};
-var GN={};   /* the level of a loop relative to the others */
+try{if(id>=42&&id<=49){fx(id>45?id-4:id,id>45?.45:LS[1]>1?1.45:1);return;}if(fx(id))return;if(id===1)once('place',.9);else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}}catch(e){}};
 var LS=[0,0];
-window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];
-var cur=sp?(sp>1?'run_':'walk_')+SFS[su]:'';
-for(var i=0;i<STP.length;i++){var n=STP[i];vol(n,n===cur?(sp>1?.9:.8)*(GN[n]||1):0);}
-vol('bush',bu&&sp?.7:0);if(jm)fx(41);
-var d1=Math.abs(td-.12);d1=Math.min(d1,1-d1);var d2=Math.abs(td-.52);d2=Math.min(d2,1-d2);
-vol('morning',Math.max(0,1-d1/.2)*.45);vol('evening',Math.max(0,1-d2/.3)*.45);};
+/* su surface, sp 0 stands / 1 walks / 2 runs, bu in a bush, td time of day (0 sunrise, .25 noon, .5 sunset, .75 midnight), jm he jumps */
+window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];var b=L.bush;
+if(bu&&sp&&b&&!b.t&&AC.currentTime-b.q>.5){try{b.s.stop();}catch(e){}b.g.disconnect();delete L.bush;}   /* into a bush: the rustle from its beginning */
+vol('bush',bu&&sp?.3:0);if(jm)fx(41);
+var d=Math.max(0,Math.min(1,Math.sin(td*6.2832)/.3));   /* the birds fade at sunset, the crickets come in */
+vol('amb_day',Math.sqrt(d)*.68);vol('amb_night',Math.sqrt(1-d)*.4);};
 /* menu music: one long file, decoded when the menu is on screen, started by the first tap (the browser does not allow sound before it), faded out when the game opens; the memory is given back then */
 var MB=null,MS=null,MN=null,mOff=false,mLoad=0;
 function musicLoad(){if(mLoad||!window.MENU||!window.SU||!window.SU.music)return;mLoad=1;var x=new XMLHttpRequest();x.open('GET',window.SU.music);x.responseType='arraybuffer';
@@ -1205,7 +1204,7 @@ function musicSync(){try{var want=!!window.MENU&&!mOff;
  else if(!want)MB=null;}catch(e){}}
 window.audioMusic=function(on){mOff=!on;musicSync();};
 setTimeout(musicLoad,600);setTimeout(musicLoad,3000);
-window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},last:function(){return LS;},names:function(){return Object.keys(B);},info:function(){return I;}};   /* for the tests */
+window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},last:function(){return LS;},names:function(){return Object.keys(B);},info:function(){return I;},vols:function(){var o={},k;for(k in L)o[k]=L[k].t;return o;},fx:function(){return FX;}};   /* for the tests */
 })();
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
@@ -1984,6 +1983,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'62',d:'1 января',a:['36 новых звуков, которые ты выбрал: добыча, поломка построек, двери, печь, шкаф, ящики, шаги, природа','Шаги звучат в такт: ходьба, бег и тихо, если присесть']},
 {v:'61',d:'1 января',a:['Замок сразу заперт: ты открываешь свою дверь как обычно, а другие войти не могут','«Отпереть для всех» в меню двери: дверь сможет открыть любой, пока не запрёшь снова'],f:['Старые звуки убраны, новые делаем заново по одному. Пока остались стройка, улучшение и музыка в меню']},
  {v:'60',d:'1 января',a:['Новые звуки: топор по дереву, двери, стук, замок, шкаф, ящики, печь, прыжок и приземление, падение дерева','Удар и поломка звучат по-разному: солома, дерево, камень, металл','Горящая печь потрескивает, когда стоишь рядом']},
  {v:'59',d:'1 января',a:['Стройка: деталь ставится туда, куда смотришь. Смотришь вниз — стена встаёт перед тобой, смотришь выше — дальше','ХП у стен, дверей, шкафа и всего построенного: удар топором снимает 1 ХП, полоска видна только после удара','Дверь с топором в руках больше не открывается ударом: для этого есть кнопка «Открыть»','Гниение: начинается ровно через 5 минут и отнимает по 2–3 ХП, у улучшенных стен по 5–7. Без шкафа гниёт быстрее','Забрал ресурсы из шкафа — дом сразу без защиты','Устаёшь только от прыжков на бегу. Стоя и шагом прыжок всегда полный','Деревья и руда больше не вырастают внутри дома и не выталкивают сквозь стены']},

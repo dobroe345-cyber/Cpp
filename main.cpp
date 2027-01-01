@@ -2755,7 +2755,9 @@ static void update(float dt) {
     int rt0, rt1, rt2; roadT(px, pz, rt0, rt1, rt2);   // asphalt of a road or the yard of a monument / platform = concrete (surface 3); trails stay dirt
     int a0 = ugDeep(py) ? 1 : (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
-    if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); } }
+    if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); }
+    static float sd = .55f; float mv = fminf(hypotf(px - ox, pz - oz), .5f);   // the steps: one event for every stride (longer at a run, short when he sneaks): 42..45 on grass / sand / snow / a hard floor, 46..49 the same when he sneaks
+    if (!a1) sd = grd ? .55f : .25f; else if (wetK < .4f && !lad) { sd += mv/(.9f + .21f*mv/fmaxf(dt, 1e-3f)); if (sd >= 1.f) { sd = 0.f; sfx((crK > .5f ? 46 : 42) + (gy > tm + .3f && !natOn && ugP < 0 ? 3 : a0)); } } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
   { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
@@ -4401,7 +4403,7 @@ static void act() {
     int got = (ty == 1 ? 10 : 8)*m + (tierDown ? (ty == 1 ? 14 : 12) : 0); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
     note(bonus ? 2 : 1, ty == 1 ? 1 : ty == 5 ? 5 : 6, got); if (tierDown && !last) sfx(10);
   }
-  sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? (kd == 2 ? 6 : 2) : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
+  if (last && ty < 20) sfx(10); sfx(bonus ? (ty >= 20 ? 8 : 9) : ty < 20 ? 3 : kd == 2 ? 6 : kd == 1 ? 50 : 2);   // 10 the rock breaks; the blow itself: 2 axe in wood, 3 pick on a rock, 6 cactus, 50 a bush; 8 right on the red X, 9 on the star (instead of the usual one)
 }
 static void useAct() {   // «Использовать»: opens / closes the door the player looks at, drinks from the water in front of him, whatever he holds
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
