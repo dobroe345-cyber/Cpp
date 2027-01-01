@@ -367,7 +367,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #mn .chip{display:inline-block;margin-right:calc(var(--u)*.45);padding:calc(var(--u)*.2) calc(var(--u)*.7);background:#2a56a8;color:#fff;font-size:max(10px,calc(var(--u)*.95));font-weight:600;letter-spacing:.03em;border-radius:calc(var(--u)*.25);line-height:1.35}
 #mn .mver{position:absolute;left:max(5vw,calc(var(--sl) + 2vw));bottom:calc(var(--u)*3.2);font-size:max(10px,calc(var(--u)*1));letter-spacing:.12em;color:#8d8d8d;text-transform:uppercase}
 #mn .mpan{position:absolute;right:max(4vw,calc(var(--sr) + 2vw));bottom:calc(var(--u)*7);max-height:calc(100% - var(--u)*10);overflow:auto;width:calc(var(--u)*37);max-width:90vw;padding:calc(var(--u)*2.4);background:rgba(8,10,12,.84);border-top:calc(var(--u)*.3) solid #d4382c;transform:translateY(calc(var(--u)*1.5));transition:transform .4s}
-#mn #ms2.on .mpan{transform:none}
+#mn #ms2.on .mpan{transform:none}#mn #ms2.on{pointer-events:none}#mn #ms2.on .mpan{pointer-events:auto}
 #mn .mpk{font-size:max(10px,calc(var(--u)*1));letter-spacing:.22em;text-transform:uppercase;color:#a0a0a0}
 #mn .mpn{font-size:calc(var(--u)*2.7);font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1;margin:calc(var(--u)*.6) 0 calc(var(--u)*1)}
 #mn .mpt{font-size:calc(var(--u)*1.3);line-height:1.45;color:#cfcfcf;margin-bottom:calc(var(--u)*1.8);letter-spacing:.02em}
@@ -537,6 +537,7 @@ body.crf #bar,body.crf #stats,body.crf #invb{display:none!important}
 #ilc{display:none!important}#iqc{left:calc(50% - 193px*var(--k));right:calc(50% - 193px*var(--k));top:calc(var(--st) + 150px*var(--k));bottom:calc(var(--sb) + 330px*var(--k))}}
 /* the button of the door / thing under the crosshair (tap: open, hold: the round menu) and the name of the thing under the crosshair */
 #opn{position:fixed;z-index:3;right:calc(var(--sr) + 234px*var(--k));bottom:calc(var(--sb) + var(--lf)*1.6 + 100px*var(--k));width:calc(58px*var(--k));height:calc(58px*var(--k));border-radius:calc(14px*var(--k));padding:0;border:0;background:rgba(40,46,50,.62);color:#fff;visibility:hidden}
+#tgd{position:fixed;z-index:2;left:calc(50% + 15px*var(--k));top:calc(50% + 9px*var(--k));font:700 calc(13px*var(--k))/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;display:none}#tgd.sh{display:block}body.inv #tgd,body.ledit #tgd{display:none}body.pol:not(.ledit) #wmb{display:none}
 #opn.sh,body.ledit #opn{visibility:visible}#opn b{transition:opacity .12s}#opn.bsy b{opacity:.35}#opn.dn{background:rgba(222,226,228,.85);color:#14181b}
 #opn b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3px*var(--k));line-height:1}#opn i.ic{width:calc(29px*var(--k));height:calc(29px*var(--k))}
 #opn span{font:700 calc(9.5px*var(--k))/1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
@@ -603,11 +604,12 @@ body.ledit #lbar{display:flex}body.ledit #lbar.thru{opacity:.25;pointer-events:n
 <section id="ms1" class="msc on">
  <div class="mtop"><div class="mlogo">FUST</div><div class="mnav"><button class="mnb on" id="mnh" type="button">Главная</button><button class="mnb" id="mnp" type="button">Играть</button></div><button class="mset" id="mset" type="button" aria-label="Настройки звука"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7l-1.2-1.2a3.3 3.3 0 0 0 0-4.6zM17.6 6a8.6 8.6 0 0 1 0 12l-1.2-1.2a6.9 6.9 0 0 0 0-9.6z"/></svg></button></div>
  <div class="mbr">
-  <div class="mtabs"><button class="mtab on" id="mto" type="button">Официальные<i>1</i></button><button class="mtab" id="mtm" type="button">Модифицированные<i>0</i></button></div>
+  <div class="mtabs"><button class="mtab on" id="mto" type="button">Официальные<i>2</i></button><button class="mtab" id="mtm" type="button">Модифицированные<i>0</i></button></div>
   <div class="mtb">
    <div class="mlh"><span>Название</span><span>Режим</span><span>Игроки</span><span>Пинг</span></div>
    <div id="mro">
     <button class="mrow" id="mrow" type="button"><div><div class="mrn" id="mrn"></div><div class="mtg"><span>Ванильный</span><span>Остров</span><span>Процедурная карта</span></div></div><span class="mmd">Оригинальный</span><div class="mrc">1 / 1</div><div class="mrc mpg2" id="mping">—</div></button>
+    <button class="mrow" id="mrowp" type="button"><div><div class="mrn">[RU] FUST · ПОЛИГОН</div><div class="mtg"><span>Тренировка</span><span>Мишени</span><span>Бессмертие</span></div></div><span class="mmd">Тестовый</span><div class="mrc">1 / 1</div><div class="mrc mpg2" id="mpingp">—</div></button>
    </div>
    <div id="mrm" style="display:none">
     <button class="mrow soon" type="button" tabindex="-1"><div><div class="mrn">[RU] FUST · ХАРДКОР</div><div class="mtg"><span>Холод</span><span>Смерть</span><span>Скоро</span></div></div><span class="mmd g">Скоро</span><div class="mrc">—</div><div class="mrc">—</div></button>
@@ -629,14 +631,14 @@ body.ledit #lbar{display:flex}body.ledit #lbar.thru{opacity:.25;pointer-events:n
 </section>
 <section id="ms2" class="msc">
  <div class="mpan"><div class="mpk">Сервер</div><div class="mpn" id="mpn"></div>
-  <div class="mpt">Одиночный остров для выживания: добывай ресурсы, строй, исследуй дороги и монументы. Сначала мир и карта загружаются заранее, потом сразу идёт подключение — в игре ждать не придётся.</div>
-  <div class="mpg"><div><span>Игроки</span><b>1 / 1</b></div><div><span>Режим</span><b>Выживание</b></div><div><span>Карта</span><b>Процедурная</b></div><div><span>Теги</span><b><span class="chip" style="display:inline-block;margin:0">PvE</span></b></div></div>
+  <div class="mpt" id="mpt">Одиночный остров для выживания: добывай ресурсы, строй, исследуй дороги и монументы. Сначала мир и карта загружаются заранее, потом сразу идёт подключение — в игре ждать не придётся.</div>
+  <div class="mpg"><div><span>Игроки</span><b>1 / 1</b></div><div><span>Режим</span><b id="mpm">Выживание</b></div><div><span>Карта</span><b id="mpk">Процедурная</b></div><div><span>Теги</span><b><span class="chip" style="display:inline-block;margin:0">PvE</span></b></div></div>
   <button class="mbtn mgo" id="mgo" type="button">Загрузить</button><button class="mbtn mback" id="mbk" type="button">Назад</button>
  </div>
 </section>
 <section id="ms3" class="msc">
  <div class="c3l"><div class="c3n" id="c3n"></div>
-  <div class="c3g"><div><span>Игроки</span><b>1/1</b></div><div><span>Режим</span><b>Выживание</b></div><div><span>Карта</span><b>Процедурная карта</b></div><div><span>Теги</span><b><span class="chip" style="margin:0">PvE</span></b></div></div>
+  <div class="c3g"><div><span>Игроки</span><b>1/1</b></div><div><span>Режим</span><b id="c3md">Выживание</b></div><div><span>Карта</span><b id="c3mk">Процедурная карта</b></div><div><span>Теги</span><b><span class="chip" style="margin:0">PvE</span></b></div></div>
   <div class="c3tip"><svg viewBox="0 0 24 24" fill="none" stroke="#d9d9d9" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.4" r=".6" fill="#d9d9d9"/></svg><span id="c3t"></span></div>
  </div>
  <div class="c3r"><button class="c3x" id="c3x" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M8 12h10"/></svg><span id="c3xt">Отмена</span></button>
@@ -697,7 +699,7 @@ function gqSet(i,keep,o){if(!GQL[i])i=GDEF;o=gqClean(i,o);var q=GQL[i].q.map(fun
 <button id="jump" class="mv" data-k="jump"><b><i class="ic i-jump"></i></b></button>
 <button id="hit" class="mv" data-k="hit"><b><img src="icons/gun_icons/Tools/stone_axe.png" draggable="false"></b></button>
 <button id="use" class="mv" data-k="use"><b><i class="ic i-hand"></i></b></button>
-<button id="opn" class="mv" data-k="opn"><b><i class="ic"></i><span>Открыть</span></b></button><div id="opt"></div><div id="hpb"><span></span><u><i></i></u><b></b></div><div id="tst"></div>
+<button id="opn" class="mv" data-k="opn"><b><i class="ic"></i><span>Открыть</span></b></button><div id="opt"></div><div id="hpb"><span></span><u><i></i></u><b></b></div><div id="tgd"></div><div id="tst"></div>
 <button id="spr" class="mv" data-k="spr"><b><i class="ic i-run"></i></b></button>
 <button id="crh" class="mv" data-k="crh"><b><i class="ic i-crouch"></i></b></button>
 <div id="bar" class="mv" data-k="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
@@ -1345,6 +1347,8 @@ if(q){cfg.seed=+q[1];cfg.rand=false;}else if(cfg.rand||!(cfg.seed>0))cfg.seed=rn
 function push(){window.WC=[cfg.seed,SZ[cfg.size]||1.4,cfg.plat,cfg.loops,cfg.trails];}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
 push();
+/* the training ground: a world of its own (the settings of the island are not touched), always day, nobody dies; ?poly=1 opens it without the menu */
+window.polyOn=function(){window.POLY=1;window.WC=[65001,1,0,0,0,1];window.IMM=1;if(window.TOD===undefined)window.TOD=.35;document.body.classList.add('pol');if(window.polyKit)window.polyKit();};
 var wm=$('wm'),seed=$('wseed'),pl=$('wpl'),tr=$('wtr'),rd=$('wrand');
 function seg(id,v){var b=$(id).children,i;for(i=0;i<b.length;i++)b[i].classList.toggle('on',+b[i].dataset.v===v);}
 function ui(){seed.value=cfg.seed;seg('wsz',cfg.size);seg('wlp',cfg.loops);pl.value=cfg.plat;tr.value=cfg.trails;rd.checked=!!cfg.rand;
@@ -1362,7 +1366,7 @@ pl.addEventListener('input',function(){cfg.plat=+pl.value;$('wplo').textContent=
 tr.addEventListener('input',function(){cfg.trails=+tr.value;$('wtro').textContent=cfg.trails;});
 $('wgo').addEventListener('click',function(){var s=parseInt(seed.value,10);cfg.seed=s>=0&&s<=999999999?s:rnd();cfg.rand=rd.checked;push();save();close();
 $('wgen').classList.add('on');requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){G[12]=1;},30);});});});
-window.worldReady=function(s,np,rk,tk){window.WRD=1;$('wgen').classList.remove('on');cfg.seed=s;window.WSEED=s;if(window.mkLoad)window.mkLoad(s);
+window.worldReady=function(s,np,rk,tk){window.WRD=1;$('wgen').classList.remove('on');if(!window.POLY)cfg.seed=s;window.WSEED=s;if(window.mkLoad)window.mkLoad(s);
 $('winfo').textContent='Сид '+s+' · платформ '+np+' · дорог '+(rk/1000).toFixed(1)+' км · троп '+(tk/1000).toFixed(1)+' км';};
 })();
 (function(){var gm=document.getElementById('gm'),cats=document.getElementById('gcats'),R=document.getElementById('gsr'),cur='gfx',gi=GDEF,go={},gt=0;
@@ -1692,6 +1696,7 @@ function upDraw(){if(!bx||bx.t!==12)return;var u=upOf(bx.id),h;if(!u)h='<span>Ш
   if(h!==upS){upS=h;$('ibn').innerHTML=h;$('ibn').classList.toggle('bad',!!u&&!(upLeft(u)>0));}}
 /* struck a piece of a building: what is left of it, for a few seconds after the blow */
 var hpb=$('hpb'),hpT=0,HPN=['Фундамент','Стена','Дверной проём','Стена с окном','Полстены','Низкая стена','Потолок','Дверь','Треуг. фундамент','Треуг. потолок','Двойной проём','Двойная дверь','Шкаф','Печь','Спальник'],HPT=['солома','дерево','камень','металл','МВК'];
+window.tgtShow=function(d){var e=$('tgd');if(d>0)e.textContent=d.toFixed(1).replace('.',',')+' м';e.classList.toggle('sh',d>0);};   /* the training ground: how far the figure under the crosshair is */
 window.hpShow=function(t,tier,hp,mx){hpb.children[0].textContent=(HPN[t]||'')+(t===7||t>10?'':' · '+HPT[tier]);hpb.children[1].firstChild.style.width=(hp/mx*100).toFixed(1)+'%';hpb.children[2].textContent=hp+' / '+mx;hpb.classList.toggle('low',hp<mx*.3);hpb.classList.add('sh');clearTimeout(hpT);hpT=setTimeout(function(){hpb.classList.remove('sh');},3500);};
 window.gameNote=function(k,id,n){if(k===3)NF.add('+','water','Вода',n,'b');else NF.add('+',IT[RID[id]].i,NMR[RID[id]],n,'g',k===2?'в цель':'');};
 function things(now){var k,l;if(now-upT>=1000)upTick(now);for(k in BOX)if(BOX[k].on)smelt(BOX[k],now);
@@ -1725,6 +1730,7 @@ window.THG={sackTake:function(id){var e=SK[id];if(!e)return;if(!canTake(e.id)){t
  bags:function(){return bags.slice().sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||a.n-b.n;});},pickup:function(id,t){if(!this.info(id,t).room){toast('Нет места в инвентаре');return;}window.UC.push([id,4]);},box:function(id){return BOX[id];},put:toBox,get:toInv,queue:function(){return TQ.slice();},loot:lootOf,frac:function(f){frac=f;qs();}};
 window.invClose=function(){if(open)set(false);};
 window.jumpRest=function(k){var j=$('jump');window.JF=k;j.classList.toggle('tir',k>.02);j.style.setProperty('--jr',(1-k).toFixed(2));};   /* how much of the strength of the jump is back: the ring round the button */
+window.polyKit=function(){S[GN+4]='iron_axe';S[GN+5]='iron_pickaxe';['stone_pickaxe','double_door','wardrobe','furnace','sleeping_bag','lock'].forEach(function(t,k){if(!S[18+k])S[18+k]=t;});window.RS=[5000,5000,5000,5000,5000,0,0,0];sync();};   /* the training ground: every tool there is and a lot of material */
 window.INV={slots:S,qty:Q,pick:pick,snd:sgOf,items:IT,mv:mv,give:give,open:function(){return open;}};   /* for tests */
 window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();
@@ -1912,18 +1918,21 @@ $('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$(
 var bl=mn.querySelectorAll('.mb'),bi=Math.floor(Math.random()*BG.length),bt=0,cur=0,tm=0;
 function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();function sw(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;}im.onload=function(){if(im.decode)im.decode().then(sw,sw);else sw();};im.onerror=function(){};im.src=s;}
 nextBg();tm=setInterval(nextBg,9000);
-function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2);}
-$('mrow').addEventListener('click',function(){show(2);});
+function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2&&!srv);$('mrowp').classList.toggle('sel',n===2&&!!srv);}
+/* the two servers: the island and the training ground (a small flat yard with figures to try weapons, tools and animations on) */
+var srv=0,SV=[[NAME,$('mpt').textContent,'Выживание','Процедурная','Процедурная карта'],['[RU] FUST · ПОЛИГОН','Небольшая площадка, чтобы проверять оружие, инструменты и анимации. Персонажи стоят и ходят вправо-влево на 10, 20, 30 и 50 метрах, рядом деревья и руда, сзади стены из всех материалов. Всегда день, умереть нельзя.','Тренировка','Полигон','Полигон']];
+function pickS(k){srv=k;var v=SV[k];$('mpn').textContent=$('c3n').textContent=v[0];$('mpt').textContent=v[1];$('mpm').textContent=$('c3md').textContent=v[2];$('mpk').textContent=v[3];$('c3mk').textContent=v[4];}
+$('mrow').addEventListener('click',function(){pickS(0);show(2);});$('mrowp').addEventListener('click',function(){pickS(1);show(2);});
 /* the home page and the server list are two pages of the same screen */
 function home(h){mn.classList.toggle('home',!!h);$('mnh').classList.toggle('on',!!h);$('mnp').classList.toggle('on',!h);if(h&&mn.classList.contains('c2'))show(1);}
-$('mnh').addEventListener('click',function(){home(1);});$('mnp').addEventListener('click',function(){home(0);});$('mhgo').addEventListener('click',function(){home(0);show(2);});
+$('mnh').addEventListener('click',function(){home(1);});$('mnp').addEventListener('click',function(){home(0);});$('mhgo').addEventListener('click',function(){home(0);pickS(0);show(2);});
 $('mset').addEventListener('click',function(){if(window.gfxOpen)window.gfxOpen();});
 /* the two categories: official (our server) and modified (what is coming: hardcore with cold and death) */
 function tab(m){$('mto').classList.toggle('on',!m);$('mtm').classList.toggle('on',!!m);$('mro').style.display=m?'none':'';$('mrm').style.display=m?'':'none';if(m&&mn.classList.contains('c2'))show(1);}
 $('mto').addEventListener('click',function(){tab(0);});$('mtm').addEventListener('click',function(){tab(1);});
 /* ping: the time of a small request to the server this page comes from (the best of three) */
 (function(){var best=1e9,n=0,e=$('mping');function one(){var t=performance.now();fetch(location.pathname||'./',{method:'HEAD',cache:'no-store'}).then(function(){var d=performance.now()-t;if(d<best)best=d;if(++n<3)setTimeout(one,150);else done();}).catch(function(){if(++n<3)setTimeout(one,150);else done();});}
-function done(){if(best>=1e9)return;var v=Math.max(1,Math.round(best));e.textContent=v;e.classList.add(v<80?'ok':v<160?'mid':'bad');}
+function done(){if(best>=1e9)return;var v=Math.max(1,Math.round(best));[e,$('mpingp')].forEach(function(q){q.textContent=v;q.classList.add(v<80?'ok':v<160?'mid':'bad');});}
 if(window.fetch&&window.performance)setTimeout(one,300);})();
 $('mbk').addEventListener('click',function(){show(1);});
 $('c3x').addEventListener('click',function(){location.reload();});
@@ -1946,9 +1955,9 @@ function tick(){if(fin||errd)return;var el=Date.now()-t0,c=comps(),T=0,first=-1,
   if(all&&Date.now()-allT>=1500){phase=1;window.MAPOPEN=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,1400);return;}
  }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';if(window.FPSRUN){window.IMM=1;document.body.classList.add('tst');}mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);if(window.FPSRUN){window.FPSRUN=0;if(window.perfAuto)window.perfAuto();}},900);return;}
  ct=setTimeout(tick,90);}
-function go(){show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();}
+function go(){if(srv&&window.polyOn)window.polyOn();show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();}
 $('mgo').addEventListener('click',go);
-$('mhfp').addEventListener('click',function(){window.FPSRUN=1;home(0);go();});   /* the test: the same loading, then the game opens straight into the performance test (no HUD, immortal) */
+$('mhfp').addEventListener('click',function(){window.FPSRUN=1;pickS(0);home(0);go();});   /* the test: the same loading, then the game opens straight into the performance test (no HUD, immortal) */
 window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
 })();
 </script>
@@ -1986,6 +1995,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'65',d:'1 января',a:['Новый сервер «Полигон»: площадка, где можно проверять оружие, инструменты и анимации','Персонажи на 10, 20, 30 и 50 метрах: одни стоят, другие ходят вправо-влево и смотрят вперёд','Под прицелом видно, сколько метров до персонажа','Сзади стены из всех материалов: сломал — через несколько секунд вернутся']},
 {v:'64',d:'1 января',a:['У двери, двойной двери, шкафа, печи и спальника свой звук, когда их ставишь'],f:['Дверь сначала до конца открывается или закрывается, и только потом её можно тронуть снова','Звуки постройки и улучшения новые, сделаны специально для этой игры']},
 {v:'63',d:'1 января',a:['Шаги по постройкам: у соломы, дерева, камня, металла и МВК свой звук','Вещи в инвентаре звучат, когда их перекладываешь: инструменты, оружие, патроны, ресурсы, компоненты','Замок: когда запираешь или отпираешь, один короткий щелчок'],f:['На горах и скалах шаги звучат по камню, а не по траве','Прыжок стал громче']},
 {v:'62',d:'1 января',a:['41 новый звук, который ты выбрал: топор и кирка, поломка построек, двери, печь, шкаф, ящики, шаги, природа','Шаги звучат в такт: ходьба, бег и тихо, если присесть']},
@@ -2032,6 +2042,6 @@ var e=document.getElementById('mwn');if(!e)return;function li(a){return a.map(fu
 e.insertAdjacentHTML('beforeend',W.map(function(u,i){return '<div class="wnv"><div class="wnh"><b>Обновление '+u.v+(i?'':'<i>Новое</i>')+'</b><span>'+u.d+'</span></div>'+(u.a?'<div class="wnt">Добавлено</div><ul>'+li(u.a)+'</ul>':'')+(u.f?'<div class="wnt f">Исправлено</div><ul>'+li(u.f)+'</ul>':'')+'</div>';}).join(''));})();</script>
 <script>window.startGame=function(){if(window.GSTART)return;window.GSTART=Date.now();var e=document.createElement('script');e.src='game.js?v='+BV;e.onload=function(){window.GLOADED=1;};e.onerror=function(){fail('Файл game.js не найден.\nSettings → Pages → Source → GitHub Actions, затем запустите Deploy во вкладке Actions.');};document.body.appendChild(e);
  setTimeout(function(){if(hudEl().textContent.indexOf('Загрузка')===0)fail('Игра не запустилась за 45 секунд.\nПроверьте Settings → Pages → Source: GitHub Actions и вкладку Actions.');},45000);};
-if(!window.MENU)window.startGame();</script>
+if(!window.MENU){if(/[?&]poly=1/.test(location.search))window.polyOn();window.startGame();}</script>
 </body>
 </html>

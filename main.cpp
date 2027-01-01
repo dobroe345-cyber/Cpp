@@ -359,6 +359,14 @@ static float pn(float x, float z) {
   return (vn(ix,iz)*(1-fx) + vn(ix+1,iz)*fx)*(1-fz) + (vn(ix,iz+1)*(1-fx) + vn(ix+1,iz+1)*fx)*fz;
 }
 static float MS = 1.4f, bioRot = 0.f, WE = 616.f;   // map scale (1 = the original island), biome rotation, half-size of the world
+// The training ground (the server «Полигон» of the menu): a small flat island with a paved yard. Weapons, tools and animations are tried out here on the figures that stand and walk on it.
+static bool POLY = false; static const float PLH = 5.f, PLCZ = 6.f, PLHX = 18.f, PLHZ = 32.f, PLZ0 = 30.f;   // its height, the middle and the half sizes of the yard, the firing line (the distances are counted from it, towards -z)
+static float polR(float cu, float su) { return 80.f + 14.f*(pn(cu*2.1f + 5, su*2.1f + 5) - .5f) + 4.f*(pn(cu*7.f, su*7.f) - .5f); }   // the coast
+static float polSst(float a, float b, float x) { float t = fminf(1.f, fmaxf(0.f, (x - a)/(b - a))); return t*t*(3.f - 2.f*t); }
+static float polH(float x, float z) {
+  float r = hypotf(x, z), dc = polR(r > .01f ? x/r : 1.f, r > .01f ? z/r : 0.f) - r, h = -1.f + (PLH + 1.f)*polSst(-2.f, 27.f, dc) + (pn(x*.06f + 3, z*.06f) - .5f)*.7f*polSst(16.f, 30.f, dc) + fminf(fmaxf(dc, -60.f), 0.f)*.06f;
+  return h < -.2f ? -.2f + (h + .2f)*3.f : h;
+}
 // Biome weights: d = desert (0..1), w = winter (0..1). The two biomes have different shapes on purpose:
 //  - the desert is a wide wedge with straight rays that opens outwards from an apex lying 85 units * map scale from the centre,
 //  - the winter is a rounded, lobed patch (a snow cap) with a wobbly outline that sits near the coast on the opposite side of the island.
@@ -371,6 +379,7 @@ static float bnAt(float x, float z) {
   return bn - floorf(bn);
 }
 static void bioParts(float x, float z, float& d, float& w) {
+  if (POLY) { d = w = 0.f; return; }
   auto sm = [](float a, float b, float x) { float t=fminf(1.f,fmaxf(0.f,(x-a)/(b-a))); return t*t*(3.f-2.f*t); };
   float R0 = 85.f*MS, ad = (.23f - bioRot - .5f)*6.2832f, as = (.73f - bioRot - .5f)*6.2832f;
   float bd = bnAt(x - cosf(ad)*R0, z - sinf(ad)*R0);
@@ -394,7 +403,7 @@ static inline float rdg(float v) { v = 1.f - fabsf(2.f*v - 1.f); return v*v; }  
 // natural terrain, island radius ~330*MS. Pure function of (x,z) and the seed, so every chunk / lattice node agrees (no seams).
 // Layers: irregular coast -> plains / hill regions -> carved lowland valleys -> separate mountain massifs (ridged, domain warped,
 // varying height) cut by passes and gorges -> broken rock ledges and cliffs -> sea cliffs -> fine surface roughness.
-static float cliffAt(float x, float z) { float ang = atan2f(z, x); return fminf(1.f, fmaxf(0.f, (pn(cosf(ang)*2.3f + 11, sinf(ang)*2.3f + 11) - .48f)*7.f)); }   // 0..1: how much of a sea cliff the coast has at this bearing (same field as hgtB)
+static float cliffAt(float x, float z) { if (POLY) return 0.f; float ang = atan2f(z, x); return fminf(1.f, fmaxf(0.f, (pn(cosf(ang)*2.3f + 11, sinf(ang)*2.3f + 11) - .48f)*7.f)); }   // 0..1: how much of a sea cliff the coast has at this bearing (same field as hgtB)
 // The cliffs and mountains of the island project (terrain.cpp): they are "mesas" - flat-topped blocks with steep walls and squarish, sheared footprints whose edge is wobbled by noise - laid
 // over smooth relief noise (.44 m + .15 k + .7 n). Where they stand is unchanged: our massif masks say where the mountains are and how high, our rocky patches and sea cliffs where the outcrops are.
 // The old ridge detail, stepped ledges, crag lumps, buttresses and the random shove per vertex are gone.
@@ -425,11 +434,13 @@ static float massifH(float x, float z, float wx, float wz, float mt, float pass)
   return e + sst(3.f, 12.f, e)*(n2*3.2f + n3*1.8f);
 }
 static float mtAt(float x, float z) {   // how much of a mountain massif this place is: 0 plain .. 1 mountain (the "mt" of hgtB)
+  if (POLY) return 0.f;
   float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), dc = 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)) - r, ux = .8f*x - .6f*z, uz = .6f*x + .8f*z;
   float wx = ux + (pn(x*.006f + 3, z*.006f) - .5f)*120.f + (pn(uz*.017f, ux*.017f + 3) - .5f)*30.f, wz = uz + (pn(x*.006f, z*.006f + 8) - .5f)*120.f + (pn(ux*.017f + 9, uz*.017f) - .5f)*30.f;
   return sst(.54f, .72f, pn(wx*.0022f + 17, wz*.0022f - 5)*.55f + pn(wz*.0031f - 3, wx*.0031f + 29)*.3f + pn(wx*.013f, wz*.013f + 21)*.15f)*sst(25.f, 110.f, dc)*sst(20.f, 80.f, r);
 }
 static float hgtB(float x, float z) {
+  if (POLY) return polH(x, z);
   float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // cl: sea cliffs
  
   float rr = 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)), dc = rr - r;
@@ -515,7 +526,7 @@ struct TChunk { int cx, cz; unsigned vbo, wvbo, nvbo; bool up, wup, nup; int wn,
 static unordered_map<long long, TChunk*> tcm; static vector<TChunk*> tcPool; static TChunk* tcLast = 0;
 static inline long long ckey(int a, int b) { return ((long long)a << 32) ^ (long long)(unsigned)b; }
 // How far out at sea a point is: the distance from the water line of its bearing (worked out once for every 4 units of the coast). The surf rolls along it: smooth, whatever the sea bed looks like.
-static vector<float> rwT; static float coastR(float cu, float su) { return 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)); }   // the radius of the island, as in hgtB
+static vector<float> rwT; static float coastR(float cu, float su) { if (POLY) return polR(cu, su); return 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)); }   // the radius of the island, as in hgtB
 static float rwBin(int i) { float& w = rwT[i]; if (w > 0.f) return w; float a = i*6.2831853f/rwT.size(), cu = cosf(a), su = sinf(a), R = coastR(cu, su), dc = 13.f, h0 = 1e9f; while (dc > -8.f) { float h = hgtB(cu*(R - dc), su*(R - dc)); if (h < -.2f) { dc += 1.5f*(h0 > 99.f ? 0.f : (-.2f - h)/(h0 - h)); break; } h0 = h; dc -= 1.5f; } return w = R - dc; }
 static float seaD(float x, float z) { if (rwT.empty()) rwT.assign((int)(330.f*MS*6.2831853f/4.f) + 1, 0.f); int n = (int)rwT.size(); float f = atan2f(z, x)/6.2831853f*n; f -= floorf(f/n)*n; int i = (int)f; f -= i; i %= n; f = f*f*(3.f - 2.f*f); float a = rwBin(i), b = rwBin((i + 1) % n); return fminf(fmaxf(hypotf(x, z) - a - (b - a)*f, -8.f), 60.f); }
 static void tcFine(vector<V>& out, int cx, int cz, int i, int j, float a, float b, float d, float e) {   // one sea cell as 2x2 sub-quads; depth = water level minus the height of the rendered terrain triangle (same split as meshH), so the water meets the sand exactly
@@ -577,7 +588,7 @@ struct Poly { int type; vector<float> x, z, h, s; };   // type 0 = road, 1 = tra
 // Platform = placeholder for a future monument (RT): centre x,z, rotation yaw, half sizes hx,hz, ground height h. Roads lead to its centre, trees keep off it.
 // Later a real RT can simply be placed on every entry of plats[] (platProps() draws the placeholder pole / flag / bollards).
 struct Plat { float x, z, yaw, hx, hz, h; int mon; };   // mon: 0 = placeholder pole, k = monument model k (MONL[k - 1] in index.html)
-struct Cfg { double seed; float size; int plat, loops, trails; };
+struct Cfg { double seed; float size; int plat, loops, trails; bool poly = false; };
 static vector<Poly> polys; static vector<Plat> plats;
 // ---- tunables (the seed, map size and the number of platforms / roads / trails come from the menu in index.html) ----
 // RHW/RSH: half width of the asphalt / of the gravel shoulder.  THW/TSH: the same for a trail.  PHX/PHZ: half size of a platform (24 x 18 units).
@@ -865,6 +876,7 @@ static bool roadSpawn() {   // fallback when the island has no usable beach: nex
 }
 static void pickSpawn() {
   spawns.clear(); spLast = -1;
+  if (POLY) { spawns.push_back({0.f, PLZ0 + 5.5f, 0.f}); spClear(); spPush(0.f, PLZ0 + 5.5f, PLH, 0.f, 0); nextSpawn(); return; }
   vector<SpawnPt> cand;
   vector<unsigned char> reach(GN*GN, 0); vector<int> st;   // ground that can be walked from the roads / platforms (not cut off by cliffs or the sea)
   for (int c = 0; c < GN*GN; c++) if ((gOk[c] & 3) || gPl[c]) { reach[c] = 1; st.push_back(c); }
@@ -890,7 +902,7 @@ static void pickSpawn() {
 }
 static void genWorld(const Cfg& c) {
   unsigned sd = (unsigned)c.seed; SD = sd*2654435761u + 0x9E3779B9u; SD ^= SD >> 15; SD *= 2246822519u; SD ^= SD >> 13;
-  gsd = SD | 1u; MS = fminf(fmaxf(c.size, .6f), 8.f); WE = 440.f*MS; bioRot = ((SD >> 5) & 0xffff)/65536.f;
+  gsd = SD | 1u; POLY = c.poly; rwT.clear(); MS = POLY ? .36f : fminf(fmaxf(c.size, .6f), 8.f); WE = 440.f*MS; bioRot = ((SD >> 5) & 0xffff)/65536.f;
   polys.clear(); plats.clear(); WS.nPlat = WS.nRoad = WS.nTrail = WS.unlinked = 0; WS.roadLen = WS.trailLen = 0.f;
   aGen = 0; adjInit((int)ceilf(2*WE/AC) + 3); AO = -WE - AC;
   clrInit((int)ceilf(2*WE/CC) + 1);
@@ -913,13 +925,13 @@ static void genWorld(const Cfg& c) {
       gOk[c2] = f;
     }
   }
-  placePlats(min(max(c.plat, 0), 40));
+  placePlats(POLY ? 0 : min(max(c.plat, 0), 40)); if (POLY) plats.push_back({0.f, PLCZ, 0.f, PLHX, PLHZ, PLH, 0});
   vector<float> blendK(plats.size(), 14.f);
   {   // the monuments. The warehouse keeps its platform and turns its gates (its long axis) to the nearest other one. The station and the sphere are much bigger:
       // of many places on the island they take the flattest dry one that is clear of the other platforms, their entrance turned to the nearest platform
     int n = (int)plats.size(), k = 0;
     auto nearest = [&](int skip, float x, float z, float& bx, float& bz) { float bd = 1e30f; for (int j = 0; j < n; j++) if (j != skip) { float dx = plats[j].x - x, dz = plats[j].z - z, d = dx*dx + dz*dz; if (d < bd) { bd = d; bx = dx; bz = dz; } } return bd < 1e29f ? sqrtf(bd) : -1.f; };
-    for (int o = 0; o < 4 && k < n; o++) {
+    for (int o = 0; o < 4 && k < n && !POLY; o++) {
       int m = MON_ORDER[o]; Plat& p = plats[k];
       if (m == 0) { p.mon = 1; p.hx = MON_HX[0]; p.hz = MON_HZ[0]; float bx = 1.f, bz = 0.f; if (nearest(k, p.x, p.z, bx, bz) >= 0.f) p.yaw = atan2f(-bz, bx); k++; continue; }
       Plat best = p; float bs = -1e30f, br = 0.f;
@@ -1060,7 +1072,7 @@ static void genWorld(const Cfg& c) {
     }
     if (!ok && !src.empty()) WS.unlinked++;
   }
-  makeTrails(min(max(c.trails, 0), 40));
+  makeTrails(POLY ? 0 : min(max(c.trails, 0), 40));
   for (size_t q = 0; q < polys.size(); q++) { if (polys[q].type == 0) { WS.nRoad++; WS.roadLen += polys[q].s.back(); } else { WS.nTrail++; WS.trailLen += polys[q].s.back(); } }
   pickSpawn();
   vector<float>().swap(gS); vector<float>().swap(gNz); vector<float>().swap(gRd); vector<float>().swap(gTd); vector<unsigned char>().swap(gOk); vector<unsigned char>().swap(gPl);
@@ -1138,7 +1150,7 @@ EM_JS(void, mapProg, (float f, float ms), { window.MAPP = f; window.MAPT = ms; }
 EM_JS(int, mapOpen, (), { return window.MAPOPEN | 0; });   // the full-screen map is open and waiting: the game has nothing else to show, so the picture gets most of the frame
 static vector<unsigned char> mapBuf, mapLo; static vector<float> mapHb, mapDs, mapSl, mapRg; static int mapM = 0, mapG = 0, mapRow = 0, mapPh = 0, mapPoly = 0, mapUp = 0; static bool mapActive = false; static double mapT0 = 0;
 static void mapStart() {
-  mapReset(); mapM = 2048; mapG = 1024; mapBuf.assign((size_t)mapM*mapM*4, 0); mapLo.assign((size_t)mapG*mapG*4, 0); mapRow = 0; mapPh = 0; mapPoly = 0; mapUp = 0; mapActive = true; mapT0 = emscripten_get_now();
+  mapReset(); mapM = POLY ? 1024 : 2048; mapG = mapM/2; mapBuf.assign((size_t)mapM*mapM*4, 0); mapLo.assign((size_t)mapG*mapG*4, 0); mapRow = 0; mapPh = 0; mapPoly = 0; mapUp = 0; mapActive = true; mapT0 = emscripten_get_now();
   // blurred heights (box of 7 cells = 28 units): the slope shown on the map comes from these, so fine surface noise does not turn into rock
   int N = GN; const int R = 3; vector<float> t((size_t)N*N); mapHb.assign((size_t)N*N, 0.f);
   for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float a = 0.f; for (int k = -R; k <= R; k++) a += gH[(size_t)j*N + min(max(i + k, 0), N - 1)]; t[(size_t)j*N + i] = a/(2*R + 1); }
@@ -1219,12 +1231,12 @@ static void mapStep(float dt) {   // slices of a few ms per frame (a lot more wh
       for (int a = 0; a + 1 < (int)P.x.size(); a++) mmLine(img, M, P.x[a], P.z[a], P.x[a+1], P.z[a+1], fmaxf(w, .7f), C[rd][0], C[rd][1], C[rd][2], C[rd][3]);
     }
     if (mapPoly < 4*np) { mapProg(.9f + .05f*mapPoly/(4*np), 0.f); return; }
-    int hs = max(5, (int)(14.f*k + .5f));
+    int hs = max(5, (int)((POLY ? PLHX : 14.f)*k + .5f)), hv = POLY ? (int)(PLHZ*k + .5f) : hs;
     for (size_t q = 0; q < plats.size(); q++) {   // platforms: yellow squares with a dark outline; a monument: a soft tan patch in the shape of its yard (the page puts the badge and the name on top)
       if (plats[q].mon) continue;   // a monument: no patch on the map (the page draws the building seen from above, its badge and the name)
       int cx = (int)((plats[q].x + E)*k + .5f), cz = (int)((plats[q].z + E)*k + .5f);
-      for (int dj = -hs; dj <= hs; dj++) for (int di = -hs; di <= hs; di++) {
-        int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue; unsigned char* t = img + ((size_t)jj*M + ii)*4; bool edge = abs(di) >= hs - 1 || abs(dj) >= hs - 1;
+      for (int dj = -hv; dj <= hv; dj++) for (int di = -hs; di <= hs; di++) {
+        int ii = cx + di, jj = cz + dj; if (ii < 0 || jj < 0 || ii >= M || jj >= M) continue; unsigned char* t = img + ((size_t)jj*M + ii)*4; bool edge = abs(di) >= hs - 1 || abs(dj) >= hv - 1;
         t[0] = edge ? 20 : 255; t[1] = edge ? 20 : 205; t[2] = edge ? 24 : 30;
       }
     }
@@ -2226,6 +2238,7 @@ struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
+  int nL = 0, lr[3][6] = {}; GLuint lbo = 0;   // the lighter versions of him (5900, 2560 and 1000 triangles instead of 53000): lists of indices into the same vertices, [first, count] for the skin, the eyes and the shorts
   vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
   int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, cr = -1, crw = -1, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
@@ -2397,6 +2410,8 @@ static void plyLoad() {
     else if (!strcmp(k.name, "wave")) ply.em[0] = c; else if (!strcmp(k.name, "macarena")) ply.em[1] = c; else if (!strcmp(k.name, "silly")) ply.em[2] = c; else if (!strcmp(k.name, "sit")) ply.em[3] = c; else if (!strcmp(k.name, "sleep1")) ply.sl[0] = c; else if (!strcmp(k.name, "sleep2")) ply.sl[1] = c;
     ply.c.push_back(k);
   }
+  if (o + 8 <= d.size() && !memcmp(p + o, "LOD1", 4)) { int nl; memcpy(&nl, p + o + 4, 4); size_t h = o + 8, q = h + (size_t)nl*24; if (nl == 3 && q <= d.size()) { memcpy(ply.lr, p + h, 72); size_t m = 0; for (auto& l : ply.lr) for (int k = 0; k < 3; k++) m = max(m, (size_t)(l[k*2] + l[k*2 + 1]));
+      if (q + m*2 <= d.size()) { ply.nL = 3; glGenBuffers(1, &ply.lbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.lbo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)m*2, p + q, GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); } } }
   if (ply.jump > 0 && ply.idle >= 0 && ply.nB == 65) {   // the clip flings both arms overhead (in first person the hands fly across the screen): bones 14..37 and 41..64 are the arms, they keep a fifth of that swing
     PlyClip& k = ply.c[ply.jump]; const PlyClip& id = ply.c[ply.idle];
     for (int f = 0; f < k.nF; f++) for (int b = 14; b < 65; b++) if (b <= 37 || b >= 41) {
@@ -2454,11 +2469,14 @@ static void plyPose(int clip, float t, float* Q, float* T) {   // local rotation
   for (int j = 0; j < c.nT; j++) { int b = c.tb[j]; const float* A = &c.tr[((size_t)j*c.nF + f0)*3]; const float* B = &c.tr[((size_t)j*c.nF + f1)*3]; for (int k = 0; k < 3; k++) T[b*3 + k] = A[k]*(1 - a) + B[k]*a; }
 }
 static float plyGq[80*4], plyGt[80*3];   // global rotation / position of every joint (model space), left by plyBones
-static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,z,w) and translation
+struct PlyAn { int cur, prv; float tc, tp, bl, side; };   // what a figure is doing: its clip and the one it is coming from, as in Ply. side: he walks sideways and still looks ahead (-1 to his right .. 1 to his left)
+static void plyBones(float* out, const PlyAn* an = 0) {   // 2 vec4 per bone: skinning rotation (x,y,z,w) and translation; an = 0: the player himself
   int nB = ply.nB; static float Qa[80*4], Ta[80*3], Qb[80*4], Tb[80*3]; float* Gq = plyGq; float* Gt = plyGt;
-  plyPose(ply.cur, ply.tc, Qa, Ta);
-  if (ply.bl < 1.f && ply.prv >= 0) {
-    plyPose(ply.prv, ply.tp, Qb, Tb); float w = ply.bl*ply.bl*(3.f - 2.f*ply.bl);
+  const PlyAn a_ = an ? *an : PlyAn{ply.cur, ply.prv, ply.tc, ply.tp, ply.bl, 0.f};
+  auto turn = [&](int i, float deg) { float h = deg*.00872665f*a_.side, y[4] = {0.f, sinf(h), 0.f, cosf(h)}, q[4]; qmul(y, &Gq[i*4], q); memcpy(&Gq[i*4], q, 16); };   // a joint turns about the vertical, everything that hangs on it goes along
+  plyPose(a_.cur, a_.tc, Qa, Ta);
+  if (a_.bl < 1.f && a_.prv >= 0) {
+    plyPose(a_.prv, a_.tp, Qb, Tb); float w = a_.bl*a_.bl*(3.f - 2.f*a_.bl);
     for (int i = 0; i < nB; i++) {
       float dt = 0; for (int k = 0; k < 4; k++) dt += Qa[i*4 + k]*Qb[i*4 + k]; float sg = dt < 0 ? -1.f : 1.f, l = 0, q[4];
       for (int k = 0; k < 4; k++) { q[k] = Qb[i*4 + k]*sg*(1 - w) + Qa[i*4 + k]*w; l += q[k]*q[k]; }
@@ -2470,6 +2488,7 @@ static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,
     const PlyBone& b = ply.b[i];
     if (b.par < 0) { memcpy(&Gq[i*4], &Qa[i*4], 16); memcpy(&Gt[i*3], &Ta[i*3], 12); }
     else { qmul(&Gq[b.par*4], &Qa[i*4], &Gq[i*4]); float r[3]; qrot(&Gq[b.par*4], &Ta[i*3], r); for (int k = 0; k < 3; k++) Gt[i*3 + k] = Gt[b.par*3 + k] + r[k]; }
+    if (a_.side != 0.f) { if (i == 0) turn(i, 42.f); else if (i == 1 || i == 6) turn(i, 40.f); else if (i >= 11 && i <= 13) turn(i, -14.f); }   // sideways: the hips and the legs go where he walks, the back turns the chest and the head to the front again
     float r[3]; qmul(&Gq[i*4], b.iq, &out[i*8]); qrot(&Gq[i*4], b.it, r);
     out[i*8 + 4] = Gt[i*3] + r[0]; out[i*8 + 5] = Gt[i*3 + 1] + r[1]; out[i*8 + 6] = Gt[i*3 + 2] + r[2]; out[i*8 + 7] = 0.f;
   }
@@ -2477,22 +2496,24 @@ static void plyBones(float* out) {   // 2 vec4 per bone: skinning rotation (x,y,
 struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows, hide; };   // light on the model: the same numbers the world shader works out from the sun
 static float shLM[16];
 static bool frBall(float x, float y, float z, float r);
-static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, const PlyEnv& E, bool shadowPass = false) {   // model space: metres, y up, the face looks along +z
-  if (!ply.ready || ply.cur < 0) return;
-  static float bn[132*4]; plyBones(bn);
+static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, const PlyEnv& E, bool shadowPass = false, const PlyAn* an = 0, int lod = -1, bool flat = false) {   // model space: metres, y up, the face looks along +z. an: another figure, lod: a lighter version of him; flat: only his shadow, pressed onto level ground (right after he was drawn: the same pose)
+  if (!ply.ready || (!an && ply.cur < 0)) return; if (ply.nL <= lod) lod = -1;
+  static float bn[132*4]; if (!flat) plyBones(bn, an);
   if (E.hide && !shadowPass) { bool vis = false; float cc = cosf(ang), ss = sinf(ang); // (11..15 and 38..42, the shoulders and upper arms, and everything up to the head are cut away by the shader)
     for (int i = 0; i < ply.nB && !vis; i++) { if (i <= 10 ? plyGt[i*3 + 1] > .95f : (i <= 15 || (i >= 38 && i <= 42))) continue; const float R = i <= 10 ? .2f : .14f; float x = cc*plyGt[i*3] + ss*plyGt[i*3 + 2] + ox, y = plyGt[i*3 + 1] + oy, z = -ss*plyGt[i*3] + cc*plyGt[i*3 + 2] + oz; vis = frBall(x, y, z, R); }
     if (!vis) return; }
-  float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16]; mul(M, VP, Mo);
+  float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16];
+  if (flat) { float kx = ld[0]/ld[1], kz = ld[2]/ld[1], Sh[16] = {1,0,0,0, -kx,0,-kz,0, 0,0,1,0, kx*oy,oy + .02f,kz*oy,1}, B[16]; mul(B, VP, Sh); mul(M, B, Mo); } else mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
   glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
-  glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ply.ibo);
+  glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, lod < 0 ? ply.ibo : ply.lbo); const int* rg = lod < 0 ? ply.rng : ply.lr[lod];
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 24, (void*)16); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 24, (void*)20);
   static const float col[3][3] = {{.86f, .62f, .5f}, {.1f, .09f, .12f}, {.4f, .41f, .44f}};   // skin, eyes, underwear (the textures of the model are not in the repository)
-  for (int m = 0; m < 3; m++) { if (m == 2 && E.hide) continue;   // first person: no shorts, their cut edge would float around the thighs
-    glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, ply.rng[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(ply.rng[m*2]*2)); }
+  if (flat) { glUniform3f(ply.uCol, 0.f, 0.f, 0.f); glDrawElements(GL_TRIANGLES, rg[1] + rg[3] + rg[5], GL_UNSIGNED_SHORT, (void*)(size_t)(rg[0]*2)); }
+  else for (int m = 0; m < 3; m++) { if ((m == 2 && E.hide) || !rg[m*2 + 1]) continue;   // first person: no shorts, their cut edge would float around the thighs
+    glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, rg[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(rg[m*2]*2)); }
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); useTx(); useStream();
 }
@@ -2503,6 +2524,62 @@ static void plyJoints(float ox, float oy, float oz, float ang, bool on) {   // 1
   static float bn[132*4]; plyBones(bn); float c = cosf(ang), s = sinf(ang);
   for (int i = 0; i < 16; i++) { const float* g = &plyGt[J[i]*3]; plyPJ[i*4] = c*g[0] + s*g[2] + ox; plyPJ[i*4 + 1] = g[1] + oy; plyPJ[i*4 + 2] = -s*g[0] + c*g[2] + oz; plyPJ[i*4 + 3] = 1.f; }
   uSet(U_PJ, plyPJ, 64);
+}
+// ---- the training ground: figures to try the weapons on. Some stand, some walk from side to side and look at the firing line all the time. Behind them stands a wall of all five materials, it mends itself ----
+EM_JS(void, tgtInfo, (float d), { if (window.tgtShow) window.tgtShow(d); });   // how far the figure under the crosshair is (metres, -1: none)
+EM_JS(void, botInfo, (int i, float x, float y, float z, float v, float side, int clip), { (window.BOTS = window.BOTS || [])[i] = [x, y, z, v, side, clip]; });   // test hook (only while window.PCD is set)
+struct Bot { float x, z, x0, x1, sp, v, dir, wait; PlyAn a; };   // x0..x1: how far he walks, sp: how fast (0: he stands), v: his speed now, dir: where to
+static vector<Bot> bots; static vector<Pc> polPc; static bool polOn = false; static float polT = 0.f; static const float BOTH = 1.82f;
+static void botsNew() {   // after a new world
+  bots.clear(); polPc.clear(); polOn = false; polT = 0.f; if (!POLY) return;
+  static const float B[11][5] = {{10, -6.5f, 0, 0, 0}, {10, 0, 0, 0, 0}, {10, 6.5f, 0, 0, 0}, {20, -11.f, 0, 0, 0}, {20, -5.f, 5.f, 1.55f, 1}, {20, 11.f, 0, 0, 0}, {30, -13.f, -2.5f, 2.3f, 1}, {30, 2.5f, 13.f, 1.75f, -1}, {50, -7.f, 0, 0, 0}, {50, -12.5f, 12.5f, 2.6f, -1}, {50, 7.f, 0, 0, 0}};   // distance, x (from, to), speed, the way he starts
+  int k = 0; for (auto& q : B) { Bot b = {}; b.sp = q[3]; b.x0 = q[1]; b.x1 = q[2]; b.x = b.sp > 0.f ? (q[1] + q[2])*.5f : q[1]; b.z = PLZ0 - q[0] - (k == 9 ? 1.6f : 0.f); b.dir = q[4]; b.a = {-1, -1, k*1.37f, 0.f, 1.f, 0.f}; bots.push_back(b); k++; }
+}
+static void polyBuild() {   // the firing line: a low wall to shoot over (the middle is open), and the wall at the far end; once the models are there
+  float w = CELLW, y = PLH + .1f; auto put = [&](int t, float x, float h, float z, int tier) { Pc q = {t, x, h, z, 0.f, 1, 0.f, 0.f, tier}; pcAdd(q); polPc.push_back(pcs.back()); };
+  for (int i = -2; i <= 2; i++) { put(0, i*w, y - FT, PLZ0 + w*.5f, 2); if (i) put(5, i*w, y, PLZ0, 2); }
+  for (int i = 0; i < 10; i++) { float x = (i - 4.5f)*w, z = PLZ0 - 54.f; put(0, x, y - FT, z - w*.5f, i/2); put(1, x, y, z, i/2); }
+  polOn = true; shDirty = true;
+}
+static void polyStep(float dt) {
+  if (!polOn) { if (!mReady) return; polyBuild(); }
+  if ((polT += dt) > 5.f) { polT = 0.f;   // what was damaged mends, what was broken comes back when nobody stands there
+    for (Pc& p : pcs) { p.hp = fminf(hpMax(p), p.hp + hpMax(p)*.05f); p.dec = 0.f; p.rot = false; }
+    for (const Pc& q : polPc) { bool is = false; for (const Pc& p : pcs) if (fabsf(p.x - q.x) < .3f && fabsf(p.z - q.z) < .3f && fabsf(p.y - q.y) < .5f) { is = true; break; } if (!is && hypotf(px - q.x, pz - q.z) > 4.f) { Pc n = q; n.id = 0; n.hp = 0.f; pcAdd(n); shDirty = true; } } }
+  if (!ply.ready) return; static vector<int> l;
+  for (Bot& b : bots) {
+    int want = ply.idle;
+    if (b.sp > 0.f) {
+      if (b.wait > 0.f) b.wait -= dt;
+      bool end = b.dir > 0.f ? b.x > b.x1 : b.x < b.x0;
+      if (!end && fabsf(py - PLH) < 1.8f && fabsf(pz - b.z) < .7f && (px - b.x)*b.dir > 0.f && (px - b.x)*b.dir < .95f) end = true;   // the player or a wall is in the way: he turns round
+      if (!end && mReady) { Ray r = {{b.x, PLH + 1.f, b.z}, {b.dir, 0.f, 0.f}}; pcNear(b.x, b.z, 3.2f, l); for (int i : l) if ((isDoorK(pcs[i].type) ? leafRayD(r, pcs[i]) : pcRayD(r, pcs[i])) < .7f) { end = true; break; } }
+      if (end && b.wait <= 0.f) { b.dir = -b.dir; b.wait = .5f; }
+      float to = b.dir*b.sp, st = 5.f*dt; b.v += fminf(fmaxf(to - b.v, -st), st); b.x += b.v*dt;
+      float sd = fminf(fmaxf(b.v/(.6f*b.sp), -1.f), 1.f); b.a.side += (sd - b.a.side)*fminf(1.f, dt*9.f); if (fabsf(b.v) > .3f) want = ply.walk; }
+    if (b.a.cur != want) { b.a.prv = b.a.cur; b.a.tp = b.a.tc; if (b.a.cur >= 0) b.a.tc = 0.f; b.a.cur = want; b.a.bl = b.a.prv < 0 ? 1.f : 0.f; }
+    b.a.tc += dt*(want == ply.walk ? fmaxf(fabsf(b.v), .5f)/1.55f : 1.f); b.a.tp += dt; b.a.bl = fminf(1.f, b.a.bl + dt/.25f);   // (the feet of the clip go over the ground at 1.55 m/s)
+  }
+  if (pcDbg()) for (size_t i = 0; i < bots.size(); i++) botInfo((int)i, bots[i].x, PLH, bots[i].z, bots[i].v, bots[i].a.side, bots[i].a.cur);
+}
+static void botsPush(float& x, float& z) {   // they are solid
+  if (!POLY || fabsf(py - PLH) > BOTH - .05f) return;
+  for (const Bot& b : bots) { float dx = x - b.x, dz = z - b.z, d = hypotf(dx, dz); const float R = .6f; if (d < R) { if (d < 1e-3f) { dz = 1.f; d = 1.f; } x = b.x + dx/d*R; z = b.z + dz/d*R; } }
+}
+static void botsAim(float dt) {   // the distance to the figure he looks at goes to the page, ten times a second
+  static float t = 0.f, last = -1.f; if ((t += dt) < .1f) return; t = 0.f; float d = 1e9f;
+  if (POLY && ply.ready && slp == 0 && !invOpen) { float cp = cosf(pitch); Ray r = {{px, py + eyeH(), pz}, {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}}; for (const Bot& b : bots) { Pc c = {}; c.x = b.x; c.y = PLH; c.z = b.z; d = fminf(d, cylHit(r, c, 0.f, BOTH, .3f)); }
+    if (d < 1e8f) { static vector<int> l; for (float q = 0.f; q < d; q += 6.f) { pcNear(r.e[0] + r.d[0]*q, r.e[2] + r.d[2]*q, 5.f, l); for (int i : l) if (pcRayD(r, pcs[i]) < d - .05f) { d = 1e9f; break; } } } }
+  d = d > 1e8f ? -1.f : floorf(d*10.f + .5f)/10.f; if (d != last) { last = d; tgtInfo(d); }
+}
+static void botsDraw(const float* VP, const float* ld, PlyEnv E) {
+  if (!POLY || !ply.ready || (dbgF & 512)) return; static int sb = -1; if (sb < 0) { GLint n = 0; glGetIntegerv(GL_STENCIL_BITS, &n); sb = n; } E.hide = false;
+  for (const Bot& b : bots) { if (b.a.cur < 0) continue; float d = hypotf(b.x - px, b.z - pz); bool see = frBall(b.x, PLH + .9f, b.z, 1.05f), sh = E.shadows && sb > 0 && ld[1] > .12f && d < 70.f && frBall(b.x - ld[0]/ld[1]*.9f, PLH, b.z - ld[2]/ld[1]*.9f, .6f + .9f*hypotf(ld[0], ld[2])/ld[1]); if (!see && !sh) continue;
+    glEnable(GL_DEPTH_TEST); plyDraw(VP, b.x, PLH, b.z, 0.f, ld, E, false, &b.a, d < 9.f ? 0 : d < 26.f ? 1 : 2);
+    if (sh) {   // his shadow: the same pose pressed onto the yard along the sun; the stencil keeps every spot from getting dark twice
+      glEnable(GL_STENCIL_TEST); glStencilFunc(GL_EQUAL, 0, 255); glStencilOp(GL_KEEP, GL_KEEP, GL_INCR); glEnable(GL_BLEND); glBlendColor(.5f, .53f, .6f, 1.f); glBlendFunc(GL_ZERO, GL_CONSTANT_COLOR); glDepthMask(GL_FALSE); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.f, -2.f);
+      plyDraw(VP, b.x, PLH, b.z, 0.f, ld, E, false, &b.a, d < 12.f ? 1 : 2, true);
+      glDisable(GL_POLYGON_OFFSET_FILL); glDepthMask(GL_TRUE); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_BLEND); glDisable(GL_STENCIL_TEST); } }
 }
 static void plyInventory() {   // the player stands in the inventory screen: drawn into the rectangle the page reserved for him (window.PLR, fractions of the canvas)
   float r[4]; if (!ply.ready || !plyRect(r)) return;
@@ -2518,6 +2595,7 @@ static void plyInventory() {   // the player stands in the inventory screen: dra
 // feet of the mountains are favoured, open ground gets a few too, the desert and the snow are rich in sulfur / metal), pure function of the seed so every chunk agrees. ----
 static const float OCS = 35.f;
 static float rockyAt(float x, float z) {   // 0..1: rocky hill patches and the mountain massifs (same noise fields as the terrain)
+  if (POLY) return 0.f;
   float hil = sst(.3f, .72f, pn(x*.0045f - 9, z*.0045f + 13)), patch = sst(.55f, .74f, pn(x*.017f + 3, z*.017f))*(.35f + .65f*hil);
   float ux = .8f*x - .6f*z, uz = .6f*x + .8f*z;
   float wx = ux + (pn(x*.006f + 3, z*.006f) - .5f)*120.f + (pn(uz*.017f, ux*.017f + 3) - .5f)*30.f, wz = uz + (pn(x*.006f, z*.006f + 8) - .5f)*120.f + (pn(ux*.017f + 9, uz*.017f) - .5f)*30.f;
@@ -2526,6 +2604,7 @@ static float rockyAt(float x, float z) {   // 0..1: rocky hill patches and the m
 }
 static float cliffTopG(float x, float z);
 static int oreCell(int i, int j, float* ox, float* oz, int* ot) {   // boulders of lattice cell (i, j): up to 4, returns the count
+  if (POLY) { static const float P[4][3] = {{-24.f, 33.f, 1}, {-25.f, 27.f, 5}, {-24.f, 21.f, 6}, {-25.f, 15.f, 1}}; int n = 0; for (auto& q : P) if ((int)floorf(q[0]/OCS) == i && (int)floorf(q[1]/OCS) == j) { ox[n] = q[0]; oz[n] = q[1]; ot[n++] = (int)q[2]; } return n; }   // the training ground: stone, metal, sulfur, stone beside the firing line
   float cx = (i + .12f + .76f*vn(i*7 + 1, j*13 + 4))*OCS, cz = (j + .12f + .76f*vn(i*11 + 5, j*3 + 9))*OCS;
   float sl, h = meshH(cx, cz, &sl); if (h < 3.2f || h > 78.f || hypotf(cx - spX, cz - spZ) < 16.f) return 0;
   float bio = biomeAt(cx, cz), rk = rockyAt(cx, cz), p = .46f + .34f*rk + (bio > .3f ? .08f : 0.f);
@@ -2704,7 +2783,7 @@ static void update(float dt) {
   bool deep = ugDeep(py);   // in the tunnel under a monument: trees, rocks and buildings above do not push him
   { PROF_SCOPE(20); nodeStep(dt); fellStep(dt); t3Step(dt); if (!deep) fellCollide(); } { PROF_SCOPE(21); ppNote(px, pz, py); }
   { PROF_SCOPE(22); if (!deep) { for (auto& b : blks) if (b.wall) push(px, pz, b.x-b.w/2, b.z-b.d/2, b.x+b.w/2, b.z+b.d/2);
-  collidePcs(ox, oz); } monCollide(); }
+  collidePcs(ox, oz); } monCollide(); } if (POLY) botsPush(px, pz);
   if (!deep && ugP < 0) { landStep(ox, oz); landOut(dt); }
   if (!deep && ugP < 0 && wallCross(ox, oz, px, pz, py)) { px = ox; pz = oz; }
   if (hgt(px, pz) < -3.4f) { px = ox; pz = oz; }   // he wades and swims out until the sea is 3 m deep (the edge of his swimming water)
@@ -2775,7 +2854,7 @@ static void update(float dt) {
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
   { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
-  { useStep(); crateStep(dt); dropStep(dt); upkStep(dt); furnStep(dt); }
+  { useStep(); crateStep(dt); dropStep(dt); if (POLY) { polyStep(dt); botsAim(dt); } else upkStep(dt); furnStep(dt); }
 }
 static float rockD(float dx, float dy, float dz, int sd, float rough) {
   float s = (float)(sd & 1023);
@@ -3043,6 +3122,7 @@ static void clInit() {
 struct Cliff { float x, y, z, yaw, s, sy, bio, c, sn; int k; }; static float farH(float x, float z);
 static const float CLS = 15.f, CLB = 90.f, CLR = 420.f;   // lattice, block of the cache (6 x 6 cells), how far they are drawn
 static bool cliffCell(int i, int j, Cliff& o) {   // the big rock of lattice cell (i, j), if there is one: a pure function of the seed
+  if (POLY) return false;
   float x = (i + .1f + .8f*vn(i*31 + 7, j*17 + 3))*CLS, z = (j + .1f + .8f*vn(i*13 + 1, j*37 + 9))*CLS, u0 = vn(i*71 + 9, j*53 + 5), u1 = vn(i*11 + 4, j*83 + 1), u2 = vn(i*5 + 21, j*7 + 60), u3 = vn(i*43 + 2, j*3 + 77);
   if (fabsf(x) > WE || fabsf(z) > WE) return false; float h = farH(x, z); if (h < 1.2f) return false;
   float ry = rockyAt(x, z); if (u0 > .9f || (ry < .05f && u0 > .02f && h < 8.f && cliffAt(x, z) < .1f)) return false;   // most of the plains end here
@@ -3101,6 +3181,7 @@ static void cragFill(Crag& c, float x, float z, float r, int sd, bool tall) {
   cragSink(c);
 }
 static int cragCell(int i, int j, Crag* out) {   // 0..2 big rocks of lattice cell (i, j)
+  if (POLY) return 0;
   float u0 = vn(i*61 + 3, j*47 + 11); if (u0 > .62f) return 0;
   float x = (i + .1f + .8f*vn(i*17 + 5, j*29 + 2))*RSC, z = (j + .1f + .8f*vn(i*7 + 9, j*13 + 21))*RSC;
   if (hypotf(x - spX, z - spZ) < 7.f) return 0;
@@ -3549,10 +3630,20 @@ static void drawCells(const Frus& f, int pass, bool shadow) {   // pass 0 opaque
 }
 // ---- platform props (static) ----
 struct PlatMesh { unsigned vbo; int n; }; static vector<PlatMesh> pmesh;
+static void polySigns() {   // the training ground: a white line across the yard at every distance and a board with the number of metres, the bigger the further
+  static const int D[4] = {10, 20, 30, 50}, SEG[10] = {0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f};   // the bars of a digit: 1 top, 2 upper left, 4 upper right, 8 middle, 16 lower left, 32 lower right, 64 bottom
+  auto line = [](float x0, float x1, float z, float w, float r, float g, float b) { const float y = PLH + .016f; float P[6][2] = {{x0, z - w}, {x0, z + w}, {x1, z + w}, {x0, z - w}, {x1, z + w}, {x1, z - w}}; for (auto& q : P) vb.push_back({q[0], y, q[1], r, g, b}); };   // paint on the ground: no sides
+  line(1.f - PLHX, PLHX - 1.f, PLZ0 - .4f, .09f, .9f, .74f, .12f);
+  for (int d : D) { float z = PLZ0 - d, x = 1.9f - PLHX, h = .34f + .021f*d, w = h*.56f, t = h*.17f, bw = h*1.9f, y0 = PLH + 1.05f, by = y0 + h*.25f; line(1.f - PLHX, PLHX - 1.f, z, .06f, .9f, .9f, .87f);
+    for (int k = -1; k <= 1; k += 2) box(x + k*bw*.36f, PLH, z - .07f, .09f, y0 - PLH + h*1.4f, .07f, .3f, .22f, .15f); box(x, y0, z, bw, h*1.5f, .07f, .82f, .8f, .74f);
+    for (int k = 0; k < 2; k++) { int n = SEG[k ? d % 10 : d/10]; float cx = x + (k ? 1.f : -1.f)*h*.42f, f = z + .05f; auto bar = [&](float ox, float oy, float bwd, float bh) { box(cx + ox, by + oy, f, bwd, bh, .03f, .1f, .1f, .1f); };
+      if (n & 1) bar(0.f, h - t, w, t); if (n & 8) bar(0.f, (h - t)*.5f, w, t); if (n & 64) bar(0.f, 0.f, w, t); if (n & 2) bar(-(w - t)*.5f, h*.5f, t, h*.5f); if (n & 4) bar((w - t)*.5f, h*.5f, t, h*.5f); if (n & 16) bar(-(w - t)*.5f, 0.f, t, h*.5f); if (n & 32) bar((w - t)*.5f, 0.f, t, h*.5f); } }
+}
 static void platBuild(size_t i) {   // placeholder monument: a pole with a flag and four corner bollards
   const Plat& p = plats[i]; float c = cosf(p.yaw), s = sinf(p.yaw); vb.clear();
-  box(p.x, p.h, p.z, .5f, 7.f, .5f, .36f, .37f, .4f); box(p.x + .8f, p.h + 5.6f, p.z, 1.6f, .95f, .08f, .86f, .22f, .16f);
-  for (int k = 0; k < 4; k++) { float lx = (k & 1 ? 1.f : -1.f)*(p.hx - 1.2f), lz = (k & 2 ? 1.f : -1.f)*(p.hz - 1.2f); box(p.x + lx*c + lz*s, p.h, p.z - lx*s + lz*c, .6f, 1.1f, .6f, .9f, .74f, .12f); }
+  if (POLY) polySigns(); else
+  { box(p.x, p.h, p.z, .5f, 7.f, .5f, .36f, .37f, .4f); box(p.x + .8f, p.h + 5.6f, p.z, 1.6f, .95f, .08f, .86f, .22f, .16f); }
+  if (!POLY) for (int k = 0; k < 4; k++) { float lx = (k & 1 ? 1.f : -1.f)*(p.hx - 1.2f), lz = (k & 2 ? 1.f : -1.f)*(p.hz - 1.2f); box(p.x + lx*c + lz*s, p.h, p.z - lx*s + lz*c, .6f, 1.1f, .6f, .9f, .74f, .12f); }
   pmesh[i].vbo = bufGet(); pmesh[i].n = (int)vb.size(); bufUp(pmesh[i].vbo, vb.data(), pmesh[i].n); vb.clear();
 }
 static void restoreModelTex();   // defined with the plants
@@ -3629,7 +3720,7 @@ static void drawPlats(const Frus& f, bool shadow) {
       if (!inFrus(f, p.x - R, p.h + MO[p.mon - 1].y0, p.z - R, p.x + R, p.h + MO[p.mon - 1].y1, p.z + R)) continue;
       monDraw(p, shadow, f); continue; }
     if (!shadow && dx*dx + dz*dz > 90000.f) continue;
-    if (!inFrus(f, p.x - 16.f, p.h - 1.f, p.z - 16.f, p.x + 16.f, p.h + 8.f, p.z + 16.f)) continue;
+    float R = POLY ? PLHZ : 16.f; if (!inFrus(f, p.x - R, p.h - 1.f, p.z - R, p.x + R, p.h + 8.f, p.z + R)) continue;
     if (!pmesh[i].n) platBuild(i); bufDraw(pmesh[i].vbo, pmesh[i].n); }
 }
 // ---- grass: 16x16 tile static batches, the wind is animated in the vertex shader (tips carry +2 in the red channel) ----
@@ -4948,7 +5039,7 @@ static void render(float dt) {
       if (age >= 24 || mvd) { float sd0[3] = {.62f*cosf(tod*6.2832f), sinf(tod*6.2832f), -.78f*cosf(tod*6.2832f)}; seaMirror(P, cxp, cyp, czp, sky, (.25f + .75f*k)*(1.f - .15f*snowI), sd0, tw, tt, mv); age = 0; mk[0] = cxp; mk[1] = cyp; mk[2] = czp; mk[3] = yaw; mk[4] = pitch; }
       uMat(U_MV, mv); }
   }
-  glViewport(0, 0, W, H); if (camDeep) glClearColor(.02f, .016f, .012f, 1); else glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glEnable(GL_DEPTH_TEST); roadTex();
+  glViewport(0, 0, W, H); if (camDeep) glClearColor(.02f, .016f, .012f, 1); else glClearColor(sky[0]*.7f, sky[1]*.82f, sky[2]*.98f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | (POLY ? GL_STENCIL_BUFFER_BIT : 0)); glEnable(GL_DEPTH_TEST); roadTex();
   {
     float I0[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     float th = tod*6.2832f, sn = sinf(th), cs = cosf(th), sd[3] = {.62f*cs, sn, -.78f*cs};
@@ -4986,12 +5077,12 @@ static void render(float dt) {
   uF(U_SS, shOn ? 1.f : 0.f);
   drawWorld(A, sky, lt, (.25f + .75f*k)*(1.f - .15f*snowI));
   sparkFocus(); drawSpark(A, tt, lt);
-  if (ply.ready && (tpv || !invOpen)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
+  if (ply.ready && (tpv || !invOpen || POLY)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     float l = sqrtf(L0[0]*L0[0] + L0[1]*L0[1] + L0[2]*L0[2]), ld[3] = {L0[0]/l, L0[1]/l, L0[2]/l}, y = ld[1];
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     PlyEnv E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
     if (camDeep) E = {.5f, 0.f, 0.f, 0.f, {1.f, .8f, .55f}, false, !tpv};   // lamp light only
-    glEnable(GL_DEPTH_TEST); plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
+    glEnable(GL_DEPTH_TEST); if (POLY) botsDraw(A, ld, E); if (tpv || !invOpen) plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
   if (snowI > .02f && !camDeep) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   if (!dust.empty()) { glEnable(GL_DEPTH_TEST); drawDust(A, lt); }
   glDisable(GL_DEPTH_TEST);
@@ -5015,8 +5106,8 @@ static void newWorld() {   // (re)generate everything from the menu settings
 #ifdef PROF
   double tn0 = emscripten_get_now();
 #endif
-  Cfg c; c.seed = wcf(0, 12345); c.size = (float)wcf(1, 1.4); c.plat = (int)wcf(2, 8); c.loops = (int)wcf(3, 1); c.trails = (int)wcf(4, 8);
-  if (!pcs.empty() || !drops.empty()) { pcClear(); drops.clear(); shDirty = true; } crGone.clear(); pcGone(0, 0); genWorld(c); resetWorldCaches(); dmReset(); snowI = 0.f;
+  Cfg c; c.seed = wcf(0, 12345); c.size = (float)wcf(1, 1.4); c.plat = (int)wcf(2, 8); c.loops = (int)wcf(3, 1); c.trails = (int)wcf(4, 8); c.poly = wcf(5, 0) > .5;
+  if (!pcs.empty() || !drops.empty()) { pcClear(); drops.clear(); shDirty = true; } crGone.clear(); pcGone(0, 0); genWorld(c); botsNew(); resetWorldCaches(); dmReset(); snowI = 0.f;
   px = spX; pz = spZ; py = meshH(px, pz); moveReset(); yaw = spYaw; pitch = 0; blks.clear();
   mapStart();
   rdirty = true; rasterWindow(px, pz);   // the grass bake needs the road mask around the player
@@ -5202,7 +5293,8 @@ static void buildWorldProgs() {   // one program per material: tx becomes a cons
     GLuint old = PV[k].p; mkProg(k, vs, fs, false); if (old) glDeleteProgram(old); }
 }
 int main() {
-  EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0;   // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
+  EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 1; a.antialias = 0; a.alpha = 0; a.stencil = wcf(5, 0) > .5;   // (the shadows of the figures on the training ground)
+    // opaque canvas: the page compositor does not blend it with the black page behind (it was drawn over black anyway)
   meter = meterOn(); gqV = gqVer(); gqRead(); gqAuto = gqGet(3) > .5f; if (gqAuto) autoReset(); cloudCfg();
   auto gctx = emscripten_webgl_create_context("#canvas", &a); emscripten_webgl_make_context_current(gctx); emscripten_webgl_enable_extension(gctx, "OES_standard_derivatives"); instOk = emscripten_webgl_enable_extension(gctx, "ANGLE_instanced_arrays");
 #ifdef NO_INST
