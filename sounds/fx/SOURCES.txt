@@ -1,4 +1,0 @@
-Where the sounds of this folder come from
-Recordings, CC0 (public domain), opengameart.org: hit_metal, break_metal, hit_thatch, break_thatch, break_wood_1, break_wood_2, door_open, door_shut_1, door_shut_2, lock_put, lock_turn_1, furnace_door, crate_open_1
-  pages: hit-sounds, 100-cc0-metal-and-wood-sfx, 100-cc0-sfx-2, 5-break-crunch-impacts, 75-cc0-breaking-falling-hit-sfx, 35-wooden-crackshitsdestructions, door-open-door-close, door-open-door-close-set, door-lock-sounds, iron-door
-Everything else: made with ElevenLabs sound effects (paid plan)
