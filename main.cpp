@@ -117,6 +117,7 @@ EM_JS(void, pcPlaced, (int id, int type, float x, float z), { if (window.thingPl
 EM_JS(void, pcGone, (int id, int type), { if (window.thingGone) window.thingGone(id, type); });   // a door / a thing was taken away: it and what was in it go back to the player; id 0: a new world, everything is gone
 EM_JS(int, bagPick, (), { var v = window.BAGSEL | 0; window.BAGSEL = 0; return v; });   // the death screen: the sleeping bag to wake up in (0 = a random place)
 EM_JS(void, sfx, (int id), { if (window.audioEvent) window.audioEvent(id); });
+EM_JS(void, fireSnd, (float v), { if (window.audioFire) window.audioFire(v); });   // how loud the nearest burning furnace is
 EM_JS(void, sparkDbg, (float* a, int n), { window.SPD = Array.from(HEAPF32.subarray(a >> 2, (a >> 2) + n)); });   // test hook: how the mark of a cactus was built
 EM_JS(void, sparkInfo, (float x, float y, float z, float r, int on, int ty), { window.SPK = on ? [x, y, z, r, ty] : null; });   // test hook: where the weak spot of the node in front of the player is
 EM_JS(int, glbN, (const char* nm, int k), { var m = window.GL3 && window.GL3[UTF8ToString(nm)]; if (!m) return 0; return k == 0 ? m.v.length/6 : m.i.length; });
@@ -1287,6 +1288,7 @@ static float DBLH = 2.36f, LPV = 2.2126f;   // height of the leaves of a double 
 static inline bool isWallK(int t) { return (t >= 1 && t <= 5) || t == 10; }
 static inline bool isFloorK(int t) { return t == 0 || t == 8; }   // foundations
 static inline bool isCeilK(int t) { return t == 6 || t == 9; }
+static int matK(int type, int tier) { return isDoorK(type) || type == 12 ? 1 : type == 13 ? 2 : type == 14 ? 0 : min(tier, 3); }   // what it sounds like: 0 thatch 1 wood 2 stone 3 metal
 static inline bool isBaseK(int t) { return isFloorK(t) || isCeilK(t); }   // what one walks on
 static inline bool isTriK(int t) { return t == 8 || t == 9; }
 static const float ID4[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
@@ -2116,7 +2118,7 @@ static void rpTick(float dt) {   // wave(): 45 steps a second, the grid is clear
   if (steps) { float mx = 0.f; for (int o = 0; o < RN*RN; o++) { float v = 128.f + rpH[o]*100.f; rpB[o] = (unsigned char)(v < 0.f ? 0.f : v > 255.f ? 255.f : v); mx = fmaxf(mx, fabsf(rpH[o])); }
     rpUpload(); if (pcDbg()) rpInfo(mx, (int)dust.size()); }
 }
-static void lockPut(Pc& d) { if (d.lk) { hintTo("Замок уже стоит"); return; } d.lk = 1; itemUsed(15); sfx(22); }   // the key lock from the inventory goes on the door
+static void lockPut(Pc& d) { if (d.lk) { hintTo("Замок уже стоит"); return; } d.lk = 1; itemUsed(15); sfx(35); }   // the key lock from the inventory goes on the door
 static bool doorToggle(Pc& d) { if (d.lk == 2) { hintTo("Дверь заперта"); sfx(23); return false; } d.tgt = d.tgt > .5f ? 0.f : 1.f; sfx(d.tgt > .5f ? 18 : 24); return true; }
 static void place() {
   if (!gh.on) return;
@@ -2172,13 +2174,14 @@ static void hammerAct() {
     else { turn(hIdx, 3.14159265f, 1); float ox = p.x, oy = p.y, oz = p.z;
       if (p.type == 2 || p.type == 10) for (int j : pdoor) { const Pc& d = pcs[j]; if (fabsf(d.x - ox) < .3f && fabsf(d.z - oz) < .3f && fabsf(d.y - oy) < .5f) turn(j, 3.14159265f, 1); } }
     shDirty = true; sfx(1);
-  } else if (a == 6) { hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(10); }
+  } else if (a == 6) { int mk = matK(p.type, p.tier); hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(31 + mk); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void t3Step(float dt);   // the loose pieces of the big stone: defined with its mesh
 static void useAct();   // the «Использовать» button: a door, a drink
 static void furnStep(float dt) {   // smoke over the furnaces that burn
   static float t = 0.f; t -= dt; if (t > 0.f) return; t = gqLo ? .5f : .22f;
+  float fd = 12.f; if (!ugDeep(py)) for (const Pc& p : pcs) if (p.type == 13 && p.tgt > .5f) fd = fminf(fd, hypotf(hypotf(p.x - px, p.z - pz), p.y - py)); fd = 1.f - fd/12.f; static float fl = 0.f; if (fd != fl) { fl = fd; fireSnd(.7f*fd*fd); }
   for (const Pc& p : pcs) if (p.type == 13 && p.tgt > .5f && hypotf(p.x - px, p.z - pz) < 45.f && dust.size() < 300) { Dust d; float a = rnd()*6.2832f, g = .26f + .12f*rnd(); d.x = p.x + cosf(a)*.06f; d.z = p.z + sinf(a)*.06f; d.y = p.y + IHT[1] - .04f; d.vx = cosf(a)*.10f; d.vz = sinf(a)*.10f; d.vy = .95f + .4f*rnd(); d.age = 0.f; d.life = 1.7f + .9f*rnd(); d.d0 = .20f; d.d1 = .75f + .3f*rnd(); d.a0 = .30f + .12f*rnd(); d.cr = d.cg = d.cb = g; d.g = 0.f; dust.push_back(d); }
 }
 static EM_BOOL tc(int type, const EmscriptenTouchEvent* e, void*) {
@@ -2329,7 +2332,7 @@ static void upkStep(float dt) {
   else if (!ugDeep(py)) { float bd = 7.f; int k = -1; pcNear(px, pz, bd, l); for (int i : l) { const Pc& p = pcs[i]; if (!isBlockK(p.type) || p.y > py + 7.f || topOf(p) < py - 7.f) continue; float e = hypotf(p.x - px, p.z - pz); if (e < bd) { bd = e; k = i; } } if (k >= 0) { const Bld& b = blds[pcB[k]]; st = b.cup.empty() ? 0 : b.ok ? 1 : b.rot ? 2 : 4;   // (no wardrobe, no message)
       cup = b.cup.empty() ? 0 : b.cup[0]; secs = (int)fminf(b.left, 1e7f); } }
   if (st != lst || cup != lcup || ((st == 2 || st == 4) && sayT >= 1.f)) { lst = st; lcup = cup; sayT = 0.f; bldNote(st, secs, cup); }
-  if (fall >= 0) { bool near = hypotf(pcs[fall].x - px, pcs[fall].z - pz) < 45.f; hIdx = -1; demolish(fall); if (near) sfx(10); }   // one piece at a time, the highest first
+  if (fall >= 0) { bool near = hypotf(pcs[fall].x - px, pcs[fall].z - pz) < 45.f; int mk = matK(pcs[fall].type, pcs[fall].tier); hIdx = -1; demolish(fall); if (near) sfx(31 + mk); }   // one piece at a time, the highest first
 }
 static void useStep() {   // every frame: what the crosshair is on goes to the page, what was chosen there is done
   static int last[3] = {0, 0, 0}; int i = slp == 0 && !emote ? usePick() : -1, dk = slp == 0 && !emote ? dropPick(i >= 0 ? pickD : 2.9f) : -1; if (dk >= 0) i = -1; int ck = 0, cr = slp == 0 && !emote && i < 0 && dk < 0 ? cratePick(2.9f, ck) : 0, id = i >= 0 ? pcs[i].id : dk >= 0 ? drops[dk].id : cr, st = cr ? ck : i >= 0 && pcs[i].tgt > .5f ? 1 : 0, lk = i >= 0 ? pcs[i].lk : 0; if (id != last[0] || st != last[1] || lk != last[2]) { last[0] = id; last[1] = st; last[2] = lk; useInfo(id, i >= 0 ? pcs[i].type : dk >= 0 ? 16 : cr ? 17 : 0, st, lk); }
@@ -2714,7 +2717,7 @@ static void update(float dt) {
         if (!up || gy + Hc <= headRoom(px, pz, gy) + .01f) {   // (a ceiling over the ledge: only crouched, so «jump and crouch» is the way through the hole over a half wall)
           float hit = fmaxf(-vy, 0.f); if (up) eyeS -= gy - py;   // climbing up: the eye follows smoothly, no jerk
           py = gy; vy = 0.f; airS = false;
-          if (hit > 2.5f) { dipV -= fminf(hit, 14.f)*.45f; landT = 0.f; } } }
+          if (hit > 2.5f) { dipV -= fminf(hit, 14.f)*.45f; landT = 0.f; sfx(40); } } }
     } else {   // on his feet: follows the ground; a step up or down is eased for the eye
       float d = gy - py; if (fabsf(d) > .14f && fabsf(d) < .75f) eyeS -= d; py = gy; vy = 0.f; }
   }
@@ -4368,8 +4371,8 @@ static int strikePick(float& d) {   // the piece of a building the axe reaches, 
 static void strikePc(int k, float t) {   // one blow takes exactly one point off; only then the page shows how much is left
   Pc& p = pcs[k]; float cp = cosf(pitch), x = px - sinf(yaw)*cp*t, y = py + eyeH() + sinf(pitch)*t, z = pz - cosf(yaw)*cp*t; int tier = isDoorK(p.type) || p.type == 12 ? 1 : p.type == 13 ? 2 : p.type == 14 ? 0 : p.tier;
   p.hp = ceilf(p.hp) - 1.f; for (int i = 0; i < 5; i++) dustOne(x, y, z, (px - x)/fmaxf(t, .1f), (pz - z)/fmaxf(t, .1f), .8f, .3f, tier);
-  hpInfo(p.type, p.tier, (int)fmaxf(p.hp, 0.f), (int)hpMax(p)); sfx(tier >= 2 ? 3 : 2);
-  if (p.hp < .5f) { if (isDoorK(p.type) || isItemK(p.type)) brkSet(p.id); hIdx = -1; demolish(k); sfx(10); }
+  hpInfo(p.type, p.tier, (int)fmaxf(p.hp, 0.f), (int)hpMax(p)); int mk = matK(p.type, p.tier); sfx(27 + mk);
+  if (p.hp < .5f) { if (isDoorK(p.type) || isItemK(p.type)) brkSet(p.id); hIdx = -1; demolish(k); sfx(31 + mk); }
 }
 static void act() {
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
@@ -4396,7 +4399,7 @@ static void act() {
     int got = (ty == 1 ? 10 : 8)*m + (tierDown ? (ty == 1 ? 14 : 12) : 0); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
     note(bonus ? 2 : 1, ty == 1 ? 1 : ty == 5 ? 5 : 6, got); if (tierDown && !last) sfx(10);
   }
-  sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? 2 : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
+  sfx(last ? (ty >= 20 ? ((kd == 0 || kd == 3) ? 2 : 6) : 10) : ty >= 20 ? (kd == 2 ? 6 : 2) : 3); if (bonus) sfx(ty >= 20 ? 8 : 9);   // 2 axe in wood, 3 pick on a rock, 6 tree down, 10 rock broken; bonus: 8 red X (tree / cactus), 9 star (rock / ore)
 }
 static void useAct() {   // «Использовать»: opens / closes the door the player looks at, drinks from the water in front of him, whatever he holds
   cd = .4f; float fx = -sinf(yaw), fz = -cosf(yaw);
