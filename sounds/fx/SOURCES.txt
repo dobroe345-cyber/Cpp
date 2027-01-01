@@ -4,3 +4,4 @@ Everything else: made with ElevenLabs sound effects (paid plan)
 The player chose every one of them by ear. The steps are cut out of one walk each.
 Since version 63 (picked by measurements, not by the player): lock_turn, step_thatch / wood / stone / metal / hqm, inv_* (a thing moved to another slot; inv_tool is two layers: the hand on the handle and a light knock of wood)
 Since version 64: place, up_wood / stone / metal / hqm (put together from single blows made for this game) and put_* (things set down) replace the older recordings that lay in sounds/build
+Since version 66: st_* (blows of the stone axe and the stone pickaxe), made with ElevenLabs, only cut
