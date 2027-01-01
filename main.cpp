@@ -5293,6 +5293,13 @@ static void wpEvent(int e) {
   if (e == E_REL) thrGo(wp.clip == K_LOW ? 1 : 0); else if (e == E_PLANT) thrGo(2); else if (e == E_SHOT) wpShot(); else if (wp.clip == K_RELOAD && (e == E_MAGIN || e == E_LOADED || e == E_SHELL)) wpMag[wp.it] += amTake(wp.it, m - wpMag[wp.it]);
 }
 static void wpClear() { buls.clear(); holes2.clear(); hole2At = 0; thr.clear(); booms.clear(); shkA = bmL = 0.f; }
+static float wpPace() {   // how fast the clip of a tool or a spear runs: the wind-up and the way back are seen, the blow itself stays quick; the next blow waits for the end of this one (the guns keep their own pace)
+  static const float P[3][3] = {{.78f, 1.f, .8f}, {.8f, 1.f, .84f}, {.55f, .6f, .68f}};   // an axe, a pickaxe, a spear: the wind-up, the blow, the way back
+  if (!isMelee(wp.it)) return 1.f; const WpClip& c = wpI[wp.it].c[wp.clip]; int k = isSpear(wp.it) ? 2 : wp.it >= W_SPICK ? 1 : 0;
+  if (k == 2 && wp.clip >= K_HIT1 && wp.clip <= K_MISS2 && wp.t >= wp.hitT && wp.t < wp.hitT + .07f) return .35f;   // (the spear stays in for a moment)
+  if (wp.clip >= K_HIT1 && wp.clip <= K_MISS2) return P[k][wp.t < c.at(E_SWING, .25f) ? 0 : wp.t < wp.hitT + .02f ? 1 : 2];
+  if (wp.clip == K_THROW) return wp.t < c.at(E_REL, .25f) ? .6f : .8f; return wp.clip == K_DRAW || wp.clip == K_AIMIN ? .78f : 1.f;
+}
 static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the blow belongs to what he holds
   bool up = slp == 0 && !invOpen && emote == 0, edge = att && !wp.was; wp.was = att; int want = slp != 0 || emote ? 0 : invOpen ? wp.it : wpSel(); if (!buls.empty() || !holes2.empty()) bulStep(dt); thrStep(dt);
   if (!want && wp.gone && wp.it && up && (wp.clip == K_THROW || wp.clip == K_PLANT || wp.clip == K_LOW) && wp.t < wpI[wp.it].c[wp.clip].dur) want = wp.it;   // the last one was thrown: the hand finishes its movement
@@ -5300,9 +5307,9 @@ static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the b
   static int hi = -1, hm = -1, ha = -1, hb = -1; const WpIt& I = wpI[wp.it]; const int it = wp.it; bool gun = isGun(it);
   { float k = expf(-30.f*dt), a = wp.rp*(1.f - k), b = wp.ry*(1.f - k); wp.rp -= a; wp.ry -= b; pitch = fminf(pitch + a, 1.45f); yaw += b; wp.rb += a*.55f; if ((wp.rbT += dt) > .13f) { float c = wp.rb*(1.f - expf(-7.f*dt)); wp.rb -= c; pitch -= c; } wp.heat = fmaxf(0.f, wp.heat - dt*1.6f); wp.fl = fmaxf(0.f, wp.fl - dt*16.f); if (!att) wp.run = 0; }   // the recoil: the view jumps up, half of it comes back by itself
   if (!it) { if (hi != 0) { hi = 0; gunHud(0, 0, 0, 0, 0); } wp.ms = 0.f; wpCam[0] = wpCam[1] = 0.f; wp.aim = false; wp.aimK = fmaxf(0.f, wp.aimK - dt*7.f); return want != 0 && !isMelee(want); }   // (a tool whose model is still on its way strikes as it is)
-  const WpClip* c = &I.c[wp.clip]; float t0 = wp.t; wp.t += dt*wp.sp; wp.bl = fminf(1.f, wp.bl + dt/wp.blD); bool loop = c->loop;
+  const WpClip* c = &I.c[wp.clip]; float t0 = wp.t; wp.t += dt*wp.sp*wpPace(); wp.bl = fminf(1.f, wp.bl + dt/wp.blD); bool loop = c->loop;
   if (!loop) { while (wp.evI < (int)c->ev.size() && c->ev[wp.evI].t <= wp.t) { int e = c->ev[wp.evI++].id, cl = wp.clip; wpEvent(e); if (wp.clip != cl) break; } if (wp.blow && t0 < wp.hitT && wp.t >= wp.hitT) { wp.blow = false; wpBlow(); } }
-  float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*.9f)); bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : 0, mx = gun ? GUN[it - W_PESH].mag : 0;
+  float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*(isMelee(it) ? .97f : .9f))); bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : 0, mx = gun ? GUN[it - W_PESH].mag : 0;
   if (gk(22) && up) { if (gun) wp.aim = !wp.aim; else if (isSpear(it) && (loop || wp.aim || wp.clip == K_AIMIN)) { wp.aim = !wp.aim; if (wp.aim) wpPlay(K_AIMIN, .1f); } } bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
   bool aiming = wp.aim && wp.clip != K_RELOAD && wp.clip != K_DRAW && wp.clip != K_THROW; wp.aimK += fminf(fmaxf((aiming ? 1.f : 0.f) - wp.aimK, -dt*6.5f), dt*6.5f);
   if (edge) wp.q = .22f; else wp.q = fmaxf(0.f, wp.q - dt);
@@ -5316,7 +5323,7 @@ static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the b
       else if (go && mag > 0 && G.pel > 0) { bool two = it == W_DVU && mag == 1; wpPlay(wp.aim ? (two ? K_AFIRE2 : K_AFIRE) : (two ? K_FIRE2 : K_FIRE), .03f); wp.q = 0.f; } }
     else if (isMelee(it) && (att || wp.q > 0.f) && cd <= 0.f) { float t; int part = 0, bi = -1; NChunk* bc = 0; int k = wpAim3(t, part, bc, bi); wp.q = 0.f;
       if (!k && it < W_WSPEAR && hgt(px - sinf(yaw)*3.f, pz - cosf(yaw)*3.f) < -.2f && !ugDeep(py)) { act(); return true; }   // at the water he drinks
-      bool two = (wp.combo++ & 1) != 0; int hc = two && I.c[K_HIT2].has ? K_HIT2 : K_HIT1, mc = two && I.c[K_MISS2].has ? K_MISS2 : K_MISS1; wp.hitT = I.c[hc].at(E_HIT, .35f); wp.blow = true; wpPlay(k ? hc : mc, .07f, it >= W_WSPEAR ? 1.15f : it >= 3 ? 1.5f : 1.4f); } }
+      bool two = (wp.combo++ & 1) != 0; int hc = two && I.c[K_HIT2].has ? K_HIT2 : K_HIT1, mc = two && I.c[K_MISS2].has ? K_MISS2 : K_MISS1; wp.hitT = I.c[hc].at(E_HIT, .35f); wp.blow = true; wpPlay(k ? hc : mc, .1f); } }
   c = &I.c[wp.clip]; int base = aiming && I.c[K_AIM].has ? K_AIM : run ? K_RUN : K_IDLE; if (c->loop ? wp.clip != base : wp.gone ? wp.t >= c->dur : (wp.t >= c->dur || (freeN && run && wp.clip != K_RELOAD && wp.t > fr_ + .1f))) wpPlay(base, c->loop ? .17f : .15f); else if (!c->loop && (wp.clip == K_FIRE || wp.clip == K_FIRE2 || wp.clip == K_AFIRE || wp.clip == K_AFIRE2) && (wp.clip >= K_AFIRE) != aiming && freeN) wpPlay(base, .17f);
   int busy = wp.clip == K_RELOAD ? 1 : 0; mag = gun ? wpMag[it] : 0; if (hi != it || hm != mag || ha != (int)wp.aim || hb != busy) { hi = it; hm = mag; ha = wp.aim; hb = busy; gunHud(it, mag, mx, wp.aim, busy); }
   {   // the hands lag a little behind the view and sway with the steps
