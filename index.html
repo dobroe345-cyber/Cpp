@@ -535,6 +535,13 @@ body.crf #bar,body.crf #stats,body.crf #invb{display:none!important}
 #itm{left:calc(var(--sl) + 3vw);width:calc(50vw - 3vw - 230px*var(--k) - var(--sl));height:calc(34px*var(--k));bottom:calc(var(--sb) + 22px*var(--k));padding:0 4px;box-sizing:border-box;justify-content:center;text-align:center;font-size:calc(10.5px*var(--k));letter-spacing:0}
 @media (max-aspect-ratio:1/1){#itm{display:none}#itb{top:calc(var(--st) + 102px*var(--k))}#icr{flex-direction:column;top:calc(var(--st) + 146px*var(--k))}#icrr{top:calc(var(--st) + 60px*var(--k))}#icrtb{flex:0 0 calc(50px*var(--k));flex-direction:row}#icrtb .ct{flex-direction:column;justify-content:center;gap:2px;padding:0 2px;font-size:calc(8px*var(--k));letter-spacing:0;overflow:hidden}#icrtb .ct img{width:calc(24px*var(--k));height:calc(24px*var(--k))}#icrd{flex:0 0 auto;max-height:52%}
 #ilc{display:none!important}#iqc{left:calc(50% - 193px*var(--k));right:calc(50% - 193px*var(--k));top:calc(var(--st) + 150px*var(--k));bottom:calc(var(--sb) + 330px*var(--k))}}
+/* the gun in the hands: aim, reload, the rounds; the mark of a hit and the damage */
+#aimb,#relb{position:fixed;z-index:3;right:calc(var(--sr) + 176px*var(--k));width:calc(50px*var(--k));height:calc(50px*var(--k));border:0;padding:0;border-radius:50%;background:rgba(40,46,50,.62);color:#fff;display:none}#aimb{bottom:calc(var(--sb) + var(--lf) + 104px*var(--k))}#relb{bottom:calc(var(--sb) + var(--lf) + 160px*var(--k))}
+body.gun #aimb,body.gun #relb,body.ledit #aimb,body.ledit #relb{display:block}#aimb b,#relb b{display:flex;align-items:center;justify-content:center;font-size:calc(28px*var(--k));line-height:1}body.aim #aimb{background:rgba(222,226,228,.85);color:#14181b}#relb.low{background:rgba(196,62,42,.85)}#relb.bsy b{opacity:.35}body.aim #x{opacity:0}
+body.inv #aimb,body.inv #relb,body.inv #amo,body.inv #hmk,body.inv #dmb,body.slp #aimb,body.slp #relb,body.slp #amo,body.dth #aimb,body.dth #relb,body.dth #amo{display:none!important}
+#amo{position:fixed;z-index:2;right:calc(50% - 193px*var(--k));bottom:calc(var(--sb) + 14px*var(--k) + var(--s) + 9px*var(--k));display:none;align-items:center;gap:calc(5px*var(--k));color:#fff;font:800 calc(21px*var(--k))/1 -apple-system,system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}body.gun #amo{display:flex}#amo img{width:calc(20px*var(--k));height:calc(20px*var(--k));object-fit:contain}#amo span{font-size:.62em;font-weight:700;opacity:.85}#amo.low b{color:#ff6a4d}
+#hmk{position:fixed;z-index:2;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0}#hmk i{position:absolute;width:calc(9px*var(--k));height:calc(2.2px*var(--k));margin:calc(-1.1px*var(--k)) 0 0 calc(-4.5px*var(--k));background:#fff;box-shadow:0 0 2px #000}#hmk i:nth-child(1){transform:rotate(45deg) translateX(calc(-11px*var(--k)))}#hmk i:nth-child(2){transform:rotate(45deg) translateX(calc(11px*var(--k)))}#hmk i:nth-child(3){transform:rotate(-45deg) translateX(calc(-11px*var(--k)))}#hmk i:nth-child(4){transform:rotate(-45deg) translateX(calc(11px*var(--k)))}#hmk.hd i{background:#ff4a32}#hmk.kl i{background:#ff4a32;height:calc(3.4px*var(--k))}
+#dmb{position:fixed;z-index:2;left:calc(50% + 17px*var(--k));top:calc(50% - 30px*var(--k));pointer-events:none;color:#fff;font:800 calc(17px*var(--k))/1.1 -apple-system,system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}#dmb div{transition:opacity .45s,transform .9s cubic-bezier(.1,.8,.3,1)}#dmb small{display:block;font-size:.62em;font-weight:700;opacity:.9}#dmb .hd{color:#ff7a5c}#dmb div.out{opacity:0;transform:translateY(calc(-22px*var(--k)))}
 /* the button of the door / thing under the crosshair (tap: open, hold: the round menu) and the name of the thing under the crosshair */
 #opn{position:fixed;z-index:3;right:calc(var(--sr) + 234px*var(--k));bottom:calc(var(--sb) + var(--lf)*1.6 + 100px*var(--k));width:calc(58px*var(--k));height:calc(58px*var(--k));border-radius:calc(14px*var(--k));padding:0;border:0;background:rgba(40,46,50,.62);color:#fff;visibility:hidden}
 #tgd{position:fixed;z-index:2;left:calc(50% + 15px*var(--k));top:calc(50% + 9px*var(--k));font:700 calc(13px*var(--k))/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none;display:none}#tgd.sh{display:block}body.inv #tgd,body.ledit #tgd{display:none}body.pol:not(.ledit) #wmb{display:none}
@@ -716,6 +723,7 @@ function gqSet(i,keep,o){if(!GQL[i])i=GDEF;o=gqClean(i,o);var q=GQL[i].q.map(fun
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div id="dtg"><div id="dtb2" style="display:contents"></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div></div>
 <button id="jump" class="mv" data-k="jump"><b><i class="ic i-jump"></i></b></button>
 <button id="hit" class="mv" data-k="hit"><b><img src="icons/gun_icons/Tools/stone_axe.png" draggable="false"></b></button>
+<button id="aimb" class="mv" data-k="aimb"><b><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></b></button><button id="relb" class="mv" data-k="relb"><b><svg class="ic" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3v4.5H15"/></svg></b></button><div id="amo"><img alt=""><b></b><span></span></div><div id="hmk"><i></i><i></i><i></i><i></i></div><div id="dmb"></div>
 <button id="use" class="mv" data-k="use"><b><i class="ic i-hand"></i></b></button>
 <button id="opn" class="mv" data-k="opn"><b><i class="ic"></i><span>Открыть</span></b></button><div id="opt"></div><div id="hpb"><span></span><u><i></i></u><b></b></div><div id="tgd"></div><div id="tst"></div>
 <button id="spr" class="mv" data-k="spr"><b><i class="ic i-run"></i></b></button>
@@ -1160,7 +1168,7 @@ try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}')||{};for(k in D)C[k]=typeo
 window.CTLC=C;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(C));}catch(e){}}
 var EL={};Array.prototype.forEach.call(document.querySelectorAll('.mv[data-k]'),function(el){(EL[el.dataset.k]=EL[el.dataset.k]||[]).push(el);});
-var NM={hit:'Удар',jump:'Прыжок',use:'Использовать',spr:'Бег',crh:'Присесть',jb:'Джойстик',bar:'Панель предметов',invb:'Рюкзак',stats:'Показатели',mapb:'Карта',wmb:'Мир',gfxb:'Настройки',anb:'Анимации',ctl:'Строительство',opn:'Открыть'};
+var NM={hit:'Удар',jump:'Прыжок',use:'Использовать',spr:'Бег',crh:'Присесть',jb:'Джойстик',bar:'Панель предметов',invb:'Рюкзак',stats:'Показатели',mapb:'Карта',wmb:'Мир',gfxb:'Настройки',anb:'Анимации',ctl:'Строительство',opn:'Открыть',aimb:'Прицел',relb:'Перезарядка'};
 var T={};   /* places changed by the overlap check for this screen only (never saved) */
 function ap(key){var p=T[key]||C.pos[key]||{};(EL[key]||[]).forEach(function(el){el.style.setProperty('--fx',p.fx||0);el.style.setProperty('--fy',p.fy||0);el.style.setProperty('--es',p.es||1);});}
 function applyAll(){de.style.setProperty('--bs',C.bs);de.style.setProperty('--bo',C.bo);de.style.setProperty('--js',C.js);de.style.setProperty('--xs',C.xs);for(var q in EL)ap(q);}
@@ -1188,7 +1196,7 @@ function migrate(){if(C.v>=2)return;var W=innerWidth,H=innerHeight,q,p,o,r,any=0
 /* nothing may lie over anything else or leave the screen: what does (moved or enlarged buttons on another screen) steps aside, for this screen only */
 function autoFix(){if(ed||bd.classList.contains('inv')||bd.classList.contains('slp')||bd.classList.contains('dth'))return;layout();T={};applyAll();migrate();var keep=JSON.parse(JSON.stringify(C.pos)),g=GAP,ch={},q;GAP=1;
  /* one after another, the important ones first: a button only gives way to what is already in place */
- var ord=['stats','bar','invb'],rest=['hit','jb','jump','crh','use','spr','gfxb','mapb','wmb','anb'];for(q in EL){var m=C.pos[q];if(m&&(m.fx||m.fy)&&ord.indexOf(q)<0)ord.push(q);}rest.concat(Object.keys(EL)).forEach(function(x){if(EL[x]&&ord.indexOf(x)<0)ord.push(x);});
+ var ord=['stats','bar','invb'],rest=['hit','jb','jump','crh','use','spr','gfxb','mapb','wmb','anb','ctl','opn','aimb','relb'];for(q in EL){var m=C.pos[q];if(m&&(m.fx||m.fy)&&ord.indexOf(q)<0)ord.push(q);}rest.concat(Object.keys(EL)).forEach(function(x){if(EL[x]&&ord.indexOf(x)<0)ord.push(x);});
  PL={};ord.forEach(function(x){if(!EL[x])return;if(!fits(x)){if(!C.pos[x])C.pos[x]={};free(x);ch[x]=C.pos[x];}PL[x]=1;});PL=null;
  GAP=g;C.pos=keep;T=ch;applyAll();}
 layout();applyAll();setTimeout(autoFix,600);
@@ -1265,6 +1273,11 @@ function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();f();},{
 var hit=document.getElementById('hit');
 on(hit,'pointerdown',function(){G[0]=1;hit.classList.add('on');});
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){on(hit,t,function(){G[0]=0;hit.classList.remove('on');});});
+/* the finger on the strike button turns the view as well (to follow a target while shooting); a little trembling of the finger does nothing */
+var hl=null;hit.addEventListener('pointerdown',function(e){if(document.body.classList.contains('ledit'))return;hl={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};try{hit.setPointerCapture(e.pointerId);}catch(x){}});
+hit.addEventListener('pointermove',function(e){if(!hl||e.pointerId!==hl.id)return;var dx=e.clientX-hl.x,dy=e.clientY-hl.y;if(!hl.on){if(Math.hypot(dx,dy)<9)return;hl.on=true;hl.x=e.clientX;hl.y=e.clientY;return;}var sn=(window.CTLC&&window.CTLC.sens)||1;G[5]+=dx*sn;G[6]+=dy*sn;hl.x=e.clientX;hl.y=e.clientY;});
+['pointerup','pointercancel'].forEach(function(t){hit.addEventListener(t,function(e){if(hl&&e.pointerId===hl.id)hl=null;});});
+on(document.getElementById('aimb'),'pointerdown',function(){if(!document.body.classList.contains('ledit'))G[22]=1;});on(document.getElementById('relb'),'pointerdown',function(){if(!document.body.classList.contains('ledit'))G[23]=1;});
 on(document.getElementById('jump'),'pointerdown',function(){G[1]=1;if(window.ctlJump)window.ctlJump();});
 })();
 (function(){
@@ -1362,6 +1375,7 @@ var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElemen
    Items can be moved (drag, or tap the item and then the target slot) ONLY while the inventory is open; outside of it a tap on a hotbar slot
    just selects it, a second tap takes the item out of the hands (nothing selected, like in Rust). */
 var $=function(i){return document.getElementById(i);};window.UC=window.UC||[];
+var WPL=['','axe','iron_axe','stone_pickaxe','iron_pickaxe','wooden_spear','stone_spear','peshka','revolver','dvushka','berdanka','kalash','rocket_launcher','bang','satchel','c4'],AMM={peshka:'pistol_round',revolver:'pistol_round',dvushka:'shotgun_shell',berdanka:'kalash_round',kalash:'kalash_round'},WPQ={},wpBusy=0;window.WPB=[];window.WPT=[];
 var inv=$('inv'),ib=$('invb'),ig=$('ig'),pl=$('ipl'),cl=$('icl'),cv=$('canvas'),dg=$('dg'),hit=$('hit'),hb=hit.querySelector('b'),bt=document.querySelectorAll('#bar button[data-s]');
 var IT={axe:{i:'icons/gun_icons/Tools/stone_axe.png',m:0},plan:{i:'icons/items/plan.png',m:1},hammer:{i:'icons/items/hummer.png',m:4},door:{i:'icons/items/door.png',m:2},
   iron_axe:{i:'icons/gun_icons/Tools/iron_axe.png',m:0},stone_pickaxe:{i:'icons/gun_icons/Tools/stone_pickaxe.png',m:0},iron_pickaxe:{i:'icons/gun_icons/Tools/iron_pickaxe.png',m:0},
@@ -1388,7 +1402,7 @@ function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'
 function cntk(k){var id=S[k];if(!id)return 0;return IT[id].r!==undefined?cnt(id):(Q[k]>1?Q[k]:0);}
 function paint(k){var id=S[k],n=cntk(k),g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
 function first(a,b){for(var k=a;k<b;k++)if(!S[k])return k;return -1;}
-function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;window.TOOL=id;   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag, 9 key lock */
+function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[id].m:3;window.TOOL=id;window.WPS=Math.max(0,WPL.indexOf(id));   /* game mode: 0 axe, 1 plan, 2 door, 3 empty hands / any other item, 4 mallet, 5 double door, 6 wardrobe, 7 furnace, 8 sleeping bag, 9 key lock */
   var hk=m+':'+(id||'');
   if(hk!==hbk){hbk=hk;var t=id&&IT[id];hb.innerHTML=t&&t.i&&(m===0||m===3||m===4||m>=5)?'<img src="'+t.i+'" draggable="false">':window.ico(m===0?'axe':m===3?'fist':'hammer');}
   if(window.G[2]!==m){window.G[2]=m;if(window.slotChanged)window.slotChanged();}
@@ -1400,6 +1414,22 @@ function sync(){var k,at,f,id,n;
     else if(n<=0&&at>=0){S[at]=null;Q[at]=0;if(held===at)held=-1;}}
   for(k=0;k<GN+6;k++)paint(k);applyMode();marks();}
 function pick(k){sel=sel===k?-1:k;applyMode();}
+/* ---- weapons and tools with a model in the hands: the files come when the thing is in the inventory (the one in the hands first, two at a time, after the world is there); the numbers are the same as in main.cpp (enum W_*) ---- */
+function wpFile(i){return 'models/Weapons/game/'+(i===0?'arms':i===1?'stone_axe':WPL[i]);}
+function wpNeed(i){if(WPQ[i]!==undefined||wpBusy>=2)return;WPQ[i]=1;wpBusy++;var T=[0,0],f=wpFile(i),L=[fileGet(f+'.bin').then(function(r){return r.arrayBuffer();})];
+ if(i)['','_m'].forEach(function(x,k){L.push(fileGet(f+x+'.webp').then(function(r){return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(b){T[k]=b;}));});
+ Promise.all(L).then(function(a){window.WPT[i]=T;window.WPB[i]=a[0];WPQ[i]=2;wpBusy--;},function(){wpBusy--;setTimeout(function(){delete WPQ[i];},4000);});}
+function wpTick(){if(!window.WRD||window.LOADW||!window.G[11]||window.NOWP)return;wpNeed(0);if(window.WPS>0)wpNeed(window.WPS);for(var k=GN+5;k>=0;k--){var i=S[k]?WPL.indexOf(S[k]):-1;if(i>0)wpNeed(i);}gunDraw();}
+/* the rounds: on the training ground there is no end to them */
+var GI=[0,0,0,0,0],gSig='',dmT=0;
+window.ammoHave=function(it){if(window.POLY)return 999;var a=AMM[WPL[it]],k=a?S.indexOf(a):-1;return k<0?0:Q[k]||1;};
+window.ammoTake=function(it,n){n=Math.min(n,window.ammoHave(it));if(window.POLY||n<=0)return n;var k=S.indexOf(AMM[WPL[it]]);Q[k]=(Q[k]||1)-n;if(Q[k]<=0){S[k]=null;Q[k]=0;if(held===k)held=-1;}sync();return n;};
+window.gunInfo=function(it,mag,mx,aim,busy){GI=[it,mag,mx,aim,busy];gunDraw();};
+function gunDraw(){var id=WPL[GI[0]],g=GI[0]>=7&&GI[0]<=11,r=g?(window.POLY?'∞':window.ammoHave(GI[0])):0,q=GI.join()+r;if(q===gSig)return;gSig=q;var b=document.body.classList;if(b.contains('gun')!==g)b.toggle('gun',g);if(b.contains('aim')!==!!(g&&GI[3]))b.toggle('aim',!!(g&&GI[3]));if(!g)return;
+ var a=$('amo');a.children[0].src=IT[AMM[id]].i;a.children[1].textContent=GI[1];a.children[2].textContent='/ '+r;var low=GI[1]<=GI[2]*.25;a.classList.toggle('low',low);$('relb').classList.toggle('low',low&&!GI[4]&&r!==0);$('relb').classList.toggle('bsy',!!GI[4]);}
+/* a figure was hit: the cross at the crosshair, how hard, and what is left */
+window.dmgShow=function(d,part,left,dist){var h=$('hmk'),b=$('dmb'),e=document.createElement('div'),kill=left<=0;h.className=kill?'kl':part===1?'hd':'';h.style.transition='none';h.style.opacity=1;clearTimeout(dmT);dmT=setTimeout(function(){h.style.transition='opacity .25s';h.style.opacity=0;},kill?420:170);
+ e.innerHTML=(part===1?'<span class="hd">−'+d+'</span>':'−'+d)+'<small>'+(kill?(part===1?'Убит в голову':'Убит'):(part===1?'голова':part===2?'рука':part===3?'нога':'тело')+' · '+left+' хп')+'</small>';while(b.children.length)b.removeChild(b.firstChild);b.appendChild(e);setTimeout(function(){e.classList.add('out');},kill?1300:700);setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e);},2400);};
 /* a thing is laid into another slot: a short sound of the thing itself (taken in the hand and put down), one for every kind of thing */
 var SGN=['tool','spear','gun','ammo','wood','stone','metal','powder','cloth','paper','heavy','gear'],SGR={tool:'axe iron_axe stone_pickaxe iron_pickaxe hammer',spear:'wooden_spear stone_spear',gun:'peshka revolver dvushka berdanka kalash rocket_launcher semibody smgbody riflebody',ammo:'pistol_round shotgun_shell kalash_round',wood:'wood',
   stone:'stone metal_ore sulfur_ore hqm_ore',powder:'sulfur',cloth:'rope sewing tarp sleeping_bag satchel',paper:'plan',heavy:'door double_door wardrobe furnace workbench',gear:'techtrash c4 bang'},SGI={},sgT=0;   /* everything else is metal */
@@ -1525,7 +1555,7 @@ function crTick(){var now=Date.now(),j,x;
   if(jobs.length){j=jobs[0];x=CRB[j.id];if(!j.t0)j.t0=now;
     if(now-j.t0>=x.t*1000){if(room(j.id)){give(j.id,x.q||1);noteP(j.id,x.q||1);j.left--;j.t0=j.left>0?now:0;j.wait=false;try{window.audioEvent&&window.audioEvent(11);}catch(e){}if(j.left<=0)jobs.shift();crDraw(true);}else{j.wait=true;j.t0=now-x.t*1000;}}}
   j=jobs[0];if(j){x=CRB[j.id];var g=j.t0?Math.min(1,(now-j.t0)/(x.t*1000)):0;NF.craft({id:j.id,ic:IT[j.id].i,n:x.n+(j.left>1?' ×'+j.left:''),v:j.wait?'нет места':Math.ceil(x.t*(1-g))+' с',k:g,w:j.wait});}else NF.craft(null);
-  if(open)crDraw(false);things(now);}
+  if(open)crDraw(false);things(now);wpTick();}
 setInterval(crTick,100);
 /* a tap: the finger goes down and up at about the same place (a scroll cancels it); f gets the element with data-a under the finger */
 function taps(box,f){var d=null;box.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.target.closest('[data-a]');d=t&&box.contains(t)?{t:t,x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
@@ -1661,7 +1691,7 @@ window.THG={sackTake:function(id){var e=SK[id];if(!e)return;if(!canTake(e.id)){t
  bags:function(){return bags.slice().sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||a.n-b.n;});},pickup:function(id,t){if(!this.info(id,t).room){toast('Нет места в инвентаре');return;}window.UC.push([id,4]);},box:function(id){return BOX[id];},put:toBox,get:toInv,queue:function(){return TQ.slice();},loot:lootOf,frac:function(f){frac=f;qs();}};
 window.invClose=function(){if(open)set(false);};
 window.jumpRest=function(k){var j=$('jump');window.JF=k;j.classList.toggle('tir',k>.02);j.style.setProperty('--jr',(1-k).toFixed(2));};   /* how much of the strength of the jump is back: the ring round the button */
-window.polyKit=function(){S[GN+4]='iron_axe';S[GN+5]='iron_pickaxe';['stone_pickaxe','double_door','wardrobe','furnace','sleeping_bag','lock'].forEach(function(t,k){if(!S[18+k])S[18+k]=t;});window.RS=[5000,5000,5000,5000,5000,0,0,0];CR.forEach(function(x){x.u=x.r;x.r=[0,0,0,0,0];});dSel=crSig=qkSig='';sync();};   /* the training ground: every tool there is, a lot of material, and crafting costs nothing (u: what it costs on the island) */
+window.polyKit=function(){['kalash','berdanka','dvushka','revolver','peshka','stone_spear'].forEach(function(t,k){S[GN+k]=t;});['axe','iron_axe','stone_pickaxe','iron_pickaxe','hammer','plan','wooden_spear'].forEach(function(t,k){S[k]=t;});['door','double_door','wardrobe','furnace','sleeping_bag','lock'].forEach(function(t,k){S[18+k]=t;});window.RS=[5000,5000,5000,5000,5000,0,0,0];CR.forEach(function(x){x.u=x.r;x.r=[0,0,0,0,0];});dSel=crSig=qkSig='';sync();};   /* the training ground: every tool there is, a lot of material, and crafting costs nothing (u: what it costs on the island) */
 window.INV={slots:S,qty:Q,pick:pick,snd:sgOf,items:IT,mv:mv,give:give,open:function(){return open;}};   /* for tests */
 window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();

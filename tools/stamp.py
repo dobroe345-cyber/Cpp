@@ -7,7 +7,7 @@ fh = {}
 for top in ('models', 'sounds'):
     for d, _, fs in os.walk(os.path.join(root, top)):
         rel = os.path.relpath(d, root).replace(os.sep, '/')
-        if rel.startswith(('models/Monuments/Basic', 'models/Boxes/Basic', 'models/tree_assets', 'models/assets_Creatures')) or 'tri_trimmed' in rel: continue   # originals: the game never loads them
+        if rel.startswith(('models/Monuments/Basic', 'models/Boxes/Basic', 'models/tree_assets', 'models/assets_Creatures')) or 'tri_trimmed' in rel or (rel.startswith('models/Weapons') and not rel.startswith('models/Weapons/game')): continue   # originals: the game never loads them
         for f in fs:
             if not re.search(r'\.(glb|bin|mon|jpg|webp|mp3|m4a)$', f) or f.endswith('_n.jpg') or (rel.endswith('/textures') and f.endswith('_c.jpg')): continue
             with open(os.path.join(d, f), 'rb') as h: fh[rel + '/' + f] = hashlib.sha1(h.read()).hexdigest()[:10]
