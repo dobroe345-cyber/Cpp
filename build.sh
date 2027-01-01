@@ -10,3 +10,5 @@ FLAGS="-O3 -flto -std=c++17 -DNDEBUG -fno-rtti \
 [ "$1" = "profile" ] && FLAGS="$FLAGS -DPROF"
 em++ main.cpp $FLAGS -o game.js
 ls -l game.js game.wasm
+# on GitHub: write the sums of the models and sounds into index.html, so that phones keep the files that did not change (tools/stamp.py)
+if [ -n "$GITHUB_ACTIONS" ]; then python3 tools/stamp.py .; fi

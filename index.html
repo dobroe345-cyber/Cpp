@@ -319,7 +319,7 @@ body.inv #invb{background:rgba(150,160,165,.42)}
 #dg.on{display:block}
 #dg .ii{font-size:calc(var(--s)*.55)}
 /* ---- start menu: server list -> connect window -> connecting / loading screen (photos taken inside the game itself, menu/bg*.jpg) ---- */
-#mn{position:fixed;inset:0;z-index:100000;background:#06090b;color:#fff;font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;--u:min(1vw,1.7778vh);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .7s}
+#mn{position:fixed;inset:0;z-index:100000;background:#06090b;color:#fff;font-family:"Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;--u:min(1vw,1.7778vh);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .45s}
 #mn.out{opacity:0;pointer-events:none}
 #mn *{box-sizing:border-box}
 #mn .mb{position:absolute;inset:-2%;background:#06090b center/cover no-repeat;opacity:0;transition:opacity 1.8s ease;will-change:opacity,transform}
@@ -649,7 +649,25 @@ body.ledit #lbar{display:flex}body.ledit #lbar.thru{opacity:.25;pointer-events:n
 <canvas id="canvas"></canvas><script>
 var HV='dev';   // page stamp: the deployment (pages.yml) puts the commit id here. A phone that restores a tab from its old cache would run an OLD page with the NEW game.js (the game files are always fetched fresh); so the page asks the server for the newest copy of itself, and when the stamps differ it reloads once.
 (function(){try{var u=location.href.split('#')[0].split('?')[0];if(HV==='dev'||!window.fetch)return;
- fetch(u,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){var m=/var HV='([0-9a-z]*)'/.exec(t);if(!m||m[1]==='dev'||m[1]===HV)return;var s='';try{s=sessionStorage.getItem('hvr')||'';sessionStorage.setItem('hvr',m[1]);}catch(_){return;}if(s!==m[1])location.reload();}).catch(function(){});}catch(_){}})();
+ fetch(u,{cache:'no-cache'}).then(function(r){return r.text();}).then(function(t){var m=/var HV='([0-9a-z]*)'/.exec(t);if(!m||m[1]==='dev'||m[1]===HV)return;var s='';try{s=sessionStorage.getItem('hvr')||'';sessionStorage.setItem('hvr',m[1]);}catch(_){return;}if(s!==m[1])location.reload();}).catch(function(){});}catch(_){}})();
+/* The files of the game (models, sounds) stay on the phone. GitHub marks every file as new after every update, so the browser used to download all of them again although hardly anything had changed.
+   FH: file -> the first 10 digits of the SHA-1 of what is in it (written by tools/stamp.py when the site is built; empty on a page that was not stamped: then the files are simply downloaded).
+   fileGet(file) = fetch for the files of the game: one with the same sum comes from the store, a new one is downloaded, checked against its sum and stored; three tries when the connection breaks. The picture of the menu goes first (BG0). */
+var FH={};
+(function(){var ST=null,N='fust-files',ok=!!(window.caches&&window.crypto&&crypto.subtle&&window.isSecureContext!==false);
+ window.BGN=Math.floor(Math.random()*6)+1;
+ window.BG0=/[?&](seed|play|nomenu)=/.test(location.search)?Promise.resolve():new Promise(function(k){var im=new Image(),t=setTimeout(k,2500);im.onload=im.onerror=function(){clearTimeout(t);k();};im.src='menu/bg'+window.BGN+'.jpg';});
+ function key(f,h){return 'kept/'+h+'/'+f;}
+ function store(){return ST||(ST=caches.open(N));}
+ /* n more tries: also when the connection breaks in the middle of a file */
+ function net(f,h,n){return fetch(f+(h?'':'?v='+HV),{cache:h?'no-cache':'default'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer().then(function(b){return[b,r.headers.get('Content-Type')||'application/octet-stream'];});}).catch(function(e){if(n<1||/HTTP 4/.test(e.message))throw e;return new Promise(function(k){setTimeout(k,900);}).then(function(){return net(f,h,n-1);});});}
+ function get(f,h){return net(f,h,2).then(function(a){var H={headers:{'Content-Type':a[1]}};
+   if(h&&ok)crypto.subtle.digest('SHA-1',a[0]).then(function(d){var s='',u=new Uint8Array(d);for(var i=0;i<5;i++)s+=(u[i]<16?'0':'')+u[i].toString(16);if(s===h)return store().then(function(c){return c.put(key(f,h),new Response(new Blob([a[0]]),H));});}).catch(function(){});
+   return new Response(a[0],H);});}
+ window.fileGet=function(f){var h=FH[f];return window.BG0.then(function(){if(!h||!ok)return get(f,h);return store().then(function(c){return c.match(key(f,h));}).catch(function(){}).then(function(r){return r||get(f,h);});});};
+ /* files of older versions are thrown out once the game has loaded */
+ window.fileSweep=function(){if(!ok)return;for(var f in FH){store().then(function(c){return c.keys().then(function(l){l.forEach(function(q){var m=/\/kept\/([0-9a-f]+)\/(.*)$/.exec(decodeURI(new URL(q.url).pathname));if(!m||FH[m[2]]!==m[1])c.delete(q);});});}).catch(function(){});break;}};
+})();
 /* Graphics quality (⚙️ menu). A level fills every option at once; each option can then be changed on its own.
    GQ = [sharpness (render pixel ratio cap), shadows 0 none / 1 simple / 2 soft, clouds 0 / 1 / 2, automatic sharpness, light drawing of ground, rocks and sea, how far one sees 0..3, grass 0 / 1 / 2, sun glare 0 / 1 / 2 (with shafts of light), full sea with a mirror]; b = blur behind the on-screen buttons.
    GDEF = the level a first launch gets. ?gq=<0..7> in the address picks a level for that visit only (for testing). GQO = what was changed by hand on top of the level: {index in GQ or 'b': value}. */
@@ -782,16 +800,16 @@ function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;whi
     var bv=js.bufferViews[a.bufferView],st=bv.byteStride||8,o=(bv.byteOffset||0)+(a.byteOffset||0);for(var k=0;k<a.count;k++){var u=bin.getFloat32(o+k*st,true),v=bin.getFloat32(o+k*st+4,true);if(u<-.02||v<-.02||u>1.02||v>1.02)return true;}return false;}
   js.meshes.forEach(function(me){me.primitives.forEach(function(p){var ma=js.materials[p.material||0],pb=ma&&ma.pbrMetallicRoughness&&ma.pbrMetallicRoughness.baseColorTexture;if(!pb)return;var im=js.images[js.textures[pb.index].source];if(im.uri===undefined)return;
     var k=new URL(im.uri,new URL(base,location.href)).href,e=cnt[k]||(cnt[k]={n:0,rep:false});e.n+=(p.indices!==undefined?js.accessors[p.indices].count:js.accessors[p.attributes.POSITION].count);if(p.attributes.TEXCOORD_0===undefined||out(p.attributes.TEXCOORD_0))e.rep=true;});});}
-function img(u,px){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=px;var g=c.getContext('2d');g.drawImage(bm,0,0,px,px);
+function img(u,px){return fileGet(u).then(function(r){return r.blob();}).then(function(b){return createImageBitmap(b);}).then(function(bm){var c=document.createElement('canvas');c.width=c.height=px;var g=c.getContext('2d');g.drawImage(bm,0,0,px,px);
   var c1=document.createElement('canvas');c1.width=c1.height=1;var g1=c1.getContext('2d');g1.drawImage(bm,0,0,1,1);var d=g1.getImageData(0,0,1,1).data;return {c:c,avg:d[0]+','+d[1]+','+d[2]};});}
 var ON={11:/^LeafR/,12:/^LeafL/},seen={};for(s=0;s<NSET;s++)for(m=0;m<16;m++){var u=url(s,m);if(u){jobs.push({s:s,m:m,u:u,only:s===5?ON[m]:undefined,dup:!!seen[s+u]});seen[s+u]=1;}}
-var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fetch(j.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}))).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
+var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fileGet(j.u).then(function(r){return r.arrayBuffer();}))).then(function(b){j.b=b;}).catch(function(){console.warn('model',j.u);});})).then(function(){
   var cnt=[];for(var q=0;q<NSET;q++)cnt[q]={};
   jobs.forEach(function(j){if(j.b&&!j.dup)try{uris(j.b,j.u,cnt[j.s]);}catch(e){}});
   for(var q=0;q<NSET;q++){var r=REG[q],ks=Object.keys(cnt[q]),ni=0,na=0;if(q>4)ks.forEach(function(k){cnt[q][k].rep=true;});ks.sort(function(a,b){return cnt[q][b].n-cnt[q][a].n;});r.order=ks;
     ks.forEach(function(k){var e=cnt[q][k];if(e.rep){if(ni<5)r.h[k]=ni++;}else if(na<3)r.atl[k]=na++;});}
   jobs.forEach(function(j){if(!j.b)return;try{window.GL3[j.s+'_'+PN[j.m]]=glbParse(j.b,REG[j.s],j.u,j.only);}catch(e){console.warn('model',j.u,e);}});
-  var all=[];REG.forEach(function(r,q){r.order.forEach(function(k){all.push(img(k,q>4?1024:512).then(function(t){if(r.h[k]!==undefined)window.TSLOT[q*6+r.h[k]]=t.c;else if(r.atl[k]!==undefined)r.atc[k]=t.c;else r.avg[k]=t.avg;},function(){}));});});
+  var all=[];REG.forEach(function(r,q){r.order.forEach(function(k){all.push(img(k.replace(/^.*?(models\/Building\/)textures\/(.*_c)\.jpg$/,'$1tex512/$2.webp').replace(/^.*?(models\/Building\/)/,'$1'),q>4?1024:512).then(function(t){if(r.h[k]!==undefined)window.TSLOT[q*6+r.h[k]]=t.c;else if(r.atl[k]!==undefined)r.atc[k]=t.c;else r.avg[k]=t.avg;},function(){}));});});
   return Promise.all(all);}).then(function(){
   REG.forEach(function(r,q){if(!r.pal.length&&!Object.keys(r.atl).length)return;var c=document.createElement('canvas');c.width=c.height=1024;var g=c.getContext('2d'),k;
     for(k in r.atl){if(r.atc[k]){var t=r.atl[k];g.drawImage(r.atc[k],(t&1)*512,(t>>1)*512);}}
@@ -932,7 +950,7 @@ window.MONT=[];window.MONST='загружается';
 var LEFT=MONL.length,FAIL='';
 function done1(){if(--LEFT===0)window.MONST=FAIL?'ошибка: '+FAIL:'загружен';}
 MONL.forEach(function(cfg,ix){
-  fetch(cfg.f+'?v='+HV).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(parse).then(function(m){
+  fileGet(cfg.f).then(function(r){return r.arrayBuffer();}).then(parse).then(function(m){
     var snap={mats:m.mats,tex:m.tex,bb:m.bb};window.MONM[ix]=m;window.MONR=(window.MONR||0)+1;done1();
     if(!cfg.prop)setTimeout(function(){try{window.MONT[ix]=topView(snap);if(window.mapDraw)window.mapDraw();}catch(e){console.warn('monument top view',e);}},200+ix*150);
   }).catch(function(e){FAIL=cfg.t+': '+(e&&e.message||e);done1();console.warn('monument',cfg.k,e);note('«'+cfg.t+'» не загрузился: '+(e&&e.message||e));});
@@ -1032,119 +1050,29 @@ function draw(){var v=window.CMV;if(!v)return;var h=(-v[2]*180/Math.PI)%360;if(h
 var fr=0;function loop(){fr++;if(!(window.GQ&&window.GQ[4])||fr%3===0)try{draw();}catch(e){}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 })();
-/* ---- tree models: models/tree_assets/*.glb ----------------------------------------------------------------------------
-   Every plant in the game is one of these models (nothing is generated from code any more; a missing file just means that
-   species is not drawn). The files are 5-30k vertices per tree, far too heavy to draw hundreds of them, so every model is
-   parsed here once, three detail levels are generated and the textures are shrunk to 256 / 512 px. main.cpp uploads the result
-   to the GPU (loadTrees), plants the species on their own biomes and draws them instanced.
-   Vertex layout of every mesh: x, y, z, u, v, code   (code 20 + slot = opaque texture, 30 + slot = alpha-tested texture, slot 0-3).
-   Detail levels: 0 = the file as it is | 1 = every 3rd leaf card (bigger), no twigs, branches merged | 2 = every 8th leaf card, trunk only. */
+/* ---- tree models: models/trees.bin ---------------------------------------------------------------------------------------
+   Every plant in the game is one of the models in models/tree_assets. tools/make_light.js turns them into one light file: three detail levels of each, every texture once, in the size the game uses
+   (the format is described there). Here it is unpacked; main.cpp uploads the result to the GPU (loadTrees), plants the species on their own biomes and draws them instanced. */
 (function(){
 var NAMES=['oak_01','oak_02','oak_03','birch_short_01','birch_tall_01','birch_tall_02','spruce_small_01','spruce_mid_01','spruce_tall_01','bush_tall_01','bush_wide_01','bush_hedge_01','bush_dry_01','cactus_saguaro_01','cactus_saguaro_02','cactus_barrel_01','cactus_pear_01'];
 window.TR={};window.TRT=[];window.TRDY=0;window.TRNAMES=NAMES;
-var TT={h:{},n:0,jobs:[]};   // texture registry shared by all models (the birches and the bushes use the same twig image, ...)
-function fnv(u){var h=2166136261;for(var i=0;i<u.length;i++){h^=u[i];h=Math.imul(h,16777619);}return h>>>0;}
-
-function parse(buf,name){
-  var dv=new DataView(buf),off=12,js=null,bin=null;
-  while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);
-    if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));
-    else if(ct===0x004E4942)bin=buf.slice(off+8,off+8+cl);
-    off+=8+cl;}
-  var bd=new DataView(bin);
-  function acc(i){var a=js.accessors[i],bv=js.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],ct=a.componentType,sz=(ct===5126||ct===5125)?4:(ct===5123||ct===5122)?2:1,st=bv.byteStride||sz*n,o=(bv.byteOffset||0)+(a.byteOffset||0),out=new Float32Array(a.count*n);
-    for(var k=0;k<a.count;k++)for(var c=0;c<n;c++){var p=o+k*st+c*sz;out[k*n+c]=ct===5126?bd.getFloat32(p,true):ct===5125?bd.getUint32(p,true):ct===5123?bd.getUint16(p,true):ct===5122?bd.getInt16(p,true):bd.getUint8(p);}return out;}
-  function mat(n){if(n.matrix)return n.matrix.slice();var t=n.translation||[0,0,0],q=n.rotation||[0,0,0,1],s=n.scale||[1,1,1],x=q[0],y=q[1],z=q[2],w=q[3];
-    return [(1-2*(y*y+z*z))*s[0],(2*(x*y+z*w))*s[0],(2*(x*z-y*w))*s[0],0,(2*(x*y-z*w))*s[1],(1-2*(x*x+z*z))*s[1],(2*(y*z+x*w))*s[1],0,(2*(x*z+y*w))*s[2],(2*(y*z-x*w))*s[2],(1-2*(x*x+y*y))*s[2],0,t[0],t[1],t[2],1];}
-  function mm(a,b){var o=new Array(16);for(var i=0;i<4;i++)for(var j=0;j<4;j++){var s=0;for(var k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
-  var prims=[],slots=[];
-  function texOf(ma,pm){   // global texture index of a material's base colour (image or plain colour)
-    var pb=pm.baseColorTexture,key;
-    if(pb){var im=js.images[js.textures[pb.index].source],bv=js.bufferViews[im.bufferView],bo=bv.byteOffset||0;key='i'+fnv(new Uint8Array(bin,bo,bv.byteLength))+'_'+bv.byteLength;
-      if(TT.h[key]===undefined){TT.h[key]=TT.n++;TT.jobs.push({gi:TT.h[key],blob:new Blob([bin.slice(bo,bo+bv.byteLength)],{type:im.mimeType}),png:/png/.test(im.mimeType),big:/skin|barrel|pear|cactus/i.test((ma.name||'')+name)});}
-      return TT.h[key];}
-    var bc=pm.baseColorFactor||[1,1,1,1],col=[0,1,2].map(function(x){return Math.round(bc[x]*255);});key='c'+col.join(',');
-    if(TT.h[key]===undefined){TT.h[key]=TT.n++;TT.jobs.push({gi:TT.h[key],col:col});}
-    return TT.h[key];}
-  function slotOf(gi){var s=slots.indexOf(gi);if(s<0){s=slots.length;slots.push(gi);}return Math.min(s,3);}
-  function walk(ni,M){var nd=js.nodes[ni],W=mm(M,mat(nd));
-    if(nd.mesh!==undefined)js.meshes[nd.mesh].primitives.forEach(function(p){
-      if(p.mode!==undefined&&p.mode!==4)return;
-      var P=acc(p.attributes.POSITION),U=p.attributes.TEXCOORD_0!==undefined?acc(p.attributes.TEXCOORD_0):null,Ix=p.indices!==undefined?acc(p.indices):null,
-          ma=js.materials[p.material||0]||{},pm=ma.pbrMetallicRoughness||{},n=P.length/3,V=new Float32Array(n*5),k;
-      for(k=0;k<n;k++){var x=P[k*3],y=P[k*3+1],z=P[k*3+2];
-        V[k*5]=W[0]*x+W[4]*y+W[8]*z+W[12];V[k*5+1]=W[1]*x+W[5]*y+W[9]*z+W[13];V[k*5+2]=W[2]*x+W[6]*y+W[10]*z+W[14];V[k*5+3]=U?U[k*2]:0;V[k*5+4]=U?U[k*2+1]:0;}
-      var cnt=Ix?Ix.length:n,I=new Uint32Array(cnt);for(k=0;k<cnt;k++)I[k]=Ix?Ix[k]:k;
-      prims.push({V:V,I:I,n:n,mask:ma.alphaMode==='MASK',twig:/twig/i.test(ma.name||''),slot:slotOf(texOf(ma,pm))});
-    });
-    (nd.children||[]).forEach(function(c){walk(c,W);});}
-  js.scenes[js.scene||0].nodes.forEach(function(n){walk(n,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);});
-  var mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],k,a;
-  prims.forEach(function(p){for(k=0;k<p.n;k++)for(a=0;a<3;a++){var v=p.V[k*5+a];if(v<mn[a])mn[a]=v;if(v>mx[a])mx[a]=v;}});
-  var H=Math.max(mx[1]-mn[1],.5),tx=0,tz=0,tn=0,tr=0;
-  prims.forEach(function(p){if(p.mask||p.twig)return;for(k=0;k<p.n;k++){var y=p.V[k*5+1];if(y>.3&&y<1.1){tx+=p.V[k*5];tz+=p.V[k*5+2];tn++;}}});
-  if(tn>5){tx/=tn;tz/=tn;prims.forEach(function(p){if(p.mask||p.twig)return;for(k=0;k<p.n;k++){var y=p.V[k*5+1];if(y>.3&&y<1.1)tr+=Math.hypot(p.V[k*5]-tx,p.V[k*5+2]-tz);}});tr/=tn;}else tr=.3;   // trunk radius (collision)
-
-  function build(lod){
-    var o=[{v:[],i:[]},{v:[],i:[]}],cac=/cactus/.test(name),g=cac?(lod===1?Math.max(.06,H*.012):Math.max(.12,H*.03)):(lod===1?Math.max(.2,H*.03):Math.max(.5,H*.07));
-    prims.forEach(function(p){
-      var d=o[p.mask?1:0],code=(p.mask?30:20)+p.slot,base=d.v.length/6,q,c;
-      if(lod>0&&p.twig)return;   // twigs are hidden by the leaf cards from far away
-      if(lod===0||(!p.mask&&p.n<=700)){   // the file as it is (small opaque parts are always kept)
-        for(q=0;q<p.n;q++)d.v.push(p.V[q*5],p.V[q*5+1],p.V[q*5+2],p.V[q*5+3],p.V[q*5+4],code);
-        for(q=0;q<p.I.length;q++)d.i.push(base+p.I[q]);
-      }else if(p.mask){   // keep every s-th leaf card (a card = 2 triangles) and make it bigger, so the crown keeps its volume
-        var gs=(p.I.length%6===0&&p.I[0]===p.I[3])?6:3,nC=p.I.length/gs,s=Math.max(lod===1?3:8,Math.ceil(nC/(lod===1?1500:450))),sc=Math.sqrt(s)*(lod===1?.84:.72);   /* the card area, not the card count, is what the graphics card pays for (alpha test, overdraw): from 9 m on the crown is a little thinner */
-        for(c=0;c<nC;c+=s){
-          var map={},ids=[],cx=0,cy=0,cz=0,b2=d.v.length/6;
-          for(q=0;q<gs;q++){var vi=p.I[c*gs+q];if(map[vi]===undefined){map[vi]=ids.length;ids.push(vi);}}
-          for(q=0;q<ids.length;q++){cx+=p.V[ids[q]*5];cy+=p.V[ids[q]*5+1];cz+=p.V[ids[q]*5+2];}
-          cx/=ids.length;cy/=ids.length;cz/=ids.length;
-          for(q=0;q<ids.length;q++){var w=ids[q]*5;d.v.push(cx+(p.V[w]-cx)*sc,cy+(p.V[w+1]-cy)*sc,cz+(p.V[w+2]-cz)*sc,p.V[w+3],p.V[w+4],code);}
-          for(q=0;q<gs;q++)d.i.push(b2+map[p.I[c*gs+q]]);
-        }
-      }else{   // big opaque mesh (trunk + branches): merge the vertices that fall into the same grid cell, drop collapsed triangles
-        var cell={},cl=[],rm=new Int32Array(p.n),used={},t,A,B,C;
-        for(q=0;q<p.n;q++){var key=Math.floor(p.V[q*5]/g)+','+Math.floor(p.V[q*5+1]/g)+','+Math.floor(p.V[q*5+2]/g),ci=cell[key];
-          if(ci===undefined){ci=cell[key]=cl.length;cl.push({x:0,y:0,z:0,n:0,u:p.V[q*5+3],v:p.V[q*5+4]});}
-          var e=cl[ci];e.x+=p.V[q*5];e.y+=p.V[q*5+1];e.z+=p.V[q*5+2];e.n++;rm[q]=ci;}
-        for(t=0;t+2<p.I.length;t+=3){A=rm[p.I[t]];B=rm[p.I[t+1]];C=rm[p.I[t+2]];if(A===B||B===C||A===C)continue;
-          [A,B,C].forEach(function(ci){if(used[ci]===undefined){used[ci]=d.v.length/6;var e=cl[ci];d.v.push(e.x/e.n,e.y/e.n,e.z/e.n,e.u,e.v,code);}});
-          d.i.push(used[A],used[B],used[C]);}
-      }
-    });
-    return o;}
-  var lods=[];
-  for(var l=0;l<3;l++){var o=build(l);
-    if(o[0].v.length/6>65535||o[1].v.length/6>65535){console.warn('tree model '+name+': more than 65535 vertices in one part, skipped');return;}
-    lods.push({op:{v:new Float32Array(o[0].v),i:new Uint16Array(o[0].i)},cut:{v:new Float32Array(o[1].v),i:new Uint16Array(o[1].i)}});}
-  window.TR[name]={bb:[mn[0],mn[1],mn[2],mx[0],mx[1],mx[2]],trunk:tr,slots:slots.slice(),lod:lods};
-}
-
-function runJobs(done){   // decode every image once, shrink it, keep the raw RGBA bytes (uploaded by main.cpp)
-  var left=TT.jobs.length;if(!left){done();return;}
-  function fin(){if(--left===0)done();}
-  TT.jobs.forEach(function(j){
-    if(j.col){var d=new Uint8Array(16);for(var k=0;k<4;k++){d[k*4]=j.col[0];d[k*4+1]=j.col[1];d[k*4+2]=j.col[2];d[k*4+3]=255;}window.TRT[j.gi]={w:2,h:2,d:d};fin();return;}
-    (window.createImageBitmap?createImageBitmap(j.blob):new Promise(function(ok,no){var im=new Image();im.onload=function(){ok(im);};im.onerror=no;im.src=URL.createObjectURL(j.blob);})).then(function(bm){
-      var sz=(j.png||j.big)?512:256,cv=document.createElement('canvas');cv.width=cv.height=sz;var g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,sz,sz);
-      var im=g.getImageData(0,0,sz,sz),d=im.data,k;
-      if(j.png){   // transparent texels get the average leaf colour: no dark rim around the leaves after filtering / mip-mapping
+function unpack(buf){
+  var dv=new DataView(buf);if(dv.getUint32(0,false)!==0x54524231)throw new Error('файл повреждён');
+  var jl=dv.getUint32(4,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),B=new Uint8Array(buf,8+jl);
+  function mesh(m){var o=m[0],n=m[1],ni=m[2],v=new Float32Array(n*6),ix=new Uint16Array(ni),c,i,p;
+    for(c=0;c<5&&n;c++){var a=m[3][c*2],k=m[3][c*2+1]/65535;p=0;for(i=0;i<n;i++){p=(p+B[o+i]+(B[o+n+i]<<8))&65535;v[i*6+c]=a+p*k;}o+=n*2;}
+    for(i=0;i<n;i++)v[i*6+5]=B[o+i];o+=n;p=0;for(i=0;i<ni;i++){p=(p+B[o+i]+(B[o+ni+i]<<8))&65535;ix[i]=p;}
+    return {v:v,i:ix};}
+  function pic(t,g){if(t.c){var q=new Uint8Array(16);for(var i=0;i<4;i++){q[i*4]=t.c[0];q[i*4+1]=t.c[1];q[i*4+2]=t.c[2];q[i*4+3]=255;}window.TRT[g]={w:2,h:2,d:q};return null;}
+    return createImageBitmap(new Blob([B.subarray(t.o,t.o+t.l)],{type:'image/webp'})).then(function(bm){var sz=t.w,cv=document.createElement('canvas');cv.width=cv.height=sz;var x=cv.getContext('2d');x.drawImage(bm,0,0);if(bm.close)bm.close();var d=x.getImageData(0,0,sz,sz).data,k;
+      if(t.a){   // transparent texels get the average leaf colour: no dark rim around the leaves after filtering / mip-mapping
         var r=0,gg=0,b=0,n=0;for(k=0;k<d.length;k+=4)if(d[k+3]>200){r+=d[k];gg+=d[k+1];b+=d[k+2];n++;}
         if(n){r=Math.round(r/n);gg=Math.round(gg/n);b=Math.round(b/n);for(k=0;k<d.length;k+=4)if(d[k+3]<40){d[k]=r;d[k+1]=gg;d[k+2]=b;}}}
-      window.TRT[j.gi]={w:sz,h:sz,d:new Uint8Array(d.buffer,d.byteOffset,d.length)};if(bm.close)bm.close();
-    }).catch(function(e){console.warn('tree texture',e);}).then(fin);
-  });
+      window.TRT[g]={w:sz,h:sz,d:new Uint8Array(d.buffer,d.byteOffset,d.length)};}).catch(function(e){console.warn('tree texture',e);});}
+  var i=0;function one(){if(i>=H.n.length)return;var t=H.n[i++];window.TR[t.n]={bb:t.bb,trunk:t.trunk,slots:t.slots,lod:t.lod.map(function(l){return {op:mesh(l[0]),cut:mesh(l[1])};})};return new Promise(function(k){setTimeout(k,0);}).then(one);}   // one model per tick: the menu keeps moving
+  return Promise.resolve().then(one).then(function(){return Promise.all(H.t.map(pic));});
 }
-
-function start(){
-  var req=NAMES.map(function(n){return fetch('models/tree_assets/'+n+'.glb').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();});});
-  var chain=Promise.resolve();
-  NAMES.forEach(function(n,i){chain=chain.then(function(){return req[i];}).then(function(b){parse(b,n);},function(e){console.warn('tree model',n,e);})
-    .then(function(){return new Promise(function(r){setTimeout(r,0);});});});   // one model per tick: the game keeps running while the models are processed
-  chain.then(function(){runJobs(function(){window.TRDY=1;});});
-}
-var tries=0,iv=setInterval(function(){if(window.G[11]||++tries>60){clearInterval(iv);start();}},200);   // start after the building models
+fileGet('models/trees.bin').then(function(r){return r.arrayBuffer();}).then(unpack).catch(function(e){console.warn('trees',e);}).then(function(){window.TRDY=1;});
 })();
 (function(){var AX=window.AudioContext||window.webkitAudioContext;if(!AX)return;var AC;
 try{AC=new AX({latencyHint:'interactive'});}catch(e){try{AC=new AX();}catch(e2){return;}}
@@ -1181,7 +1109,7 @@ var FX={1:['place',1,.65],2:['axe_tree',1,1],3:['rock_hit',1,1.13],5:['swing',3,
 STO={2:87,3:88,8:89,9:90,28:91,29:92,30:93},   /* a stone axe or a stone pickaxe in the hands: the blow has a sound of its own, without the ring of iron */
 FQ=['furnace_loop','amb_day','amb_night'],FLP={furnace_loop:[.1,9.5],amb_day:[.1,13.6],amb_night:[.1,13.6],bush:[.1,1.92]};   /* FQ: loops to fetch too; FLP: a loop with its seam inside the file: name -> [start, end] */
 var TG={};Object.keys(FX).forEach(function(k){var a=FX[k],i;for(i=1;i<=a[1];i++){var n=a[1]>1?a[0]+'_'+i:a[0];if(TG[n]===undefined){TG[n]=0;FQ.push(n);}}});
-function fxLoad(){var n=FQ.shift();if(!n)return;var x=new XMLHttpRequest();x.open('GET','sounds/fx/'+n+'.mp3');x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300){DQ.push([n,x.response]);dpump();}fxLoad();};x.onerror=fxLoad;x.send();}
+function fxLoad(){var n=FQ.shift();if(!n)return;fileGet('sounds/fx/'+n+'.mp3').then(function(r){return r.arrayBuffer();}).then(function(b){DQ.push([n,b]);dpump();fxLoad();},fxLoad);}
 (function w(k){if(window.TRDY||k>40)setTimeout(function(){fxLoad();fxLoad();fxLoad();},900);else setTimeout(function(){w(k+1);},500);})(0);
 function fx(id,m){var a=FX[id];if(!a)return false;var k=1;if(a[1]>1){k=1+Math.floor(Math.random()*(a[1]-(a[3]?1:0)));if(a[3]&&k>=a[3])k++;}if(!once(a[1]>1?a[0]+'_'+k:a[0],(a[2].length?a[2][k-1]:a[2])*(m||1),.96+Math.random()*.08))return false;a[3]=k;window.LFX=[id,a[0],k];return true;}
 window.audioFire=function(v){vol('furnace_loop',v*2.6);};   /* the nearest burning furnace */
@@ -1197,14 +1125,15 @@ var d=Math.max(0,Math.min(1,Math.sin(td*6.2832)/.3));   /* the birds fade at sun
 vol('amb_day',Math.sqrt(d)*.68);vol('amb_night',Math.sqrt(1-d)*.4);};
 /* menu music: one long file, decoded when the menu is on screen, started by the first tap (the browser does not allow sound before it), faded out when the game opens; the memory is given back then */
 var MB=null,MS=null,MN=null,mOff=false,mLoad=0;
-function musicLoad(){if(mLoad||!window.MENU||!window.SU||!window.SU.music)return;mLoad=1;var x=new XMLHttpRequest();x.open('GET',window.SU.music);x.responseType='arraybuffer';
-x.onload=function(){if(x.status<200||x.status>=300||mOff)return;try{var p=AC.decodeAudioData(x.response,function(b){if(!mOff){MB=b;musicSync();}},function(){});if(p&&p.catch)p.catch(function(){});}catch(e){}};x.send();}
+function musicLoad(){if(mLoad||!window.MENU||!window.SU||!window.SU.music)return;mLoad=1;fileGet(window.SU.music).then(function(r){return r.arrayBuffer();}).then(function(a){if(mOff)return;var p=AC.decodeAudioData(a,function(b){if(!mOff){MB=b;musicSync();}},function(){});if(p&&p.catch)p.catch(function(){});}).catch(function(){});}
 function musicSync(){try{var want=!!window.MENU&&!mOff;
  if(want&&MB&&!MS&&AC.state==='running'){MN=AC.createGain();MN.gain.value=0;MN.connect(MU);MS=AC.createBufferSource();MS.buffer=MB;MS.loop=true;MS.connect(MN);MS.start(0);MN.gain.setTargetAtTime(1,AC.currentTime,.7);}
  else if(!want&&MS){var s=MS,g=MN;MS=null;g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(function(){try{s.stop();s.disconnect();g.disconnect();}catch(e){}},2200);MB=null;}
  else if(!want)MB=null;}catch(e){}}
 window.audioMusic=function(on){mOff=!on;musicSync();};
-setTimeout(musicLoad,600);setTimeout(musicLoad,3000);
+/* what is not needed at once comes after the models: the music, and the engine itself (so that it is already on the phone when the player connects) */
+(function w(k){if(!window.LOADW&&((window.TRDY&&window.G[11]&&window.MONST!=='загружается')||k>60)){musicLoad();   /* (not while connecting: the game goes first) */
+ if(window.MENU&&!window.GSTART)['game.js','game.wasm'].forEach(function(f){fetch(f+'?v='+BV).then(function(r){return r.arrayBuffer();}).catch(function(){});});}else setTimeout(function(){w(k+1);},300);})(0);
 window.ASND={state:function(){return AC.state;},loaded:function(){return Object.keys(B).length;},events:function(){return EV;},kick:kick,play:function(id){window.audioEvent(id);},music:function(){return MS?1:MB?2:0;},last:function(){return LS;},names:function(){return Object.keys(B);},info:function(){return I;},vols:function(){var o={},k;for(k in L)o[k]=L[k].t;return o;},fx:function(){return FX;}};   /* for the tests */
 })();
 (function(){var hu=document.getElementById('hud');
@@ -1424,7 +1353,7 @@ function hudEl(){return document.getElementById('hud');}   // not a global `hud`
 function fail(m){var g=document.getElementById('wgen');if(g)g.classList.remove('on');var h=hudEl();h.style.color='#ffb4a8';h.style.whiteSpace='pre-wrap';h.textContent=m;if(window.menuFail)window.menuFail(m);}
 window.onerror=function(m){fail('Ошибка: '+m);};
 window.onunhandledrejection=function(e){fail('Ошибка: '+(e.reason&&e.reason.message||e.reason));};
-var BV=Date.now();   // game.js / game.wasm are always fetched under a fresh address, so a phone never runs an old cached build with the new page
+var BV=HV==='dev'?Date.now():HV;   // game.js / game.wasm have the version of the page in their address, so a phone never runs an old cached build with the new page
 var Module={locateFile:function(f){return f+'?v='+BV;},canvas:document.getElementById('canvas'),print:console.log,printErr:console.warn,onAbort:function(w){fail('Сбой: '+w);}};
 </script>
 <script>(function(){
@@ -1737,7 +1666,7 @@ window.INV={slots:S,qty:Q,pick:pick,snd:sgOf,items:IT,mv:mv,give:give,open:funct
 window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();
 if(/[?&]tp=1/.test(location.search))window.TPV=1;   /* third person camera: the player model is visible in the world */
-fetch('models/player.bin?v='+BV).then(function(r){return r.ok?r.arrayBuffer():null;}).then(function(b){if(b)window.PLB=b;}).catch(function(){});
+fileGet('models/player.bin').then(function(r){return r.arrayBuffer();}).then(function(b){window.PLB=b;}).catch(function(){});
 })();</script>
 <script>/* Performance report (Settings -> Игра). AUTOTEST: walks through the biomes, looks ahead / down / up, switches parts of the world off one by one, lowers the resolution, tries the quality levels and measures the frames of every step. RECORD: logs the real play second by second (frames, place, biome, view, time of day, weather). The result is one text file (a readable summary + the raw data) to download / share / copy. */
 (function(){
@@ -1917,7 +1846,7 @@ var NAME='[RU] FUST · ОСТРОВ',BG=['menu/bg1.jpg','menu/bg2.jpg','menu/bg3
 function $(i){return document.getElementById(i);}
 $('mrn').textContent=NAME;$('mpn').textContent=NAME;$('c3n').textContent=NAME;$('mver').textContent='Версия '+(typeof HV!=='undefined'?HV:'')+(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?(navigator.standalone?'':' · Полный экран: Поделиться → На экран «Домой»'):'');
 /* background: two layers cross-fade, every photo is fetched only when its turn comes */
-var bl=mn.querySelectorAll('.mb'),bi=Math.floor(Math.random()*BG.length),bt=0,cur=0,tm=0;
+var bl=mn.querySelectorAll('.mb'),bi=(window.BGN||1)-1,bt=0,cur=0,tm=0;
 function nextBg(){var s=BG[bi%BG.length];bi++;var im=new Image();function sw(){var a=bl[cur^1],b=bl[cur];a.style.backgroundImage='url('+s+')';a.classList.remove('on');void a.offsetWidth;a.classList.add('on');b.classList.remove('on');cur^=1;}im.onload=function(){if(im.decode)im.decode().then(sw,sw);else sw();};im.onerror=function(){};im.src=s;}
 nextBg();tm=setInterval(nextBg,9000);
 function show(n){mn.classList.toggle('c3',n===3);mn.classList.toggle('c2',n===2);['ms1','ms2','ms3'].forEach(function(k,i){$(k).classList.toggle('on',i+1===n||(n===2&&i===0));});$('mrow').classList.toggle('sel',n===2&&!srv);$('mrowp').classList.toggle('sel',n===2&&!!srv);}
@@ -1941,26 +1870,26 @@ $('c3x').addEventListener('click',function(){location.reload();});
 /* connecting screen: the progress follows what the page really waits for */
 var tipI=Math.floor(Math.random()*TIPS.length),tipT=0,ct=0,P=0,hold=0,t0=0,fin=0,errd=0;
 function tip(){var e=$('c3t'),box=e.parentNode;box.style.opacity=0;setTimeout(function(){e.textContent=TIPS[tipI%TIPS.length];tipI++;box.style.opacity=1;},500);}
-/* loading = what the world really needs before the player may look at it: the game, the engine, the generated world, every model uploaded, the map baked, the ground around the player built.
-   Everything is weighted into one bar; when all of it holds for 1.5 s in a row the "connection" follows at once (it needs no server) and the game opens. */
+/* loading = what the world really needs before the player may look at it: the game, the engine, the generated world, every model uploaded, the map baked, the ground around the player built, and the first frames drawn with all of it.
+   Everything is weighted into one bar; when all of it is there the game opens at once (there is no server to wait for). While LOADW is set the engine loads at full speed and does not draw the world. */
 var CMP=[['Загрузка игры',6],['Запуск движка',6],['Генерация мира',14],['Загрузка ресурсов',20],['Загрузка карты',44],['Подготовка окружения',10]],allT=0,phase=0;
 function comps(){var M=window.Module,B=window.LDB|0,g=window.G,r=0;
  if(window.TRDY)r++;if(g&&g[11])r++;if(window.MONST!=='загружается')r++;if(B&1)r++;if(B&2)r++;if(B&8)r++;if(window.PLB||Date.now()-t0>15000)r++;
- return [window.GLOADED?1:0,(M&&M.calledRun)?1:0,window.WRD?1:0,r/7,window.mapCanvas?1:Math.min(.99,window.MAPP||0),(B&4)?1:0];}
+ return [window.GLOADED?1:0,(M&&M.calledRun)?1:0,window.WRD?1:0,r/7,window.mapCanvas?1:Math.min(.99,window.MAPP||0),(B&4)&&(B&16)?1:(B&4)?.5:0];}
 function tick(){if(fin||errd)return;var el=Date.now()-t0,c=comps(),T=0,first=-1,all=true;
  for(var i=0;i<CMP.length;i++){T+=CMP[i][1]*c[i];if(c[i]<1){all=false;if(first<0)first=i;}}
  if(phase===0){
   if(el>75000&&window.WRD)all=true;   /* something that never arrives must not keep the player out */
-  if(all){if(!allT)allT=Date.now();}else allT=0;
-  if(T>P)P+=(T-P)*.2+.05;P=Math.min(P,all&&Date.now()-allT>=1500?100:99);
+  if(all){if(!allT)allT=Date.now();P=Math.max(P,T);}else allT=0;
+  if(T>P)P+=(T-P)*.35+.05;P=Math.min(P,all?100:99);
   $('c3p').style.width=P.toFixed(1)+'%';$('c3m').textContent=(first<0?'Подготовка окружения':CMP[first][0])+' · '+Math.floor(P)+'%';
-  if(all&&Date.now()-allT>=1500){phase=1;window.MAPOPEN=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,1400);return;}
- }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';if(window.FPSRUN){window.IMM=1;document.body.classList.add('tst');}mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);if(window.FPSRUN){window.FPSRUN=0;if(window.perfAuto)window.perfAuto();}},900);return;}
+  if(all&&Date.now()-allT>=150){phase=1;window.MAPOPEN=0;window.LOADW=0;P=100;$('c3p').style.width='100%';$('c3b').textContent='Подключение';$('c3m').textContent='Согласование соединения';ct=setTimeout(tick,250);return;}
+ }else{fin=1;$('c3b').textContent='Подключено';$('c3m').textContent='Вход в игру';if(window.FPSRUN){window.IMM=1;document.body.classList.add('tst');}mn.classList.add('out');if(window.audioMusic)window.audioMusic(0);clearInterval(tm);clearInterval(tipT);setTimeout(function(){window.MENU=0;if(mn.parentNode)mn.parentNode.removeChild(mn);if(window.FPSRUN){window.FPSRUN=0;if(window.perfAuto)window.perfAuto();}if(window.fileSweep)setTimeout(window.fileSweep,15000);},500);return;}
  ct=setTimeout(tick,90);}
-function go(){if(srv&&window.polyOn)window.polyOn();show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=1;   /* the map bakes with most of every frame while we wait */tip();tipT=setInterval(tip,7500);window.startGame();tick();}
+function go(){if(srv&&window.polyOn)window.polyOn();show(3);t0=Date.now();P=1;$('c3b').textContent='Загрузка';window.MAPOPEN=window.LOADW=1;   /* everything else waits while the game loads */tip();tipT=setInterval(tip,7500);window.startGame();tick();}
 $('mgo').addEventListener('click',go);
 $('mhfp').addEventListener('click',function(){window.FPSRUN=1;pickS(0);home(0);go();});   /* the test: the same loading, then the game opens straight into the performance test (no HUD, immortal) */
-window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
+window.menuFail=function(m){if(fin||!$('c3s'))return;errd=1;window.MAPOPEN=window.LOADW=0;clearTimeout(ct);clearInterval(tipT);var s=$('c3s');s.classList.add('err');$('c3b').textContent='Ошибка подключения';$('c3m').textContent=m;$('c3xt').textContent='Назад';$('c3p').style.background='#555';};
 })();
 </script>
 <script>/* sleep / death screens: the game calls sleepState(1|0) and deathState(1|0, seconds lived, cause, x, z of the death); a tap sends G[15] (wake up), the button G[16] (respawn) */
@@ -1997,6 +1926,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'68',d:'1 января',a:['Руда новая: медная, жёлтая и светло-серая, её видно издалека','Вход на сервер быстрее, картинка меню появляется сразу','После обновлений телефон качает только то, что изменилось'],f:['Руда больше не просвечивает, даже после ударов','Потолок ставится на верх той стены, куда смотришь','Под приоткрытыми воротами гаража можно пройти, если присесть','Больше нельзя пролезть сквозь потолок, запрыгивая на полустену']},
 {v:'67',d:'1 января',a:['Новые звуки постройки и улучшения: свой звук у дерева, камня, железа и МВК','Каменный топор и кирка: свой звук удара по железной стене']},
 {v:'66',d:'1 января',a:['У каменного топора и каменной кирки свои звуки: глухой удар камня, без железного звона','Полигон: крафт бесплатный, на всё нужно 0 ресурсов'],f:['Каменные инструменты больше не звучат как железные']},
 {v:'65',d:'1 января',a:['Новый сервер «Полигон»: площадка, где можно проверять оружие, инструменты и анимации','Персонажи на 10, 20, 30 и 50 метрах: одни стоят, другие ходят вправо-влево и смотрят вперёд','Под прицелом видно, сколько метров до персонажа','Сзади стены из всех материалов: сломал — через несколько секунд вернутся']},
