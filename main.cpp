@@ -109,6 +109,7 @@ EM_JS(int, gk, (int i), { var v = window.G[i] | 0; if (i == 1 || i == 12 || i ==
 EM_JS(int, gpk, (int i), { return window.G[i] ? 1 : 0; });   // look at a slot without clearing it
 EM_JS(float, gf, (int i), { var v = window.G[i] || 0; if (i > 4) window.G[i] = 0; return v; });
 // the things and the doors <-> the page (menus, windows, the contents of a wardrobe / a furnace)
+EM_JS(void, useBusy, (int b), { window.DBSY = b; var o = document.getElementById('opn'); if (o) o.classList.toggle('bsy', !!b); });   // the door he looks at is still moving: its button is pale
 EM_JS(void, useInfo, (int id, int type, int st, int lk), { window.UT = id ? [id, type, st, lk] : null; if (window.useTarget) window.useTarget(); });   // what the crosshair is on: number, piece type, 1 = open / burning, the lock of a door (0 none, 1 unlocked, 2 locked, + 4: somebody else's)
 EM_JS(int, useCmd, (int* o), { var q = window.UC; if (!q || !q.length) return 0; var r = q.shift(); HEAP32[o >> 2] = r[0] | 0; HEAP32[(o >> 2) + 1] = r[1] | 0; return 1; });   // [number, action] from the page
 EM_JS(void, dbgDoor, (int id, float o), { (window.DOOR = window.DOOR || {})[id] = o; });   // for tests: how far a door is open
@@ -1275,7 +1276,9 @@ static Blk ghost() {
   return b;
 }
 // ===================== building system (GLB pieces, ghost, snapping) =====================
-struct Pc { int type; float x, y, z, yaw; int hinge; float open, tgt; int tier; int id; int lk; float ov, dec, hp; bool rot; int own; };   // hp: what is left of it (0 in a new one: pcAdd fills it up); dec: seconds without upkeep, rot: it has begun to rot; ov: how fast the door turns; lk: the lock of a door: 0 none, 1 unlocked (anybody can open it), 2 locked (only the one who hung it), own: who hung it (ME: the player on this device); id: a number of its own (the page keeps the contents of the wardrobes and furnaces under it); open / tgt: a door 0 closed .. 1 open and where it goes, a furnace: tgt = 1 it burns; type: 0 foundation 1 wall 2 doorway 3 window 4 half 5 low 6 ceiling 7 door 8 triangle foundation 9 triangle ceiling 10 double doorway; tier: 0 thatch 1 wood 2 stone 3 metal 4 high-quality metal
+struct Pc { int type; float x, y, z, yaw; int hinge; float open, tgt; int tier; int id; int lk; float ov, dec, hp; bool rot; int own; float stk; };   // stk: for how long a moving door has been held up by the player
+static inline bool doorMoves(const Pc& d) { return fabsf(d.tgt - d.open) > .012f || fabsf(d.ov) > .12f; }   // it is still opening or closing
+// hp: what is left of it (0 in a new one: pcAdd fills it up); dec: seconds without upkeep, rot: it has begun to rot; ov: how fast the door turns; lk: the lock of a door: 0 none, 1 unlocked (anybody can open it), 2 locked (only the one who hung it), own: who hung it (ME: the player on this device); id: a number of its own (the page keeps the contents of the wardrobes and furnaces under it); open / tgt: a door 0 closed .. 1 open and where it goes, a furnace: tgt = 1 it burns; type: 0 foundation 1 wall 2 doorway 3 window 4 half 5 low 6 ceiling 7 door 8 triangle foundation 9 triangle ceiling 10 double doorway; tier: 0 thatch 1 wood 2 stone 3 metal 4 high-quality metal
 static vector<Pc> pcs; static const int ME = 1;
 static inline bool lkMine(const Pc& d) { return d.own == ME; }
 static inline bool lkLets(const Pc& d) { return d.lk != 2 || lkMine(d); }   // may the player open and close this door
@@ -1480,14 +1483,14 @@ static bool doorPush(const Pc& d, float a, float h) {   // the leaf wants to be 
   px = ax; pz = az; return false;
 }
 static void doorStep(float dt) {   // a heavy wooden door: it gathers speed, goes a little too far and comes back, shuts with a bump; it moves the player aside and waits when he cannot give way. Doors at rest cost nothing
-  for (int i : pdoor) { Pc& d = pcs[i]; if (d.ov == 0.f && fabsf(d.tgt - d.open) < 1e-3f) continue;
+  for (int i : pdoor) { Pc& d = pcs[i]; if (d.ov == 0.f && fabsf(d.tgt - d.open) < 1e-3f) { d.stk = 0.f; continue; } const float o0 = d.open;
     bool near = leafTall(d) && !ugDeep(py) && hypotf(px - d.x, pz - d.z) < 3.f; float T = fminf(dt, .1f); int n = max(1, (int)ceilf(T*120.f)); float h = T/n;
     for (int q = 0; q < n; q++) {
       bool sh = d.tgt < .5f, lt = sh && d.open < .05f; float w = sh ? (lt ? 16.f : 5.6f) : 7.f, z = sh ? (lt ? .7f : .42f) : .74f, a = d.open, v = d.ov + (w*w*(d.tgt - a) - 2.f*z*w*d.ov)*h; a += v*h; bool bump = false;
       if (a < 0.f) { a = 0.f; bump = v < -.5f; v = v < -.35f ? -v*.2f : 0.f; }
       if (near && leavesTouch(d, a, px, pz)) { if (!doorPush(d, a, h)) { d.ov = 0.f; break; } if (leavesTouch(d, a, px, pz)) { d.ov = fminf(fmaxf(v, -1.2f), 1.2f); continue; } }
       d.open = a; d.ov = v; if (bump) sfx(25); }
-    if (fabsf(d.tgt - d.open) < 2e-3f && fabsf(d.ov) < .02f) { d.open = d.tgt; d.ov = 0.f; }
+    d.stk = fabsf(d.open - o0) < 1e-4f ? d.stk + T : 0.f; if (fabsf(d.tgt - d.open) < 2e-3f && fabsf(d.ov) < .02f) { d.open = d.tgt; d.ov = 0.f; }
     pcMat(pcx[i].M, d, pcx[i].M2); shDirty = true; }
 }
 static vector<int> pnl;   // scratch lists (no allocation per frame)
@@ -2125,13 +2128,17 @@ static void rpTick(float dt) {   // wave(): 45 steps a second, the grid is clear
   if (steps) { float mx = 0.f; for (int o = 0; o < RN*RN; o++) { float v = 128.f + rpH[o]*100.f; rpB[o] = (unsigned char)(v < 0.f ? 0.f : v > 255.f ? 255.f : v); mx = fmaxf(mx, fabsf(rpH[o])); }
     rpUpload(); if (pcDbg()) rpInfo(mx, (int)dust.size()); }
 }
+static inline int putSnd(int t) { return t == 7 ? 82 : t == 11 ? 83 : t == 12 ? 84 : t == 13 ? 85 : t == 14 ? 86 : 1; }   // put up: every thing has its own sound, the pieces of a building share one
+static inline int offSnd(int t) { return t == 13 ? 75 : t == 14 ? 78 : 80; }   // taken away again: as in the hand (stone, cloth, a heavy wooden thing)
 static void lockPut(Pc& d) { if (d.lk) { hintTo("Замок уже стоит"); return; } d.lk = 2; d.own = ME; itemUsed(15); sfx(35); hintTo("Замок заперт: открыть дверь можешь только ты"); }   // the key lock from the inventory goes on the door and is locked at once
-static bool doorToggle(Pc& d) { if (!lkLets(d)) { hintTo("Дверь заперта: ключ у хозяина"); sfx(23); return false; } d.tgt = d.tgt > .5f ? 0.f : 1.f; sfx(d.tgt > .5f ? 18 : 24); return true; }
+static bool doorToggle(Pc& d) { if (!lkLets(d)) { hintTo("Дверь заперта: ключ у хозяина"); sfx(23); return false; }
+  if (doorMoves(d) && d.stk < .25f) return false;   // first it opens or closes to the end (unless he stands in its way: then it may go back)
+  d.stk = 0.f; d.tgt = d.tgt > .5f ? 0.f : 1.f; sfx(d.tgt > .5f ? 18 : 24); return true; }
 static void place() {
   if (!gh.on) return;
   if (!gh.ok) { if (gh.why[0]) hintTo(gh.why); return; }
   if (gh.type == 15) { if (ghDoor >= 0 && ghDoor < (int)pcs.size()) lockPut(pcs[ghDoor]); return; }
-  Pc np = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, gh.open, 0.f, gh.type == 11 ? gh.tier : 0}; pcAdd(np); wood -= COST[gh.type]; sfx(1); shDirty = true; dustPiece(np, 0); if (isDoorK(np.type) || isItemK(np.type)) { itemUsed(np.type); pcPlaced(pcs.back().id, np.type, np.x, np.z); }   // everything is built from thatch first (tier 0); the hammer upgrades it
+  Pc np = {gh.type, gh.x, gh.y, gh.z, gh.yaw, gh.hinge, gh.open, 0.f, gh.type == 11 ? gh.tier : 0}; pcAdd(np); wood -= COST[gh.type]; sfx(putSnd(gh.type)); shDirty = true; dustPiece(np, 0); if (isDoorK(np.type) || isItemK(np.type)) { itemUsed(np.type); pcPlaced(pcs.back().id, np.type, np.x, np.z); }   // everything is built from thatch first (tier 0); the hammer upgrades it
 }
 static void pcRebuild(const vector<char>& dead) {   // drop the pieces marked dead and rebuild the lists / grid
   vector<Pc> keep; keep.reserve(pcs.size()); for (size_t i = 0; i < pcs.size(); i++) if (!dead[i]) keep.push_back(pcs[i]);
@@ -2180,7 +2187,7 @@ static void hammerAct() {
     else if (isItemK(p.type)) { if (!turnItem(hIdx)) { hintTo("Не помещается"); sfx(5); return; } }
     else { turn(hIdx, 3.14159265f, 1); float ox = p.x, oy = p.y, oz = p.z;
       if (p.type == 2 || p.type == 10) for (int j : pdoor) { const Pc& d = pcs[j]; if (fabsf(d.x - ox) < .3f && fabsf(d.z - oz) < .3f && fabsf(d.y - oy) < .5f) turn(j, 3.14159265f, 1); } }
-    shDirty = true; sfx(1);
+    shDirty = true; sfx(putSnd(p.type));
   } else if (a == 6) { int mk = matK(p.type, p.tier); hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(31 + mk); }
 }
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
@@ -2343,19 +2350,20 @@ static void upkStep(float dt) {
 }
 static void useStep() {   // every frame: what the crosshair is on goes to the page, what was chosen there is done
   static int last[3] = {0, 0, 0}; int i = slp == 0 && !emote ? usePick() : -1, dk = slp == 0 && !emote ? dropPick(i >= 0 ? pickD : 2.9f) : -1; if (dk >= 0) i = -1; int ck = 0, cr = slp == 0 && !emote && i < 0 && dk < 0 ? cratePick(2.9f, ck) : 0, id = i >= 0 ? pcs[i].id : dk >= 0 ? drops[dk].id : cr, st = cr ? ck : i >= 0 && pcs[i].tgt > .5f ? 1 : 0, lk = i >= 0 && pcs[i].lk ? pcs[i].lk + (lkMine(pcs[i]) ? 0 : 4) : 0; if (id != last[0] || st != last[1] || lk != last[2]) { last[0] = id; last[1] = st; last[2] = lk; useInfo(id, i >= 0 ? pcs[i].type : dk >= 0 ? 16 : cr ? 17 : 0, st, lk); }
+  static bool bsy = false; bool bs = i >= 0 && isDoorK(pcs[i].type) && doorMoves(pcs[i]) && pcs[i].stk < .25f; if (bs != bsy) { bsy = bs; useBusy(bs); }
   int c[2]; while (useCmd(c)) { if (c[1] == 13) { dropAdd(c[0]); continue; }   // thrown away
     if (c[1] == 15) { if (c[0] >= 1000000) { crGone[c[0]] = CRBACK; shDirty = true; last[1] = -1; sfx(26); } continue; }   // a crate was emptied
     if (c[1] == 14) { for (size_t j = 0; j < drops.size(); j++) if (drops[j].id == c[0]) { drops.erase(drops.begin() + j); shDirty = true; last[1] = -1; sfx(26); break; } continue; }   // a sack was picked up
     int k = -1; for (size_t j = 0; j < pcs.size(); j++) if (pcs[j].id == c[0]) { k = (int)j; break; } if (k < 0) continue; Pc& p = pcs[k]; bool dr = isDoorK(p.type), it = isItemK(p.type); last[1] = -1;
     if (c[1] == 1 && dr) doorToggle(p);
     else if (c[1] == 4 && p.lk && !lkMine(p)) { hintTo("На двери чужой замок"); sfx(23); }
-    else if (c[1] == 4 && (dr || it)) { dustPiece(p, 0); int lk0 = p.lk, id0 = p.id; pcGone(p.id, p.type); if (lk0) pcGone(id0, 15); vector<char> dead(pcs.size(), 0); dead[k] = 1; pcRebuild(dead); hIdx = -1; sfx(1); break; }
+    else if (c[1] == 4 && (dr || it)) { dustPiece(p, 0); int lk0 = p.lk, id0 = p.id, ty0 = p.type; pcGone(p.id, p.type); if (lk0) pcGone(id0, 15); vector<char> dead(pcs.size(), 0); dead[k] = 1; pcRebuild(dead); hIdx = -1; sfx(offSnd(ty0)); break; }
     else if ((c[1] == 5 || c[1] == 6) && p.type == 13) { p.tgt = c[1] == 5 ? 1.f : 0.f; sfx(c[1] == 5 ? 20 : 21); }
     else if (c[1] == 8 && dr) sfx(19);
     else if (c[1] == 9 && dr) lockPut(p);
     else if (c[1] == 10 && dr && p.lk == 1 && lkMine(p)) { p.lk = 2; sfx(22); hintTo("Заперто: открыть дверь можешь только ты"); }   // (the door stays as it is: open or shut)
     else if (c[1] == 11 && dr && p.lk == 2 && lkMine(p)) { p.lk = 1; sfx(22); hintTo("Отперто: дверь может открыть любой"); }
-    else if (c[1] == 12 && dr && p.lk && lkMine(p)) { p.lk = 0; pcGone(p.id, 15); sfx(1); } }
+    else if (c[1] == 12 && dr && p.lk && lkMine(p)) { p.lk = 0; pcGone(p.id, 15); sfx(76); } }
 }
 static void qmul(const float* a, const float* b, float* o) {
   o[0] = a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1]; o[1] = a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0];
