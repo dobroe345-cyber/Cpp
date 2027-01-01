@@ -126,12 +126,14 @@ body.inv #cmp{display:none!important}
 .sec.on{fill:#c4432b}
 .ico{position:absolute;width:15%;height:15%;margin:-7.5% 0 0 -7.5%;object-fit:contain;pointer-events:none}
 .ico.on{filter:brightness(0) invert(1)}
-#bm .sec{fill:rgba(30,35,39,.88);stroke:rgba(255,255,255,.16)}
-#bm .sec.off{fill:rgba(112,118,122,.6)}
-#bm .sec.on{fill:#c4432b}
-#bm .sec.off.on{fill:rgba(160,88,80,.75)}
+#bm .sec,#am .sec{fill:rgba(50,54,56,.9);stroke:none}
+#bm .sec.off{fill:rgba(50,54,56,.55)}
+#bm .sec.on,#am .sec.on{fill:#cd412b}
+#bm .sec.off.on{fill:rgba(128,62,50,.7)}
+#bm{background:radial-gradient(circle,rgba(5,8,10,.62) 0,rgba(5,8,10,.36) 60%,rgba(5,8,10,.2) 100%)}
+#bw img{height:1.5em;vertical-align:-.42em;margin-right:.3em}
 #bm .ico{display:block;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:none}
-#bm .ico.off{background:#b4babe;opacity:.7}
+#bm .ico.off{background:#b4babe;opacity:.5}
 #bm .ico.on{filter:none}
 #bm .ico.off.on{opacity:.85}
 #hole{inset:22%;padding:3%;font-family:-apple-system,system-ui,sans-serif;line-height:1.15}#hole b{font-size:clamp(14px,3.9vmin,28px)}#hole span{font-size:clamp(10px,2.8vmin,16px)}
@@ -298,7 +300,8 @@ body.emo #anb{display:none}body.emo #anx{display:flex}body.emo #x{display:none}
 #aring{position:relative;width:min(54vh,54vw);height:min(54vh,54vw);touch-action:none}
 #asv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ahole{position:absolute;inset:22%;border-radius:50%;background:rgba(22,26,28,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:3%;gap:6px}
-#ahole b{font-size:clamp(16px,4vh,30px)}#ahole span{font-size:clamp(11px,2.2vh,16px);opacity:.8}
+#ahole{font-family:-apple-system,system-ui,sans-serif;line-height:1.15}#ahole b{font-size:clamp(14px,3.9vmin,28px)}#ahole span{font-size:clamp(10px,2.8vmin,16px);opacity:.8}
+#am .ico{filter:brightness(0) invert(1)}
 #invb{top:auto;right:auto;left:calc(50% + var(--s)*3 + 21px);bottom:calc(14px + var(--sb));width:var(--s);height:var(--s);border:0;border-radius:0;gap:0;font-size:10px;background:rgba(150,160,165,.42);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #invb b{font-size:calc(var(--s)*.4)}
 body.inv #invb{background:rgba(150,160,165,.42)}
@@ -474,7 +477,17 @@ body.inv #use,body.inv #spr,body.inv #crh{display:none!important}
 #ctl button{width:calc(44px*var(--k));height:calc(44px*var(--k));border-radius:calc(12px*var(--k))}#ctl button img,#ctl button svg,#ctl button i.ic{width:58%;height:58%}
 #cmp{top:calc(var(--st) + var(--ct))}
 #hud{left:var(--sl);top:var(--st);max-width:calc(50vw - var(--cw,386px)/2 - 28px);right:auto}
-#hud em{margin-top:0;font-size:calc(15px*max(var(--k),.85))}
+/* the notices */
+#nf{position:fixed;z-index:3;left:calc(var(--sl) + 10px*var(--k));top:calc(var(--st) + 8px*var(--k));width:calc(174px*var(--k));pointer-events:none;color:#fff;font:700 calc(11px*var(--k))/1 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+.nc{position:relative;display:flex;align-items:center;height:calc(25px*var(--k));margin-bottom:calc(3px*var(--k));background:rgba(84,110,42,.86);overflow:hidden;animation:ncin .16s ease-out}
+.nc.r{background:rgba(172,54,38,.88)}.nc.b{background:rgba(36,92,138,.88)}
+.nc>i.ic,.nc>img{flex:none;width:calc(25px*var(--k));height:100%;box-sizing:border-box;object-fit:contain}.nc>i.ic{background:#fff;-webkit-mask-size:60%;mask-size:60%;-webkit-mask-position:center;mask-position:center}.nc>img{padding:calc(2px*var(--k));background:rgba(0,0,0,.2)}
+.nc span{flex:1;min-width:0;padding:0 calc(6px*var(--k));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.nc b{flex:none;padding-right:calc(7px*var(--k));font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+.nc u{position:absolute;left:0;bottom:0;height:calc(3px*var(--k));width:0;background:#8fd0ff}.nc.w{background:rgba(172,54,38,.88)}
+.nc.bp b{animation:ncbp .22s ease-out}.nc.go{opacity:0;transform:translateX(-14px);transition:opacity .28s,transform .28s}
+@keyframes ncin{from{opacity:0;transform:translateX(-18px)}}@keyframes ncbp{0%{transform:scale(1)}40%{transform:scale(1.22)}}
+body.inv #nf .keep,body.crf #nf,body.bxo #nf,body.slp #nf,body.dth #nf,body.ledit #nf{display:none}body.inv #nf{z-index:7}
 html.nb #vig{display:none}
 /* the world window: the two buttons at the bottom lie over the scrolling part; the map: the legend above the letters of the grid */
 #wp .acts{z-index:3;background:#161c20}
@@ -535,6 +548,9 @@ body.inv #opn,body.inv #opt,body.ledit #opt{display:none!important}
 #inv.bx #ibd{left:calc(50% - 8px*var(--k));transform:translateX(-100%)}
 #inv.bx #ibx{display:block;position:absolute;left:calc(50% + 8px*var(--k));bottom:calc(var(--sb) + 14px*var(--k) + var(--s) + 12px*var(--k));width:calc(var(--s)*6 + 30px*var(--k))}
 #ibn{margin-bottom:calc(5px*var(--k));font-size:calc(12px*var(--k));line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#inv.wu #ibn{display:flex;align-items:center;gap:calc(6px*var(--k));height:calc(18px*var(--k));margin-bottom:calc(4px*var(--k));padding:0 calc(7px*var(--k));background:rgba(84,110,42,.86);text-transform:none;letter-spacing:0;font-size:calc(11.5px*var(--k));white-space:nowrap}#inv.wu #ibn.bad{background:rgba(172,54,38,.9)}
+#inv.wu #ibn i.ic{width:calc(14px*var(--k));height:calc(14px*var(--k));background:#fff}#inv.wu #ibn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#inv.wu #ibn em{font-style:normal;display:flex;align-items:center;gap:calc(3px*var(--k));opacity:.95}#inv.wu #ibn em img{height:calc(16px*var(--k));margin-left:calc(4px*var(--k))}
+#dz{position:fixed;z-index:8;display:none;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(120,40,30,.45);border:2px dashed rgba(255,255,255,.55);color:#fff;font:800 calc(13px*var(--k))/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 1px 3px #000;pointer-events:none}#dz.on{display:flex}#dz.hot{background:rgba(196,62,42,.8);border-color:#fff}
 #ibg{display:grid;grid-template-columns:repeat(6,var(--s));gap:calc(6px*var(--k))}#ibg .isl{touch-action:none}
 #inv.bx #ibt{display:flex;position:absolute;z-index:9;left:50%;top:calc(var(--st) + 6px*var(--k));transform:translateX(-50%);width:calc(var(--s)*12 + 76px*var(--k));height:calc(36px*var(--k));align-items:stretch;justify-content:space-between}
 #ibt .q,#ibt .a{display:flex;align-items:stretch;gap:calc(5px*var(--k))}#ibt span{display:flex;align-items:center;padding-right:calc(5px*var(--k));font-size:calc(11px*var(--k));letter-spacing:.2px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
@@ -549,29 +565,28 @@ body.inv #opn,body.inv #opt,body.ledit #opt{display:none!important}
 #dtg{display:flex;flex-direction:column;align-items:flex-end;gap:10px}#dth .bg{background:#3f5b74}#dth .bg small{margin-left:.7em;font-size:.72em;letter-spacing:.04em;opacity:.8;text-transform:none}
 /* the layout editor */
 #led{position:fixed;inset:0;z-index:2;display:none;background:rgba(0,0,0,.4);touch-action:none}
-body.ledit #led{display:block}body.ledit #lbar{display:block}
+body.ledit #led{display:block}
 body.ledit.nogame #led{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),#1f2d26 url(menu/bg1.jpg) center/cover no-repeat}
 body.ledit #mn{display:none!important}
 body.ledit .mv{outline:2px dashed rgba(255,255,255,.8);outline-offset:3px;pointer-events:auto!important;touch-action:none;cursor:grab}
 body.ledit .mv.sel{outline:3px solid #ffd34a}
 body.ledit #jb{z-index:4}body.ledit #ctl,body.ledit #ctl button{display:flex!important}body.ledit #anx{display:none!important}body.ledit #anb{display:flex!important}
-body.ledit #x,body.ledit #hud,body.ledit #cmp{opacity:.4}
-#lbar{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;width:min(430px,92vw);box-sizing:border-box;padding:10px 12px 12px;background:rgba(14,18,20,.95);border:1px solid rgba(255,255,255,.2);color:#fff;font:600 13px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.6);pointer-events:auto}
-#lbar b{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center;padding:2px 0 4px;cursor:move;touch-action:none}
-#lbar .lh{text-align:center;opacity:.7;font-weight:500;font-size:12px;margin-bottom:6px}
-#lbar .lr{display:flex;align-items:center;gap:10px;margin:4px 0;padding:0 12px;background:rgba(0,0,0,.3)}
-#lbar .lr>span{flex:0 0 38%;font-size:12px}
-#lbar .lr output{flex:0 0 3em;text-align:right;font-variant-numeric:tabular-nums;color:#efeae4;font-size:12px}
-#lbar .lr.off{opacity:.4;pointer-events:none}
-#lbar .lr input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:34px;margin:0;padding:0;background:transparent;border:0;outline:0;touch-action:pan-y}
+body.ledit #tst{top:calc(var(--st) + 92px*var(--k));left:38%}body.ledit #opn .ic{--ic:url(icons/ui/door.png)!important}body.ledit #x{opacity:.4}body.ledit #cmp,body.ledit #hud{display:none}
+#lbar{display:none;position:fixed;left:calc(var(--sl) + 8px*var(--k));right:calc(var(--sr) + 184px*var(--k));top:calc(var(--st) + 5px*var(--k));z-index:50;box-sizing:border-box;padding:calc(5px*var(--k));background:rgba(14,18,20,.9);color:#fff;font:700 calc(12px*var(--k))/1 -apple-system,system-ui,sans-serif;pointer-events:auto;gap:calc(5px*var(--k));flex-wrap:wrap;align-items:stretch}
+#lbar button{position:static;display:block;width:auto;min-width:0;margin:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;text-transform:none;letter-spacing:0;flex:1 1 auto;height:calc(30px*var(--k));padding:0 calc(8px*var(--k));border:0;background:rgba(255,255,255,.13);color:#fff;font:inherit;white-space:nowrap}
+#lbar button.on{background:rgba(222,226,228,.92);color:#14181b}#lbar button.off{opacity:.45}#lbar button:active{filter:brightness(1.25)}
+#lbar #lok{flex:0 0 auto;min-width:calc(84px*var(--k));background:#5c7a2f}#lbar #lrs{flex:0 0 auto}
+#lbar .lbr{flex:0 0 100%;height:0}
+#lttl{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:calc(30px*var(--k));height:calc(30px*var(--k));cursor:move;touch-action:none;opacity:.75}#lttl svg{width:60%;height:60%;fill:#fff}
+#lbar .lr{flex:1 1 calc(150px*var(--k));display:flex;align-items:center;gap:calc(8px*var(--k));padding:0 calc(10px*var(--k));background:rgba(0,0,0,.35)}
+#lbar .lr output{flex:0 0 2.9em;text-align:right;font-variant-numeric:tabular-nums}
+#lbar .lr input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:calc(30px*var(--k));margin:0;padding:0;background:transparent;border:0;outline:0;touch-action:none}
 #lbar .lr input::-webkit-slider-runnable-track{height:4px;background:rgba(255,255,255,.28)}
 #lbar .lr input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:0;border-radius:0;background:#a9c95a}
 #lbar .lr input::-moz-range-track{height:4px;background:rgba(255,255,255,.28)}
 #lbar .lr input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:0;background:#a9c95a}
-#lbar .lbtn{display:flex;gap:8px;margin-top:8px}
-#lbar .lb{flex:1;padding:11px 8px;background:rgba(255,255,255,.14);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none}
-#lbar .lb.p{background:#5c7a2f}
-#lbar .lb:active{filter:brightness(1.3)}
+body.ledit #lbar{display:flex}body.ledit #lbar.thru{opacity:.25;pointer-events:none}
+@media (max-aspect-ratio:1/1){#lbar{right:calc(var(--sr) + 8px*var(--k));top:calc(var(--st) + 142px*var(--k))}#lbar .lr{flex-basis:calc(90px*var(--k))}#lbar button{padding:0 calc(6px*var(--k))}#lbar #lok{min-width:calc(70px*var(--k))}body.ledit #tst{top:calc(var(--st) + 268px*var(--k));left:50%}}
 </style>
 </head>
 <body>
@@ -653,6 +668,7 @@ function gqSet(i,keep,o){if(!GQL[i])i=GDEF;o=gqClean(i,o);var q=GQL[i].q.map(fun
  var m=location.search.match(/[?&]gq=(\d)/),i=GDEF,o=null;if(m&&+m[1]<GQL.length)i=+m[1];else{try{var v=localStorage.getItem(GKEY);if(v!==null&&+v>=0&&+v<GQL.length){i=+v;o=JSON.parse(localStorage.getItem(GKEYO)||'null');}else i=weak();}catch(e){}}gqSet(i,false,o);})();
 </script>
 <div id="hud">Загрузка…</div>
+<div id="nf"><div></div><div></div><div></div></div>
 <div id="x">+</div>
 <canvas id="cmp"></canvas>
 <div id="ctl" class="mv" data-k="ctl"><button id="bMenu"><img src="icons/items/plan.png"></button><button id="bUp"><i class="ic i-jump"></i></button><button id="bDn"><i class="ic i-crouch"></i></button><button id="bRot"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg></button></div>
@@ -677,8 +693,8 @@ function gqSet(i,keep,o){if(!GQL[i])i=GDEF;o=gqClean(i,o);var q=GQL[i].q.map(fun
 <button id="spr" class="mv" data-k="spr"><b><i class="ic i-run"></i></b></button>
 <button id="crh" class="mv" data-k="crh"><b><i class="ic i-crouch"></i></b></button>
 <div id="bar" class="mv" data-k="bar"><button data-s="0"><em>1</em></button><button data-s="1"><em>2</em></button><button data-s="2"><em>3</em></button><button data-s="3"><em>4</em></button><button data-s="4"><em>5</em></button><button data-s="5"><em>6</em></button></div>
-<div id="touch"></div><div id="jb" class="mv" data-k="jb"><i id="jk"></i></div><div id="dg"></div>
-<div id="led"></div><div id="lbar"><b id="lttl">Расстановка кнопок</b><div class="lh">Тяни кнопки пальцем (они не заходят друг на друга). Нажми на кнопку — появится её размер.</div><label class="lr"><span>Размер кнопок</span><input type="range" id="lbs" min="50" max="150" step="5"><output id="lbso"></output></label><label class="lr"><span>Прозрачность</span><input type="range" id="lbo" min="20" max="100" step="5"><output id="lboo"></output></label><label class="lr"><span>Джойстик</span><input type="range" id="ljs" min="60" max="160" step="5"><output id="ljso"></output></label><label class="lr off" id="lsz"><span id="lsn">Выбранная кнопка</span><input type="range" id="lsr" min="50" max="180" step="5" value="100"><output id="lso">100%</output></label><div class="lbtn"><div class="lb" id="lrs" role="button">Сбросить</div><div class="lb p" id="lok" role="button">Готово</div></div></div>
+<div id="touch"></div><div id="jb" class="mv" data-k="jb"><i id="jk"></i></div><div id="dz"><b>Выбросить</b></div><div id="dg"></div>
+<div id="led"></div><div id="lbar"><i id="lttl" aria-label="Передвинуть полоску"><svg viewBox="0 0 24 24"><path d="M12 1l4 4h-3v6h6V8l4 4-4 4v-3h-6v6h3l-4 4-4-4h3v-6H5v3l-4-4 4-4v3h6V5H8z"/></svg></i><button data-c="bs">Все кнопки</button><button data-c="bo">Прозрачность</button><button data-c="js">Джойстик</button><button data-c="sel" id="lsn">Выбери кнопку</button><div class="lbr"></div><label class="lr"><input type="range" id="lsv" min="50" max="150" step="5"><output id="lso"></output></label><button id="lrs">Сбросить</button><button id="lok">Готово</button></div>
 <div id="stats" class="mv" data-k="stats"><div class="st" id="hp"><u><i class="ic i-plus"></i></u><i></i><b>100</b></div><div class="st" id="th"><u><i class="ic i-drop"></i></u><i></i><b>100</b></div><div class="st" id="hu"><u><i class="ic i-food"></i></u><i></i><b>100</b></div></div>
 <div id="wm"><div id="wp">
 <h2>🌍 Генерация мира</h2>
@@ -749,7 +765,7 @@ function glbParse(buf,reg,base,only){
    The things (doors with their lock, wardrobe, furnace, sleeping bag; tools/make_items.cpp makes them) have one 1024x1024 texture per file with everything on it: slots 0, 1. Their material "glow" (the fire) shines by itself: code 20.46 */
 (function(){var TR=[['lv0','thatch'],['lv1','wood'],['lv2','stone'],['lv3','metal'],['lv4','hqm']],PN=['foundation','wall','doorway','window_wall','half_wall','low_wall','ceiling','door','foundation_tri','ceiling_tri','double_doorway','leaf_r','leaf_l','lock','fire','item'],BASE='models/Building/',IT=['wardrobe','furnace','sleeping_bag'],NSET=9,REG=[],jobs=[],s,m;
 window.GL3={};window.TSLOT=[];for(s=0;s<NSET;s++)REG[s]={n:0,h:{},atl:{},atc:{},pal:[],avg:{},order:[]};
-function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':m===11||m===12?BASE+'Subjects/double_door_leaves_n.glb':m===13?BASE+'Subjects/lock_key.glb':m===14?BASE+'Subjects/lock_key_open.glb':null;if(s>5)return m===15?BASE+'Subjects/'+IT[s-6]+'.glb':s===7&&m===14?BASE+'Subjects/furnace_fire.glb':null;if(m===7||m>10)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
+function url(s,m){if(s===5)return m===7?BASE+'Subjects/door.glb':m===11||m===12?BASE+'Subjects/double_door_leaves_n.glb':m===13?BASE+'Subjects/lock_key.glb':null;if(s>5)return m===15?BASE+'Subjects/'+IT[s-6]+'.glb':s===7&&m===14?BASE+'Subjects/furnace_fire.glb':s===8&&m===14?BASE+'Subjects/sack.glb':null;if(m===7||m>10)return null;var f=TR[s][1]+'_'+PN[m];if(s===2&&(m===1||m===2||m===3))f+='_both';return BASE+TR[s][0]+'/'+f+'.glb';}
 function uris(buf,base,cnt){var dv=new DataView(buf),off=12,js=null,bin=null;while(off<buf.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);if(ct===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,cl)));else if(ct===0x004E4942)bin=new DataView(buf,off+8,cl);off+=8+cl;}
   if(!js)return;
   function out(ai){var a=js.accessors[ai];if(a.componentType!==5126||!bin)return true;if(a.min&&a.max)return a.min[0]<-.02||a.min[1]<-.02||a.max[0]>1.02||a.max[1]>1.02;   /* do the UVs leave the 0..1 square (then the texture has to repeat) */
@@ -778,13 +794,14 @@ var FB={};Promise.all(jobs.map(function(j){return (FB[j.u]||(FB[j.u]=fetch(j.u).
    the game tells the page what the crosshair is on in window.HT = [piece kind, tier, plan price]. Upgrade price = plan price * TM[tier] (the same table is in main.cpp). */
 var BP=[['Фундамент','Основа дома',40,'foundation'],['Стена','Прочная стена',20,'wall'],['Дверной проём','Проём под дверь',20,'doorway'],['Стена с окном','Стена с окном',20,'window_wall'],['Полстены','Стена наполовину',12,'half_wall'],['Низкая стена','Низкая ограда',8,'low_wall'],['Потолок','Перекрытие этажа',25,'ceiling'],['Треугольный фундамент','Основа-треугольник',25,'foundation_tri'],['Треугольный потолок','Перекрытие-треугольник',12,'ceiling_tri'],['Двойной проём','Широкий проём',30,'double_doorway']],
 HM=[['Улучшить: дерево','Заменить на дерево',1,'axe'],['Улучшить: камень','Заменить на камень',2,'trowel'],['Улучшить: металл','Заменить на металл',3,'spanner'],['Улучшить: МВК','Заменить на высококачественный металл',4,'grinder'],['Повернуть','Развернуть деталь',5,'rotate'],['Снести','Убрать деталь',6,'wreck']],
-TM=[1,1,2,2,1],RN=['','дерева','камня','металла','МВК'],EM=['','🪵','🪨','⚙️','💠'],TURN=[1,2,3,4,5,10,7,12,13,14];
+TM=[1,1,2,2,1],RN=['','дерева','камня','металла','МВК'],RP=['tree','tree','stone_ore','gland','nigh-qualitymetal'],TURN=[1,2,3,4,5,10,7,12,13,14];
 var bm=document.getElementById('bm'),ring=document.getElementById('ring'),sv=document.getElementById('rsv'),bn=document.getElementById('bn'),bdc=document.getElementById('bd'),bw=document.getElementById('bw'),ctl=document.getElementById('ctl'),bUp=document.getElementById('bUp'),bDn=document.getElementById('bDn'),bRot=document.getElementById('bRot'),bMenu=document.getElementById('bMenu'),bImg=bMenu.querySelector('img'),secs=[],icos=[],items=[],kind='plan',cur=-1;
 function pt(r,a){var t=(a-90)*Math.PI/180;return [100+r*Math.cos(t),100+r*Math.sin(t)];}
 function res(i){return +(window.RES||[])[i]||0;}
-function planItems(){var w=res(0);return BP.map(function(p){return {n:p[0],d:p[1],ic:'build/'+p[3],ok:w>=p[2],cost:'🪵 '+p[2],why:'Не хватает дерева'};});}
+function cst(a,n){return '<img src="icons/resources/'+RP[a]+'.png" draggable="false">'+n;}
+function planItems(){var w=res(0);return BP.map(function(p){return {n:p[0],d:p[1],ic:'build/'+p[3],ok:w>=p[2],cost:cst(0,p[2]),why:'Не хватает дерева'};});}
 function hmItems(){var t=window.HT;return HM.map(function(h){var a=h[2],o={n:h[0],d:h[1],ic:'ui/'+h[3],ok:false,cost:'',why:''};
-  if(a<=4){var c=(t?t[2]:8)*TM[a],have=res(a===4?4:a-1);o.cost=EM[a]+' '+c;
+  if(a<=4){var c=(t?t[2]:8)*TM[a],have=res(a===4?4:a-1);o.cost=cst(a,c);
     if(t&&(t[0]===7||t[0]===11))o.why='Дверь не улучшается';else if(t&&t[0]>=12)o.why='Предмет не улучшается';else if(t&&t[1]>=a)o.why='Уже улучшено';else if(have<c)o.why='Не хватает '+RN[a];else o.ok=true;return o;}
   if(a===5){if(t&&TURN.indexOf(t[0])<0)o.why='Эту деталь не повернуть';else o.ok=true;return o;}
   o.ok=true;return o;});}
@@ -796,39 +813,45 @@ function build(){sv.innerHTML='';icos.forEach(function(m){m.remove();});secs=[];
 var opn=document.getElementById('opn'),opt=document.getElementById('opt'),oIc=opn.querySelector('i'),oTx=opn.querySelector('span'),uT=null,oh=null;
 var UN={7:'Дверь',11:'Двойная дверь',12:'Шкаф',13:'Печь',14:'Спальный мешок'};window.UC=window.UC||[];
 function cmd(a){if(uT)window.UC.push([uT[0],a]);}
-function uMain(t){if(t[1]===7||t[1]===11)return t[3]===2?['Отпереть','unlock']:[t[2]?'Закрыть':'Открыть',t[2]?'door_close':'door'];if(t[1]===14)return ['Главный','star'];return ['Открыть','chest'];}
-function useMain(){var t=uT,T=window.THG;if(!t)return false;if(t[1]===7||t[1]===11)cmd(t[3]===2?11:1);else if(t[1]===12||t[1]===13)T.open(t[0],t[1]);else{if(T.info(t[0],t[1]).main)window.toast('После смерти проснёшься здесь');else T.bagMain(t[0]);uT=null;window.useTarget();}return true;}
+function uMain(t){if(t[1]===7||t[1]===11)return t[3]===2?['Отпереть','unlock']:[t[2]?'Закрыть':'Открыть',t[2]?'door_close':'door'];if(t[1]===14)return ['Главный','star'];if(t[1]===16)return ['Подобрать','pickup'];return ['Открыть','chest'];}
+function useMain(){var t=uT,T=window.THG;if(!t)return false;if(t[1]===7||t[1]===11)cmd(t[3]===2?11:1);else if(t[1]===12||t[1]===13)T.open(t[0],t[1]);else if(t[1]===16)T.sackTake(t[0]);else{if(T.info(t[0],t[1]).main)window.toast('После смерти проснёшься здесь');else T.bagMain(t[0]);uT=null;window.useTarget();}return true;}
 function useItems(){var t=uT,T=window.THG,m=uMain(t),b=T.info(t[0],t[1]),dr=t[1]===7||t[1]===11,l=[];
   function a(n,d,ic,f,no){l.push({n:n,d:d,ic:'ui/'+ic,ok:!no,why:no||'',f:f});}
   if(t[1]===14)a(b.main?'Главный спальник':'Сделать главным','Первый в списке после смерти',m[1],useMain,b.main?'Уже главный':'');
   else a(m[0],dr?(t[3]===2?'Открыть замок своим ключом':t[2]?'Закрыть дверь':'Открыть дверь'):'Посмотреть, что внутри',m[1],useMain);
   if(dr){if(!t[3])a('Поставить замок','Замок из инвентаря','lock',function(){cmd(9);},T.has('lock')?'':'Нет замка: создай его');
-    if(t[3]===1){a('Запереть','Дверь не откроется без ключа','lock',function(){cmd(10);});a('Снять замок','Вернуть замок в инвентарь','key',function(){T.lockOff(t[0]);});}
+    if(t[3]===1){a('Запереть','Дверь не откроется без ключа','lock',function(){cmd(10);});a('Снять замок','Вернуть замок в инвентарь','lock_off',function(){T.lockOff(t[0]);});}
     a('Постучать','Тук-тук','knock',function(){cmd(8);});}
   if(t[1]===13){if(t[2])a('Потушить','Погасить огонь','nofire',function(){T.fire(t[0]);});else a('Зажечь','Начать плавить руду','fire',function(){T.fire(t[0]);});a('Забрать готовое','Металл и сера — в инвентарь','take',function(){T.takeAll(t[0],t[1]);},b.out?'':'Пока ничего не готово');}
   if(t[1]===12)a('Забрать всё','Всё из шкафа — в инвентарь','take',function(){T.takeAll(t[0],t[1]);},b.n?'':'Шкаф пустой');
-  a('Подобрать','Убрать в инвентарь','bag',function(){T.pickup(t[0],t[1]);},t[3]===2?'Сначала отопри замок':b.room?'':'Нет места в инвентаре');return l;}
+  a('Подобрать','Убрать в инвентарь','pickup',function(){T.pickup(t[0],t[1]);},t[3]===2?'Сначала отопри замок':b.room?'':'Нет места в инвентаре');return l;}
 window.useMain=useMain;window.useItems=useItems;
+function lab(t){var T=window.THG,x=t[1]===13&&t[2]?'горит':t[3]===2?'заперта':t[3]===1?'замок открыт':t[1]===14?T.bagName(t[0]):t[1]===12?T.upkLabel(t[0]):'';return (t[1]===16?T.sackName(t[0]):UN[t[1]])+(x?' <small>'+x+'</small>':'');}   /* what stands under the crosshair */
+setInterval(function(){if(uT&&uT[1]===12){var h=lab(uT);if(opt.dataset.h!==h){opt.dataset.h=h;opt.innerHTML=h;}}},1000);
 window.useTarget=function(){var t=window.UT;if(t&&uT&&t[0]===uT[0]&&t[2]===uT[2]&&t[3]===uT[3])return;uT=t;opn.classList.toggle('sh',!!t);opt.classList.toggle('sh',!!t);if(!t){if(kind==='use'&&bm.classList.contains('on')&&!(oh&&oh.on))closeM();return;}
-  var m=uMain(t);oIc.style.setProperty('--ic','url(icons/ui/'+m[1]+'.png)');oTx.textContent=m[0];opt.innerHTML=UN[t[1]]+(t[1]===13&&t[2]?' <small>горит</small>':t[3]===2?' <small>заперта</small>':t[3]===1?' <small>замок открыт</small>':t[1]===14?' <small>'+window.THG.bagName(t[0])+'</small>':'');
+  var m=uMain(t);oIc.style.setProperty('--ic','url(icons/ui/'+m[1]+'.png)');oTx.textContent=m[0];opt.innerHTML=lab(t);
   if(kind==='use'&&bm.classList.contains('on')&&!(oh&&oh.on)){items=useItems();build();hi(-1);}};
 opn.addEventListener('pointerdown',function(e){e.preventDefault();if(document.body.classList.contains('ledit')||oh||!uT)return;var h=oh={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,mv:false};opn.classList.add('dn');try{opn.setPointerCapture(e.pointerId);}catch(x){}
-  h.t=setTimeout(function(){if(oh!==h||!uT)return;h.on=true;kind='use';items=useItems();build();bm.classList.add('on');hi(-1);if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}},260);});
-opn.addEventListener('pointermove',function(e){var h=oh;if(!h||h.id!==e.pointerId)return;if(!h.mv&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>16)h.mv=true;if(h.on&&h.mv)hi(at(e,1.12));});   /* the finger may slide from the button right into the ring */
+  h.t=setTimeout(function(){if(oh!==h||!uT||uT[1]===16)return;h.on=true;kind='use';items=useItems();build();bm.classList.add('on');hi(-1);if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}},260);});
+opn.addEventListener('pointermove',function(e){var h=oh;if(!h||h.id!==e.pointerId)return;if(!h.mv&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>16)h.mv=true;if(h.on&&h.mv)hi(at(e,1.3));});   /* the finger may slide from the button right into the ring */
 function oEnd(e,c){var h=oh;if(!h||h.id!==e.pointerId)return;oh=null;clearTimeout(h.t);opn.classList.remove('dn');if(c){if(h.on)closeM();return;}if(!h.on){useMain();return;}
-  if(h.mv){var i=at(e,1.12);if(i>=0&&items[i].ok){closeM();items[i].f();return;}hi(-1);}}   /* lifted without a choice: the ring stays open, now a tap chooses */
+  pickIt(h.mv?at(e,1.3):-1);}   /* the ring lives while the finger is down: lifted over an action it is done, lifted anywhere else the ring just goes away */
+function pickIt(i){var p=items[i];closeM();if(i<0||!p)return;if(!p.ok){if(p.why)window.toast(p.why);return;}if(kind==='use')p.f();else if(kind==='plan')G[8]=i+1;else G[20]=HM[i][2];}
 opn.addEventListener('pointerup',function(e){e.preventDefault();oEnd(e,false);});opn.addEventListener('pointercancel',function(e){oEnd(e,true);});
 function hi(i){cur=i;G[21]=(kind==='hm'&&i>=0)?HM[i][2]:0;items.forEach(function(p,k){secs[k].setAttribute('class','sec'+(p.ok?'':' off')+(k===i?' on':''));icos[k].className='ico'+(p.ok?'':' off')+(k===i?' on':'');});
-  bw.style.color='';if(i>=0){var p=items[i];bn.textContent=p.n;bdc.textContent=p.ok?p.d:p.why;bw.textContent=p.cost;if(!p.ok)bw.style.color='#ff8d7a';}else{bn.textContent=kind==='plan'?'Постройки':kind==='use'?UN[uT?uT[1]:7]:'Киянка';bdc.textContent=kind==='use'?'Выбери действие':'Ведите пальцем и отпустите';bw.textContent='';}}
+  bw.style.color='';if(i>=0){var p=items[i];bn.textContent=p.n;bdc.textContent=p.ok?p.d:p.why;bw.innerHTML=p.cost||'';if(!p.ok)bw.style.color='#ff8d7a';}else{bn.textContent=kind==='plan'?'Постройки':kind==='use'?UN[uT?uT[1]:7]:'Киянка';bdc.textContent='Веди пальцем и отпусти';bw.textContent='';}}
 function at(e,mx){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2),N=items.length;if(d<.6||(mx&&d>mx))return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
 function upd(){var m=G[2],pl=m===1,dr=m===2||m===5,hm=m===4,im=m>=6&&m<=8,fd=pl&&(G[8]===1||G[8]===8);ctl.style.display=(pl||dr||hm||im)?'flex':'none';bMenu.style.display=(pl||hm)?'flex':'none';bImg.src=hm?'icons/items/hummer.png':'icons/items/plan.png';bUp.style.display=bDn.style.display=fd?'block':'none';bRot.style.display=(fd||dr||im)?'block':'none';}
 function closeM(){G[21]=0;bm.classList.remove('on');upd();}
 ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
 ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
-ring.addEventListener('pointerup',function(e){e.preventDefault();var i=at(e);if(kind==='use'){if(i<0){hi(-1);return;}closeM();if(items[i].ok)items[i].f();return;}if(i>=0&&items[i].ok){if(kind==='plan')G[8]=i+1;else G[20]=HM[i][2];}closeM();});
+ring.addEventListener('pointerup',function(e){e.preventDefault();pickIt(at(e));});
 ring.addEventListener('pointercancel',function(){closeM();});
 bm.addEventListener('pointerdown',function(e){if(e.target===bm){e.preventDefault();closeM();}});
-bMenu.addEventListener('pointerdown',function(e){e.preventDefault();kind=G[2]===4?'hm':'plan';items=kind==='hm'?hmItems():planItems();build();bm.classList.add('on');hi(kind==='plan'?(G[8]?G[8]-1:-1):(G[20]?G[20]-1:-1));});
+var mh=null;bMenu.addEventListener('pointermove',function(e){var h=mh;if(!h||h.id!==e.pointerId)return;if(!h.mv&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>16)h.mv=true;if(h.mv)hi(at(e,1.3));});
+function mEnd(e,c){var h=mh;if(!h||h.id!==e.pointerId)return;mh=null;if(c){closeM();return;}pickIt(h.mv?at(e,1.3):-1);if(!h.mv&&Date.now()-h.t<300)window.toast('Зажми и веди пальцем к нужному');}   /* the same as at the things: the ring lives while the finger is down */
+bMenu.addEventListener('pointerup',function(e){mEnd(e,false);});bMenu.addEventListener('pointercancel',function(e){mEnd(e,true);});
+bMenu.addEventListener('pointerdown',function(e){e.preventDefault();if(document.body.classList.contains('ledit'))return;mh={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),mv:false};try{bMenu.setPointerCapture(e.pointerId);}catch(x){}kind=G[2]===4?'hm':'plan';items=kind==='hm'?hmItems():planItems();build();bm.classList.add('on');hi(kind==='plan'?(G[8]?G[8]-1:-1):(G[20]?G[20]-1:-1));});
 window.slotChanged=function(){G[21]=0;bm.classList.remove('on');upd();};
 bUp.addEventListener('pointerdown',function(e){e.preventDefault();G[9]+=1;});bDn.addEventListener('pointerdown',function(e){e.preventDefault();G[9]-=1;});bRot.addEventListener('pointerdown',function(e){e.preventDefault();G[10]+=1;});})();
 (function(){var AN=[['Махать рукой','Поздороваться'],['Макарена','Танец'],['Весёлый танец','Танец'],['Сесть','Отдохнуть']],IC=['wave','macarena','silly','sit'],N=AN.length,am=document.getElementById('am'),ring=document.getElementById('aring'),sv=document.getElementById('asv'),nm=document.getElementById('an'),ds=document.getElementById('ad'),secs=[],icos=[];
@@ -838,15 +861,19 @@ function pt(r,a){var t=(a-90)*Math.PI/180;return [100+r*Math.cos(t),100+r*Math.s
 AN.forEach(function(p,i){var a0=i*360/N+1.5,a1=(i+1)*360/N-1.5,o0=pt(100,a0),o1=pt(100,a1),i1=pt(60,a1),i0=pt(60,a0),path=document.createElementNS('http://www.w3.org/2000/svg','path');
 path.setAttribute('d','M'+o0+' A100 100 0 0 1 '+o1+' L'+i1+' A60 60 0 0 0 '+i0+' Z');path.setAttribute('class','sec');sv.appendChild(path);secs.push(path);
 var m=pt(80,(a0+a1)/2),im=document.createElement('img');im.src='icons/anim/'+IC[i]+'.png';im.className='ico';im.style.left=(m[0]/2)+'%';im.style.top=(m[1]/2)+'%';im.style.width=im.style.height='19%';im.style.margin='-9.5% 0 0 -9.5%';ring.appendChild(im);icos.push(im);});
-function hi(i){secs.forEach(function(s,k){s.setAttribute('class',k===i?'sec on':'sec');});icos.forEach(function(m,k){m.className=k===i?'ico on':'ico';});if(i>=0){nm.textContent=AN[i][0];ds.textContent=AN[i][1];}else{nm.textContent='Анимации';ds.textContent='Ведите пальцем и отпустите';}}
-function at(e){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2);if(d<.6)return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
+function hi(i){secs.forEach(function(s,k){s.setAttribute('class',k===i?'sec on':'sec');});icos.forEach(function(m,k){m.className=k===i?'ico on':'ico';});if(i>=0){nm.textContent=AN[i][0];ds.textContent=AN[i][1];}else{nm.textContent='Анимации';ds.textContent='Веди пальцем и отпусти';}}
+function at(e,mx){var r=ring.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/(r.width/2);if(d<.6||(mx&&d>mx))return -1;var a=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;return Math.floor(a/(360/N))%N;}
 function closeM(){am.classList.remove('on');}
 ring.addEventListener('pointerdown',function(e){e.preventDefault();try{ring.setPointerCapture(e.pointerId);}catch(x){}hi(at(e));});
 ring.addEventListener('pointermove',function(e){e.preventDefault();hi(at(e));});
 ring.addEventListener('pointerup',function(e){e.preventDefault();var i=at(e);if(i>=0)window.G[14]=i+1;closeM();});
 ring.addEventListener('pointercancel',closeM);
 am.addEventListener('pointerdown',function(e){if(e.target===am){e.preventDefault();closeM();}});
-document.getElementById('anb').addEventListener('pointerdown',function(e){e.preventDefault();hi(-1);am.classList.add('on');});
+var ab=document.getElementById('anb'),mh=null;   /* held: slide into the ring and lift the finger; the ring lives while the finger is down */
+ab.addEventListener('pointerdown',function(e){e.preventDefault();if(document.body.classList.contains('ledit'))return;mh={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),mv:false};try{ab.setPointerCapture(e.pointerId);}catch(x){}hi(-1);am.classList.add('on');});
+ab.addEventListener('pointermove',function(e){if(!mh||mh.id!==e.pointerId)return;if(Math.hypot(e.clientX-mh.x,e.clientY-mh.y)>16)mh.mv=true;if(mh.mv)hi(at(e,1.3));});
+function aEnd(e,c){var h=mh;if(!h||h.id!==e.pointerId)return;mh=null;var i=c||!h.mv?-1:at(e,1.3);closeM();if(i>=0)window.G[14]=i+1;else if(!c&&!h.mv&&Date.now()-h.t<300)window.toast('Зажми и веди пальцем к нужному');}
+ab.addEventListener('pointerup',function(e){aEnd(e,false);});ab.addEventListener('pointercancel',function(e){aEnd(e,true);});
 document.getElementById('anx').addEventListener('pointerdown',function(e){e.preventDefault();window.G[14]=-1;});
 window.emoteState=function(v){document.body.classList.toggle('emo',!!v);};})();
 /* ---- monuments, crates, recycler: the .mon files (made from the big .glb models by tools/make_monuments.py) -----------------------------
@@ -1159,6 +1186,7 @@ else if(id===17){tn(t,.28,125*r,58*r,.5);nz(t,.22,'bandpass',1150,480,1,.4);nz(t
 else if(id===18){nz(t,.025,'highpass',2600,2600,.8,.3);tn(t,.04,520*r,300*r,.12,'square');[0,.07,.13,.18,.225,.27,.32,.38,.45].forEach(function(d,i){tn(t+.06+d,.05,(150+i*7)*r,(172+i*7)*r,.05,'sawtooth');});nz(t+.05,.5,'bandpass',520*r,860*r,6,.2);nz(t+.08,.42,'lowpass',260,150,.7,.12);}   /* a door opens: the latch, then the hinges creak */
 else if(id===24){[0,.06,.11,.155,.2,.25].forEach(function(d,i){tn(t+d,.045,(196-i*8)*r,(174-i*8)*r,.045,'sawtooth');});nz(t,.36,'bandpass',820*r,520*r,6,.17);nz(t+.1,.3,'lowpass',160,300,.7,.12);}   /* it swings back */
 else if(id===25){tn(t,.17,118*r,56*r,.6);nz(t,.09,'bandpass',820*r,420*r,1,.45);nz(t+.03,.025,'highpass',2800,2800,.8,.26);tn(t+.03,.04,430*r,300*r,.1,'square');}   /* it shuts: the thud of the wood and the latch */
+else if(id===26){nz(t,.13,'bandpass',900*r,380*r,.8,.34);nz(t+.07,.10,'lowpass',620*r,240*r,.7,.4);tn(t+.08,.07,120*r,70*r,.22);}   /* cloth: something is thrown away or picked up */
 else if(id===19){[0,.17,.34].forEach(function(d){tn(t+d,.1,210*r,120*r,.5);nz(t+d,.05,'bandpass',1100*r,700*r,1.4,.4);});}   /* knock, knock, knock */
 else if(id===20){nz(t,.7,'bandpass',500,1500,.8,.45);nz(t+.1,1.1,'lowpass',500,180,.7,.3);[.3,.42,.61,.8].forEach(function(d){nz(t+d,.03,'highpass',2400,2400,.8,.22);});}   /* the fire catches */
 else if(id===21){nz(t,.9,'highpass',2600,5200,.6,.22);nz(t,.5,'bandpass',900,300,.8,.2);}   /* the fire is put out */
@@ -1172,7 +1200,7 @@ else if(id===8){if(!once('hit_cross',.8,r))synth(4);}
 else if(id===9){if(!once('hit_star',.9,r))synth(4);}
 else if(id===10){if(!once('break_stone',1))synth(6);}
   else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}
-else if((id>=2&&id<=7)||(id>=15&&id<=25))synth(id);}catch(e){}};
+else if((id>=2&&id<=7)||(id>=15&&id<=26))synth(id);}catch(e){}};
 var GN={walk_concrete:.5};   /* the level of a loop relative to the others */
 var LS=[0,0];
 window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];
@@ -1196,7 +1224,20 @@ window.ASND={state:function(){return AC.state;},loaded:function(){return Object.
 (function(){var hu=document.getElementById('hud');
 function bar(id,v){var e=document.getElementById(id);v=Math.max(0,Math.min(100,+v||0));if(e._v===v)return;e._v=v;e.children[1].style.transform='scaleX('+v/100+')';e.children[2].textContent=Math.round(v);}   /* touch the page only when the value changed (10 times a second otherwise = style + layout work for nothing) */
 window.hudUpdate=function(s){var a=s.split('|');bar('hp',a[0]);bar('hu',a[1]);bar('th',a[2]);
-window.RES=[a[3],a[4],a[5],a[6],a[7],a[8],a[9],a[10]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[11],z:+a[12],yaw:+a[13]/100};if(window.mapDraw)window.mapDraw();var m=a[14]||'';if(m!==hu.dataset.m){hu.dataset.m=m;hu.innerHTML=m?'<em>'+m+'</em>':'';}};})();
+window.RES=[a[3],a[4],a[5],a[6],a[7],a[8],a[9],a[10]];if(window.invRefresh)window.invRefresh();window.PP={x:+a[11],z:+a[12],yaw:+a[13]/100};if(window.mapDraw)window.mapDraw();if(hu.textContent)hu.textContent='';};})();
+/* ---- the notices at the top left, like in Rust: what stays as long as it is true (your building / it rots / somebody else's ground), what is being crafted, and what was picked up, made or thrown away (it goes after a few seconds; the same thing again is added to the line that is there) ---- */
+(function(){var box=document.getElementById('nf'),C=box.children,L=[],ST=null,CR=null,K={};
+function card(cls,ic,to){var d=document.createElement('div');d.className='nc '+cls;d.innerHTML=(ic.indexOf('/')>=0?'<img src="'+ic+'" draggable="false">':'<i class="ic" style="--ic:url(icons/ui/'+ic+'.png)"></i>')+'<span></span><b></b><u></u>';to.appendChild(d);return d;}
+function set(d,tx,v,k){var a=d.children[1],b=d.children[2];if(a.textContent!==tx)a.textContent=tx;if(b.textContent!==v)b.textContent=v;if(k!==undefined)d.children[3].style.width=(k*100).toFixed(1)+'%';}
+function dur(s){s=Math.max(0,Math.floor(s));var d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return d>=100?d+' д':d?d+' д '+h+' ч':h?h+' ч '+m+' м':m?m+' мин':s+' с';}
+function go(x){L.splice(L.indexOf(x),1);x.e.classList.add('go');setTimeout(function(){x.e.remove();},320);}
+/* sg '+' / '−', ic: a picture or the name of a white icon, tx: what, n: how many; cls: g green, r red, b blue; em: a short word more («в цель») */
+function add(sg,ic,tx,n,cls,em){var k=sg+cls+tx,x=L.filter(function(q){return q.k===k;})[0];if(!x){x={k:k,n:0,e:card(cls,ic,C[2])};L.push(x);if(L.length>5)go(L[0]);}
+  x.n+=n;x.t=Date.now()+(em?4200:3600);set(x.e,tx+(em?' · '+em:''),sg+x.n);x.e.classList.remove('bp');void x.e.offsetWidth;x.e.classList.add('bp');}
+function state(st,v){var T=[null,['g','home','Ваше здание'],['r','rot','Здание гниёт'],['r','ban','Чужая территория']][st];if(!ST||ST.st!==st){if(ST)ST.e.remove();ST=T?{st:st,e:card(T[0]+' keep',T[1],C[0])}:null;}if(ST)set(ST.e,T[2],v||'');}
+function craft(j){if(!j){if(CR){CR.e.remove();CR=null;}return;}if(!CR||CR.id!==j.id){if(CR)CR.e.remove();CR={id:j.id,e:card('b',j.ic,C[1])};}set(CR.e,j.n,j.v,j.k);CR.e.classList.toggle('w',!!j.w);}
+setInterval(function(){var t=Date.now();for(var i=L.length-1;i>=0;i--)if(L[i].t<t)go(L[i]);},200);
+window.NF={add:add,state:state,craft:craft,dur:dur,clear:function(){while(L.length)go(L[0]);state(0);},list:function(){return Array.prototype.map.call(box.querySelectorAll('.nc:not(.go)'),function(d){return d.className.replace(/ ?(nc|bp)/g,'').trim()+'|'+d.children[1].textContent+'|'+d.children[2].textContent;});}};})();
 (function(){try{
 /* controls: the sizes / opacity / places of the on-screen buttons (settings → «Управление»), the layout editor, and the buttons crouch / run / use */
 var KEY='fust.ctl.v1',D={bs:1,bo:1,js:1,sens:1,xs:1,fl:1},C={pos:{}},k,de=document.documentElement,bd=document.body,$=function(i){return document.getElementById(i);};
@@ -1250,30 +1291,31 @@ function put(key,fx,fy){var p=C.pos[key]=C.pos[key]||{};p.fx=fx;p.fy=fy;ap(key);
 function free(key){var ot=others(key);if(fits(key,ot))return true;var p=C.pos[key]||{},fx=p.fx||0,fy=p.fy||0,W=innerWidth,H=innerHeight,rad,a,n,t;
  for(rad=8;rad<=360;rad+=8){n=Math.max(8,Math.round(rad/6));for(a=0;a<n;a++){t=a/n*6.2832;put(key,fx+Math.cos(t)*rad/W,fy+Math.sin(t)*rad/H);if(fits(key,ot))return true;}}
  put(key,fx,fy);return false;}
-function resolveAll(){for(var q in EL)if(!fits(q))free(q);save();}
-var SL=[['lbs','bs','lbso'],['lbo','bo','lboo'],['ljs','js','ljso']];
-function sliders(){SL.forEach(function(r){var v=Math.round(C[r[1]]*100);$(r[0]).value=v;$(r[2]).textContent=v+'%';});}
-SL.forEach(function(r){var el=$(r[0]);el.addEventListener('input',function(){C[r[1]]=this.value/100;$(r[2]).textContent=this.value+'%';applyAll();});el.addEventListener('change',resolveAll);});
-function selSet(key){sel=key;for(var q in EL)EL[q].forEach(function(el){el.classList.toggle('sel',q===key);});var z=$('lsz');z.classList.toggle('off',!key);
- if(key){var p=C.pos[key]||{},v=Math.round((p.es||1)*100);$('lsr').value=v;$('lso').textContent=v+'%';$('lsn').textContent=NM[key];}else{$('lsn').textContent='Выбранная кнопка';$('lso').textContent='';}}
-function edit(on){if(on){layout();T={};applyAll();}ed=!!on;bd.classList.toggle('ledit',ed);bd.classList.toggle('nogame',ed&&!window.GSTART);selSet(null);if(ed){var g=$('gm');if(g)g.classList.remove('on');sliders();setTimeout(resolveAll,60);}else save();}
+function resolveAll(){for(var q in EL){GAP=1.5;var ok=fits(q);GAP=6;if(!ok)free(q);}save();}   /* only what really touches another button is moved: opening the editor must not change a good layout */
+/* one slider for everything: the buttons of the strip say what it changes (all buttons / how visible they are / the stick / the button that was tapped) */
+var MD={bs:[50,150],bo:[20,100],js:[60,160],sel:[50,180]},cm='bs';
+function mval(){return Math.round((cm==='sel'?((C.pos[sel]||{}).es||1):C[cm])*100);}
+function mode(m){cm=m==='sel'&&!sel?'bs':m;Array.prototype.forEach.call(document.querySelectorAll('#lbar button[data-c]'),function(b){b.classList.toggle('on',b.dataset.c===cm);b.classList.toggle('off',b.dataset.c==='sel'&&!sel);});var r=$('lsv');r.min=MD[cm][0];r.max=MD[cm][1];r.value=mval();$('lso').textContent=mval()+'%';}
+Array.prototype.forEach.call(document.querySelectorAll('#lbar button[data-c]'),function(b){b.addEventListener('pointerdown',function(e){e.preventDefault();if(b.dataset.c==='sel'&&!sel){window.toast('Нажми на любую кнопку на экране');return;}mode(b.dataset.c);});});
+$('lsv').addEventListener('input',function(){if(cm!=='sel'){C[cm]=this.value/100;applyAll();}else{var p=C.pos[sel]=C.pos[sel]||{},pv=p.es||1;p.es=this.value/100;ap(sel);clamp(sel);if(!free(sel)){p.es=pv;ap(sel);this.value=Math.round(pv*100);}}$('lso').textContent=this.value+'%';});
+$('lsv').addEventListener('change',function(){if(cm==='sel')save();else resolveAll();});
+function selSet(key){sel=key;for(var q in EL)EL[q].forEach(function(el){el.classList.toggle('sel',q===key);});$('lsn').textContent=key?NM[key]:'Выбери кнопку';mode(key?'sel':cm);}
+function edit(on){if(on){layout();T={};applyAll();}ed=!!on;bd.classList.toggle('ledit',ed);bd.classList.toggle('nogame',ed&&!window.GSTART);selSet(null);if(ed){var g=$('gm'),b=$('lbar');if(g)g.classList.remove('on');b.style.cssText='';mode('bs');setTimeout(resolveAll,60);window.toast('Тяни кнопку, куда удобно. Нажми на неё — поменяешь размер');}else save();}
 window.addEventListener('pointerdown',function(e){if(!ed)return;var t=e.target,el=t.closest&&t.closest('.mv[data-k]');if(!el||t.closest('#lbar'))return;e.preventDefault();e.stopPropagation();
- var key=el.dataset.k;selSet(key);var p=C.pos[key]=C.pos[key]||{};drag={key:key,id:e.pointerId,x:e.clientX,y:e.clientY,fx:p.fx||0,fy:p.fy||0,lx:p.fx||0,ly:p.fy||0,ot:others(key)};try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
+ var key=el.dataset.k;selSet(key);var p=C.pos[key]=C.pos[key]||{};drag={key:key,id:e.pointerId,x:e.clientX,y:e.clientY,fx:p.fx||0,fy:p.fy||0,lx:p.fx||0,ly:p.fy||0,ot:others(key)};$('lbar').classList.add('thru');try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
 function trial(fx,fy){put(drag.key,fx,fy);if(fits(drag.key,drag.ot)){var p=C.pos[drag.key];drag.lx=p.fx;drag.ly=p.fy;return true;}return false;}
 function mv(fx,fy){if(trial(fx,fy)||trial(fx,drag.ly)||trial(drag.lx,fy))return;put(drag.key,drag.lx,drag.ly);}   /* blocked: slide along the other button / stay */
 window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;e.preventDefault();var W=innerWidth,H=innerHeight,tx=drag.fx+(e.clientX-drag.x)/W,ty=drag.fy+(e.clientY-drag.y)/H,sx=drag.lx,sy=drag.ly,n=Math.max(1,Math.ceil(Math.hypot((tx-sx)*W,(ty-sy)*H)/10)),i;
  for(i=1;i<=n;i++)mv(sx+(tx-sx)*i/n,sy+(ty-sy)*i/n);},true);
-function dend(e){if(drag&&e.pointerId===drag.id){drag=null;save();}}
+function dend(e){if(drag&&e.pointerId===drag.id){drag=null;$('lbar').classList.remove('thru');save();}}
 window.addEventListener('pointerup',dend,true);window.addEventListener('pointercancel',dend,true);
-$('lsr').addEventListener('input',function(){if(!sel)return;var p=C.pos[sel]=C.pos[sel]||{},pv=p.es||1;p.es=this.value/100;ap(sel);clamp(sel);if(!free(sel)){p.es=pv;ap(sel);this.value=Math.round(pv*100);}$('lso').textContent=this.value+'%';});
-$('lsr').addEventListener('change',save);
-/* the tool bar can be moved by its title (it may cover a button) */
-(function(){var lb=$('lbar'),t=$('lttl'),d=null;t.addEventListener('pointerdown',function(e){e.preventDefault();var r=lb.getBoundingClientRect();lb.style.transform='none';lb.style.left=r.left+'px';lb.style.top=r.top+'px';d={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};try{t.setPointerCapture(e.pointerId);}catch(_){}});
+/* the strip can be moved by its cross; while a button is being dragged it lets the finger through */
+(function(){var lb=$('lbar'),t=$('lttl'),d=null;t.addEventListener('pointerdown',function(e){e.preventDefault();var r=lb.getBoundingClientRect();lb.style.width=r.width+'px';lb.style.right='auto';lb.style.left=r.left+'px';lb.style.top=r.top+'px';d={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};try{t.setPointerCapture(e.pointerId);}catch(_){}});
  t.addEventListener('pointermove',function(e){if(!d||e.pointerId!==d.id)return;var r=lb.getBoundingClientRect();lb.style.left=Math.max(0,Math.min(innerWidth-r.width,e.clientX-d.x))+'px';lb.style.top=Math.max(0,Math.min(innerHeight-r.height,e.clientY-d.y))+'px';});
  function u(e){if(d&&e.pointerId===d.id)d=null;}t.addEventListener('pointerup',u);t.addEventListener('pointercancel',u);})();
 function done(){edit(false);if(window.gfxOpen)window.gfxOpen('ctl');}
 $('lok').addEventListener('pointerdown',function(e){e.preventDefault();done();});
-$('lrs').addEventListener('pointerdown',function(e){e.preventDefault();C.pos={};T={};C.bs=C.bo=C.js=1;applyAll();sliders();selSet(null);setTimeout(resolveAll,30);});
+$('lrs').addEventListener('pointerdown',function(e){e.preventDefault();C.pos={};T={};C.bs=C.bo=C.js=1;applyAll();selSet(null);mode('bs');setTimeout(resolveAll,30);});
 /* the buttons */
 var st={cr:0,sp:0};
 function on(el,t,f){el.addEventListener(t,function(e){e.preventDefault();if(ed)return;f(e);},{passive:false});}
@@ -1419,7 +1461,10 @@ for(i=0;i<7;i++){d=document.createElement('div');d.className='isl';cl.appendChil
 for(i=0;i<6;i++)els.push(bt[i]);
 for(i=0;i<GN+6;i++){S.push(null);Q.push(0);sig.push('');}
 S[GN]='axe';S[GN+1]='plan';S[GN+2]='door';S[GN+3]='hammer';
-function cnt(id){var t=IT[id];return t.r===undefined?0:(+(window.RES||[])[t.r]||0);}
+function cnt(id){var t=IT[id];return t.r===undefined?0:avail(t.r);}
+var NMR={wood:'Дерево',stone:'Камень',metal:'Металл',sulfur:'Сера',hqm:'МВК',metal_ore:'Железная руда',sulfur_ore:'Серная руда',hqm_ore:'Руда МВК'},NF=window.NF;
+function nameOf(id){return NMR[id]||(CRB[id]?CRB[id].n:id);}
+function noteP(id,n){NF.add('+',IT[id].i,nameOf(id),n,'g');}
 function icon(id,n){var t=IT[id],h=t.i?'<img class="si" draggable="false" src="'+t.i+'">':'<span class="ii">'+t.e+'</span>';return n>0?h+'<i class="cn">x'+n+'</i>':h;}
 function cntk(k){var id=S[k];if(!id)return 0;return IT[id].r!==undefined?cnt(id):(Q[k]>1?Q[k]:0);}
 function paint(k){var id=S[k],n=cntk(k),g=(id||'')+':'+n;if(g===sig[k])return;sig[k]=g;els[k].innerHTML=(k>=GN?'<em>'+(k-GN+1)+'</em>':'')+(id?icon(id,n):'');}
@@ -1430,8 +1475,8 @@ function applyMode(){var id=sel>=0?S[GN+sel]:null,m=id&&IT[id].m!==undefined?IT[
   if(window.G[2]!==m){window.G[2]=m;if(window.slotChanged)window.slotChanged();}
   for(var k=0;k<6;k++)bt[k].classList.toggle('on',k===sel);}
 function marks(){if(bx)bels.forEach(function(e,i){e.classList.toggle('tg',!!(drag&&drag.on)&&tg===100+i);e.classList.toggle('src',!!(drag&&drag.on)&&drag.i===100+i);});for(var k=0;k<GN+6;k++){var c=els[k].classList,on=!!(drag&&drag.on);c.toggle('hd',k===held);c.toggle('tg',on&&k===tg);c.toggle('src',on&&k===drag.i);}}
-function sync(){var r=window.RES||[],k,at,f,id,n;
-  for(k=0;k<RID.length;k++){id=RID[k];n=+r[k]||0;at=S.indexOf(id);
+function sync(){var k,at,f,id,n;
+  for(k=0;k<RID.length;k++){id=RID[k];n=avail(k);at=S.indexOf(id);
     if(n>0&&at<0){f=first(0,GN);if(f<0)f=first(GN,GN+6);if(f>=0)S[f]=id;}
     else if(n<=0&&at>=0){S[at]=null;Q[at]=0;if(held===at)held=-1;}}
   for(k=0;k<GN+6;k++)paint(k);applyMode();marks();}
@@ -1448,19 +1493,26 @@ els.forEach(function(e,k){e.addEventListener('pointerdown',function(ev){ev.preve
   if(!open){if(k>=GN)pick(k-GN);return;}
   down(k,e,ev);},{passive:false});});
 window.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
-  if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(idAt(drag.i)){drag.on=true;held=-1;dg.innerHTML=icon(idAt(drag.i),nAt(drag.i));dg.classList.add('on');}}
-  if(drag.on){var y=e.clientY-26;gmove(e.clientX,y);tg=slotAt(e.clientX,y);marks();}});
+  if(!drag.mv&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){drag.mv=true;if(idAt(drag.i)){drag.on=true;held=-1;dg.innerHTML=icon(idAt(drag.i),nAt(drag.i));dg.classList.add('on');dzShow();}}
+  if(drag.on){var y=e.clientY-26;gmove(e.clientX,y);tg=slotAt(e.clientX,y);if(tg<0&&!inDz(e.clientX,e.clientY))dz.classList.remove('hot');else dz.classList.toggle('hot',inDz(e.clientX,e.clientY));marks();}});
+/* while something is being dragged a field «Выбросить» is there: let go over it, and the thing flies out of the hands in a little sack */
+var dz=$('dz');
+function dzShow(){var r=pl.getBoundingClientRect(),b=$('bar').getBoundingClientRect(),q;if(bx||!r.width){q={left:8,top:b.top,width:b.left-16,height:b.height};if(q.width<84){r=$('ibt').getBoundingClientRect();q=r;}r=q;}dz.style.left=r.left+'px';dz.style.top=r.top+'px';dz.style.width=r.width+'px';dz.style.height=r.height+'px';dz.classList.add('on');}
+function inDz(x,y){if(!dz.classList.contains('on'))return false;var r=dz.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;}
+function toss(k){var id,n,e;if(k<100){id=S[k];if(!id)return;n=isR(id)?avail(IT[id].r):(Q[k]||1);if(n<=0)return;if(isR(id))resAdd(id,-n);S[k]=null;Q[k]=0;}else{e=bx&&bx.s[k-100];if(!e)return;id=e.id;n=e.n;bx.s[k-100]=null;}
+  SK[--skN]={id:id,n:n};window.UC.push([skN,13]);NF.add('−',IT[id].i,nameOf(id),n,'r');held=-1;sync();bxDraw();}
+var SK={},skN=0;   /* what lies in the sacks on the ground; their numbers are negative */
 function end(e,cancel){if(!drag||e.pointerId!==drag.id)return;var dr=drag;drag=null;
-  if(dr.on){dg.classList.remove('on');if(!cancel){var t=slotAt(e.clientX,e.clientY-26);if(t>=0){if(bx&&(dr.i>=100||t>=100))bxMv(dr.i,t);else mv(dr.i,t);}}}
+  if(dr.on){var out=inDz(e.clientX,e.clientY);dg.classList.remove('on');dz.classList.remove('on','hot');if(!cancel&&out)toss(dr.i);else if(!cancel){var t=slotAt(e.clientX,e.clientY-26);if(t>=0){if(bx&&(dr.i>=100||t>=100))bxMv(dr.i,t);else mv(dr.i,t);}}}
   else if(!cancel&&!dr.mv&&open&&bx){if(dr.i>=100)toInv(dr.i-100,-1);else toBox(dr.i,-1);}   /* the window of a thing: a tap sends the stack to the other side */
   else if(!cancel&&!dr.mv&&open){if(held>=0){if(held!==dr.i)mv(held,dr.i);held=-1;}else if(S[dr.i])held=dr.i;}
   tg=-1;marks();}
 window.addEventListener('pointerup',function(e){end(e,false);});
 window.addEventListener('pointercancel',function(e){end(e,true);});
 function rect(){var r=pl.getBoundingClientRect(),c=cv.getBoundingClientRect();window.PLR=[(r.left-c.left)/c.width,(r.top-c.top)/c.height,r.width/c.width,r.height/c.height];}
-function set(o){if(!o&&bx){bx=null;inv.classList.remove('bx','fu');document.body.classList.remove('bxo');}open=o;inv.classList.toggle('on',o);document.body.classList.toggle('inv',o);window.G[13]=o?1:0;
+function set(o){if(!o&&bx){bx=null;inv.classList.remove('bx','fu','wu');document.body.classList.remove('bxo');}open=o;inv.classList.toggle('on',o);document.body.classList.toggle('inv',o);window.G[13]=o?1:0;
   if(!o)setCraft(false);
-  if(o&&!bx)rect();else if(o)window.PLR=null;else{window.PLR=null;dg.classList.remove('on');drag=null;held=-1;tg=-1;}
+  if(o&&!bx)rect();else if(o)window.PLR=null;else{window.PLR=null;dg.classList.remove('on');dz.classList.remove('on','hot');drag=null;held=-1;tg=-1;}
   sync();}
 window.invRefresh=sync;
 ib.addEventListener('pointerdown',function(e){e.preventDefault();set(!open);},{passive:false});
@@ -1522,9 +1574,10 @@ function craftQueue(id,n){var x=CRB[id];if(!x||n<1)return false;
   crDraw(true);return true;}
 function craftCancel(i){var j=jobs[i];if(!j)return;var x=CRB[j.id];spend(x.r.map(function(v){return v*j.left;}),1);jobs.splice(i,1);crDraw(true);}
 var crMsg='',crMt=0;function say2(m){crMsg=m;crMt=Date.now()+2200;crSig='';crDraw(false);}
-function crTick(){var now=Date.now();
-  if(jobs.length){var j=jobs[0],x=CRB[j.id];if(!j.t0)j.t0=now;
-    if(now-j.t0>=x.t*1000){if(room(j.id)){give(j.id,x.q||1);j.left--;j.t0=j.left>0?now:0;j.wait=false;try{window.audioEvent&&window.audioEvent(11);}catch(e){}if(j.left<=0)jobs.shift();crDraw(true);}else{j.wait=true;j.t0=now-x.t*1000;}}}
+function crTick(){var now=Date.now(),j,x;
+  if(jobs.length){j=jobs[0];x=CRB[j.id];if(!j.t0)j.t0=now;
+    if(now-j.t0>=x.t*1000){if(room(j.id)){give(j.id,x.q||1);noteP(j.id,x.q||1);j.left--;j.t0=j.left>0?now:0;j.wait=false;try{window.audioEvent&&window.audioEvent(11);}catch(e){}if(j.left<=0)jobs.shift();crDraw(true);}else{j.wait=true;j.t0=now-x.t*1000;}}}
+  j=jobs[0];if(j){x=CRB[j.id];var g=j.t0?Math.min(1,(now-j.t0)/(x.t*1000)):0;NF.craft({id:j.id,ic:IT[j.id].i,n:x.n+(j.left>1?' ×'+j.left:''),v:j.wait?'нет места':Math.ceil(x.t*(1-g))+' с',k:g,w:j.wait});}else NF.craft(null);
   if(open)crDraw(false);things(now);}
 setInterval(crTick,100);
 /* a tap: the finger goes down and up at about the same place (a scroll cancels it); f gets the element with data-a under the finger */
@@ -1584,7 +1637,7 @@ function part(n){return Math.max(1,Math.ceil(n*frac));}
 function toBox(k,to,all,b){var id=S[k],n,q;b=b||bx;if(!id||!b)return false;
   if(b.t===13&&id!=='wood'&&!ORE[id]){toast('В печь кладут дерево и руду');return false;}
   n=isR(id)?avail(IT[id].r):(Q[k]||1);if(n<=0)return false;q=canStk(id)&&!all?part(n):n;if(!put(b,id,q,to)){toast('Больше нет места');return false;}
-  if(isR(id)){resAdd(id,-q);if(q>=n){S[k]=null;Q[k]=0;}}else if(q>=n){S[k]=null;Q[k]=0;}else Q[k]=n-q;held=-1;sync();bxDraw();return true;}
+  if(isR(id)){resAdd(id,-q);if(q>=n){S[k]=null;Q[k]=0;}}else if(q>=n){S[k]=null;Q[k]=0;}else Q[k]=n-q;held=-1;sync();bxDraw();upTick(Date.now());return true;}
 function toInv(i,to){var e=bx&&bx.s[i],q;if(!e)return false;q=canStk(e.id)?part(e.n):1;if(!take(e.id,q,to)){toast('Нет места в инвентаре');return false;}e.n-=q;if(e.n<=0)bx.s[i]=null;sync();bxDraw();return true;}
 function bxMv(a,b){if(a===b)return;if(a<100){toBox(a,b-100);return;}if(b<100){toInv(a-100,b);return;}a-=100;b-=100;var x=bx.s[a],y=bx.s[b];if(!x)return;
   if(bx.t===13&&(a>3||b>3||!fits(bx,x.id,b)||(y&&!fits(bx,y.id,a))))return;if(y&&y.id===x.id&&canStk(x.id)){y.n+=x.n;bx.s[a]=null;}else{bx.s[b]=x;bx.s[a]=y;}bxDraw();}
@@ -1597,8 +1650,26 @@ function smelt(b,now){var i,e,q,w,had,st=0;while(b.on&&now-b.at>=1000&&st++<2000
     for(i=1;i<4;i++){e=b.s[i];if(!e)continue;had=true;q=Math.min(MELT,e.n);if(outTo(b,ORE[e.id],q)){e.n-=q;b.dn+=q;if(e.n<=0)b.s[i]=null;}}
     w.n-=FUEL;if(w.n<=0)b.s[0]=null;if(!b.s[0]||(had&&!b.s[1]&&!b.s[2]&&!b.s[3]))fireOff(b);}
   if(st&&bx===b)bxDraw();}
-function things(now){var k,l;for(k in BOX)if(BOX[k].on)smelt(BOX[k],now);
-  if(lost.length&&canTake(lost[0][0])){l=lost.shift();take(l[0],l[1],-1);sync();}   /* what did not fit when a thing was broken comes as soon as there is room */
+/* the upkeep: a wardrobe with what the building needs keeps the whole building. The game sends what every building with a wardrobe eats in 24 hours (window.upkSet), here it is taken out of the wardrobes little by little,
+   and the game asks (window.UPKOK) whether a wardrobe still does its work. The time runs only while the game is open */
+var UPK=[],PRE={},upT=0,BST=[0,0,0],RU=['wood','stone','metal','hqm'],upS='';window.UPKOK={};
+function upOf(id){return UPK.filter(function(u){return u.cup.indexOf(id)>=0;})[0];}
+function upPre(u){return PRE[u.cup[0]]||(PRE[u.cup[0]]=[0,0,0,0]);}   /* paid already, less than one piece of each */
+function upHas(u,k){var n=0;u.cup.forEach(function(c){var b=BOX[c];if(b)b.s.forEach(function(e){if(e&&e.id===RU[k])n+=e.n;});});return n;}
+function upTake(u,k,n){u.cup.forEach(function(c){var b=BOX[c],i,e,q;if(!b)return;for(i=b.s.length-1;i>=0&&n>0;i--){e=b.s[i];if(e&&e.id===RU[k]){q=Math.min(n,e.n);e.n-=q;n-=q;if(e.n<=0)b.s[i]=null;}}if(bx===b)bxDraw();});}
+function upLeft(u){var p=upPre(u),t=1e9,k;for(k=0;k<4;k++)if(u.c[k]>0)t=Math.min(t,(p[k]+upHas(u,k))/u.c[k]*86400);return t;}
+function upTick(now){var dt=Math.min(2,(now-upT)/1000)*(window.UPX===undefined?1:+window.UPX);upT=now;window.UPKOK={};
+  UPK.forEach(function(u){var p=upPre(u),ok=upLeft(u)>0,k,q;if(ok)for(k=0;k<4;k++)if(u.c[k]>0){p[k]-=u.c[k]*dt/86400;if(p[k]<=0){q=Math.min(upHas(u,k),Math.floor(-p[k])+1);upTake(u,k,q);p[k]=Math.max(0,p[k]+q);}}
+    u.cup.forEach(function(c){window.UPKOK[c]=ok?1:0;});});stDraw();upDraw();}
+window.upkSet=function(s){UPK=s?s.split('|').map(function(g){var a=g.split(';');return {cup:a[0].split(',').map(Number),n:+a[1],c:a.slice(2).map(Number)};}):[];upTick(Date.now());};
+function stDraw(){var u=BST[0]===1&&upOf(BST[2]);NF.state(BST[0],BST[0]===1?(u?NF.dur(upLeft(u)):''):BST[0]===2?NF.dur(BST[1]):'');}
+window.bldState=function(st,secs,cup){BST=[st,secs,cup];stDraw();};
+function upDraw(){if(!bx||bx.t!==12)return;var u=upOf(bx.id),h;if(!u)h='<span>Шкаф</span>';else{var t=upLeft(u),miss=[];for(var k=0;k<4;k++)if(u.c[k]>0&&!(upHas(u,k)+upPre(u)[k]))miss.push(NMR[RU[k]].toLowerCase());
+    h='<i class="ic" style="--ic:url(icons/ui/'+(t>0?'home':'rot')+'.png)"></i><span>'+(t>0?'Дом проживёт <b>'+NF.dur(t)+'</b>':'Дом гниёт! Положи: <b>'+miss.join(', ')+'</b>')+'</span><em>'+RU.map(function(r,k){return u.c[k]>0?'<img src="'+IT[r].i+'" draggable="false">'+u.c[k]:'';}).join('')+' в сутки</em>';}
+  if(h!==upS){upS=h;$('ibn').innerHTML=h;$('ibn').classList.toggle('bad',!!u&&!(upLeft(u)>0));}}
+window.gameNote=function(k,id,n){if(k===3)NF.add('+','water','Вода',n,'b');else NF.add('+',IT[RID[id]].i,NMR[RID[id]],n,'g',k===2?'в цель':'');};
+function things(now){var k,l;if(now-upT>=1000)upTick(now);for(k in BOX)if(BOX[k].on)smelt(BOX[k],now);
+  if(lost.length&&canTake(lost[0][0])){l=lost.shift();take(l[0],l[1],-1);noteP(l[0],l[1]);sync();}   /* what did not fit when a thing was broken comes as soon as there is room */
   if(bx&&bx.t===13)fiDraw();}
 function fmt(s){s=Math.ceil(s);return s>=60?Math.floor(s/60)+' мин '+(s%60?s%60+' с':''):s+' с';}
 function fiDraw(){var f=$('ibf');if(!f)return;var b=bx,o=0,l=0,i,w=b.s[0]?b.s[0].n:0,t;for(i=1;i<4;i++)if(b.s[i]){o=Math.max(o,b.s[i].n);l+=b.s[i].n;}
@@ -1606,21 +1677,22 @@ function fiDraw(){var f=$('ibf');if(!f)return;var b=bx,o=0,l=0,i,w=b.s[0]?b.s[0]
   if(t!==fiS){fiS=t;f.querySelector('span').textContent=t;}f.querySelector('u i').style.width=(b.on&&l+b.dn>0?Math.min(100,(b.dn+(o?MELT*Math.min(1,(Date.now()-b.at)/1000):0))/(l+b.dn)*100):0)+'%';}
 function bxDraw(){if(!bx)return;var b=bx;b.s.forEach(function(e,i){var g=e?e.id+':'+e.n:'';if(bsig[i]===g)return;bsig[i]=g;bels[i].innerHTML=e?icon(e.id,canStk(e.id)?e.n:0):'';});
   if(b.t===13){var i=$('ibt').querySelector('[data-a=s]');i.textContent=b.on?'Потушить':'Зажечь';i.className=b.on?'sp':'go';fiDraw();}marks();}
-function boxOpen(id,t){bx=boxOf(id,t);var f=t===13;frac=1;inv.classList.add('bx');inv.classList.toggle('fu',f);document.body.classList.add('bxo');bels=[];bsig=[];fiS='';ibg.innerHTML='';$('ibn').textContent=UN[t];
+function boxOpen(id,t){bx=boxOf(id,t);var f=t===13;frac=1;inv.classList.add('bx');inv.classList.toggle('fu',f);document.body.classList.add('bxo');bels=[];bsig=[];fiS='';upS='';ibg.innerHTML='';$('ibn').className='';$('ibn').textContent=UN[t];inv.classList.toggle('wu',!f);
   function sl(){var i=bels.length,d=document.createElement('div');d.className='isl';ibg.appendChild(d);bels.push(d);d.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();down(100+i,d,ev);},{passive:false});}
   function el(c,h,st){var d=document.createElement('div');d.className=c;d.innerHTML=h;if(st)d.style.cssText=st;ibg.appendChild(d);return d;}
   if(f){el('fl','Топливо','grid-column:1/7');sl();el('fi','<span></span><u><i></i></u>').id='ibf';el('fl','Руда','grid-column:1/4');el('fl','Готово','grid-column:4/7');for(var j=0;j<6;j++)sl();}else for(var k=0;k<BN[t];k++)sl();
-  var q=$('ibt');q.querySelector('[data-a=s]').textContent='Зажечь';q.querySelector('[data-a=s]').className='go';q.querySelector('[data-a=s]').style.display=f?'':'none';q.querySelector('[data-a=g]').textContent=f?'Забрать готовое':'Забрать всё';qs();set(true);bxDraw();}
+  var q=$('ibt');q.querySelector('[data-a=s]').textContent='Зажечь';q.querySelector('[data-a=s]').className='go';q.querySelector('[data-a=s]').style.display=f?'':'none';q.querySelector('[data-a=g]').textContent=f?'Забрать готовое':'Забрать всё';qs();set(true);bxDraw();upDraw();}
 function qs(){Array.prototype.forEach.call(document.querySelectorAll('#ibt .q i'),function(i,k){i.classList.toggle('on',frac===[.25,.5,1][k]);});}
 $('ibt').addEventListener('pointerdown',function(e){var i=e.target.closest('[data-a]');e.preventDefault();e.stopPropagation();if(!i||!bx)return;var a=i.dataset.a;if(a==='x')set(false);else if(a==='s')fire(bx);else if(a==='g'){if(!takeAll(bx)&&!tst.classList.contains('sh'))toast(bx.t===13?'Пока ничего не готово':'Шкаф пустой');}else{frac=[.25,.5,1][+a];qs();}},{passive:false});
 /* a door / a thing is placed: it leaves the hotbar (another one from the inventory takes its place). Taken away or broken: it and everything in it come back */
 window.thingUsed=function(t){var id=TY[t],k=sel>=0&&S[GN+sel]===id?GN+sel:S.indexOf(id),j;if(k<0)return;S[k]=null;Q[k]=0;if(k>=GN){j=S.slice(0,GN).indexOf(id);if(j>=0){S[k]=id;Q[k]=Q[j];S[j]=null;Q[j]=0;}}sync();};
 window.thingPlaced=function(id,t,x,z){if(t===14)bags.push({id:id,x:x,z:z,n:++bagN,m:!bags.length});};
-window.thingGone=function(id,t){var b=BOX[id],w;if(!id){BOX={};bags=[];bagN=0;lost=[];if(bx)set(false);return;}if(bx&&bx.id===id)set(false);
-  if(TY[t]&&!take(TY[t],1,-1))lost.push([TY[t],1]);if(b){b.on=false;b.s.forEach(function(e){if(e&&!take(e.id,e.n,-1))lost.push([e.id,e.n]);});delete BOX[id];}
+window.thingGone=function(id,t){var b=BOX[id],w;if(!id){BOX={};bags=[];bagN=0;lost=[];SK={};UPK=[];PRE={};BST=[0,0,0];NF.clear();if(bx)set(false);return;}if(t===16){delete SK[id];return;}if(bx&&bx.id===id)set(false);
+  if(TY[t]){if(take(TY[t],1,-1))noteP(TY[t],1);else lost.push([TY[t],1]);}if(b){b.on=false;b.s.forEach(function(e){if(!e)return;if(take(e.id,e.n,-1))noteP(e.id,e.n);else lost.push([e.id,e.n]);});delete BOX[id];}delete PRE[id];
   if(t===14){w=bags.filter(function(g){return g.id===id;})[0];bags=bags.filter(function(g){return g.id!==id;});if(w&&w.m&&bags.length)bags[0].m=true;}sync();};
 function bagOf(id){return bags.filter(function(g){return g.id===id;})[0];}
-window.THG={open:boxOpen,fire:function(id){fire(boxOf(id,13));},has:function(id){return S.indexOf(id)>=0;},lockOff:function(id){if(!canTake('lock')){toast('Нет места в инвентаре');return;}window.UC.push([id,12]);},takeAll:function(id,t){if(takeAll(boxOf(id,t)))toast('Забрал в инвентарь');},
+window.THG={sackTake:function(id){var e=SK[id];if(!e)return;if(!canTake(e.id)){toast('Нет места в инвентаре');return;}delete SK[id];take(e.id,e.n,-1);window.UC.push([id,14]);noteP(e.id,e.n);sync();},sackName:function(id){var e=SK[id];return e?nameOf(e.id)+(e.n>1?' ×'+e.n:''):'Мешок';},toss:toss,sacks:function(){return SK;},
+ upkLabel:function(id){var u=upOf(id),t=u?upLeft(u):0;return u?(t>0?'дом проживёт '+NF.dur(t):'дом гниёт: положи ресурсы'):'';},open:boxOpen,fire:function(id){fire(boxOf(id,13));},has:function(id){return S.indexOf(id)>=0;},lockOff:function(id){if(!canTake('lock')){toast('Нет места в инвентаре');return;}window.UC.push([id,12]);},takeAll:function(id,t){if(takeAll(boxOf(id,t)))toast('Забрал в инвентарь');},
  info:function(id,t){var b=BOX[id],n=0,o=0,g=bagOf(id),nw={},f=0,k;if(b)b.s.forEach(function(e,i){if(e){n++;if(i>3)o++;if(!(canStk(e.id)&&S.indexOf(e.id)>=0)&&!nw[e.id]){if(canStk(e.id))nw[e.id]=1;f++;}}});var fr=0;for(k=0;k<GN+6;k++)if(!S[k])fr++;return {n:n,out:o,main:!!(g&&g.m),room:fr>=f+1};},
  bagName:function(id){var g=bagOf(id);return g?'№ '+g.n+(g.m?' · главный':''):'';},bagMain:function(id){bags.forEach(function(g){g.m=g.id===id;});toast('Теперь это главный спальник');},
  bags:function(){return bags.slice().sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||a.n-b.n;});},pickup:function(id,t){if(!this.info(id,t).room){toast('Нет места в инвентаре');return;}window.UC.push([id,4]);},box:function(id){return BOX[id];},put:toBox,get:toInv,frac:function(f){frac=f;qs();}};
@@ -1886,6 +1958,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'56',d:'1 января',a:['Оповещения слева сверху, как в Rust: что подобрал, что выбросил, что создаётся и сколько секунд осталось, «Ваше здание», «Здание гниёт», «Чужая территория»','Шкаф держит дом: положи дерево, камень, металл или МВК, и он покажет, сколько дом проживёт. Без ресурсов дом гниёт','Вещи можно выбрасывать: перетащи из инвентаря на «Выбросить». Они лежат в мешочке 10 минут, его можно подобрать','Рядом с РТ строить нельзя: это чужая территория'],f:['Круглое меню живёт, пока держишь палец: отпустил — оно пропало','Новый замок как в Rust: круглая стальная накладка с замочной скважиной','Новые простые иконки в меню предметов','Настройка кнопок — узкая полоска сверху, она ничего не закрывает','Трава «Много» стала заметно гуще и видна дальше, сухая трава растёт и в пустыне','Трава больше не прорастает сквозь фундамент']},
 {v:'55',d:'31 декабря',a:['Новый замок: навесной, латунный, с дужкой. Сразу видно, заперт он или открыт: у открытого дужка вынута'],f:['Двери открываются плавно: трогаются, разгоняются и мягко останавливаются, а закрываются со стуком','Открытая дверь теперь твёрдая: сквозь створку не пройти. Если стоишь на пути, дверь тебя отодвинет','Дверь открывается, только если смотреть на неё','Дверь на верхнем этаже больше не мешает пройти под ней']},
 {v:'54',d:'31 декабря',a:['Замок с ключом: создай за 75 дерева, поставь на дверь и запри её. Без ключа дверь не откроется','Дверь в руке теперь показана приоткрытой: видно, где петли и куда она откроется. Кнопка ↻ меняет сторону','Спальный мешок как в Rust'],f:['Вернулись глиняная печь и простые двери, но с чистыми текстурами','У двойной двери больше нет щели посередине','Соломенный двойной проём такой же ширины, как остальные','Из круглых меню убрано лишнее: поворот, петли, сон, «сложить ресурсы»','Шкаф светлее, а подпись «Шкаф» не появляется, если смотреть мимо него','Если встать точно на стык двух полов, больше не проваливаешься вниз']},
 {v:'53',d:'31 декабря',a:['Новые красивые модели: печь, дверь, двойная дверь, шкаф и спальный мешок, размеры как в Rust','Кнопка «Открыть» у двери, шкафа, печи и спальника: нажал — открыл, зажал — круглое меню','Шкаф хранит вещи: инвентарь слева, хранилище справа','Печь плавит руду на дровах: видно огонь, дым и сколько осталось','В спальнике можно спать и возрождаться после смерти','Дверь можно открыть, постучать, перевесить петли, подобрать'],f:['Дверь и двойная дверь больше не тратят дерево при постановке','Поставленный предмет уходит из рук, а если его подобрать — возвращается вместе с содержимым']},

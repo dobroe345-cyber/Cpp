@@ -11,8 +11,8 @@
   03_stone/      камень  19 файлов (10 деталей + угловые варианты _left/_right/_both);  tri_trimmed/ — 24 запечённых варианта стен
   04_metal/      железо  10 файлов (10 деталей);  tri_trimmed/ — 24 запечённых варианта стен
   05_hqm/        МВК     10 файлов (10 деталей);  tri_trimmed/ — 24 запечённых варианта стен
-  06_doors/      двери и замок: door, double_door_leaves_n, lock_key, lock_key_open
-  07_items/      вещи: wardrobe, furnace, sleeping_bag (3)
+  06_doors/      двери и замок: door, double_door_leaves_n, lock_key
+  07_items/      вещи: wardrobe, furnace, sleeping_bag, sack (4)
   textures/      66 JPEG (пары <имя>_c / <имя>_n), общие для всех GLB
   reference/     viewer_head.html + viewer_builder.js (весь код просмотрщика и стройки), build_viewer.py (собирает HTML из набора)
   tools/         embed_textures.py (вшить текстуры в GLB), bake_tri_walls.py (перезапечь срезы стен)
@@ -114,11 +114,11 @@
    wood_ceiling_tri.glb   x  -3.240 ... 3.240    y   0.000 ... 0.274    z  -3.741 ... 1.871       26 треуг.
    door.glb               x  -1.106 ... 1.106    y   0.171 ... 4.722    z  -0.155 ... 0.155     1814 треуг.
    double_door_leaves_n.glb x  -2.205 ... 2.205    y  -0.136 ... 4.721    z  -0.175 ... 0.175     5140 треуг.
-   lock_key.glb           x  -0.112 ... 0.112    y  -0.257 ... 0.216    z   0.000 ... 0.119     1506 треуг.
-   lock_key_open.glb      x  -0.163 ... 0.074    y  -0.318 ... 0.216    z   0.000 ... 0.119     1506 треуг.
+   lock_key.glb           x  -0.152 ... 0.152    y  -0.152 ... 0.152    z   0.000 ... 0.053      930 треуг.
    wardrobe.glb           x  -0.774 ... 0.774    y   0.000 ... 3.226    z  -0.605 ... 0.659      630 треуг.
    furnace.glb            x  -0.704 ... 0.704    y   0.000 ... 2.345    z  -0.704 ... 0.704     6043 треуг.
    sleeping_bag.glb       x  -0.881 ... 0.881    y   0.000 ... 0.578    z  -2.167 ... 2.167    12126 треуг.
+   sack.glb               x  -0.384 ... 0.363    y   0.000 ... 0.763    z  -0.360 ... 0.321      748 треуг.
 
 4. ДВЕРИ И ЗАМОК (папка 06_doors; общие для всех материалов, у МВК двери пока НЕТ)
  Дверь ставится ТОЙ ЖЕ матрицей, что стена-проём (начало двери = начало проёма, дверь смотрит так же, фасад -z).
@@ -131,10 +131,9 @@
                            KeyLock_in (готовый замок, дочерний узел LeafR_hinge). Анимации Open / Close: 1 с;
                            правая створка вращается на -100 град, левая на +100 град вокруг Y.
   (витрина double_door.glb удалена вместе со старыми моделями дверей)
-  lock_key.glb             навесной замок с ключом (версия игры 55): накладка с ушком в плоскости z = 0, на ней дужка и латунный корпус, к +z.
-  lock_key_open.glb        он же открытый: дужка вышла из корпуса. Игра рисует его, пока дверь не заперта.
+  lock_key.glb             замок с ключом (версия игры 56): круглая ступенчатая стальная накладка с замочной скважиной, прижата к z = 0, смотрит к +z.
  ЗАМОК:
-  * в игре (lockMat в main.cpp) замок висит под ручкой с обеих сторон двери и поворачивается вместе со створкой;
+  * в игре (lockMat в main.cpp) замок стоит под ручкой с обеих сторон двери и поворачивается вместе со створкой;
     у двойной двери — на правой створке.
   * один замок на дверь. Снимается отдельным действием (сначала замок, потом дверь).
  Зеркало: у сцены extras.flipPivot = [0, 0] — дверь можно зеркалить scale.x = -1 вокруг x = 0 (шарнир окажется с другой
@@ -158,8 +157,8 @@
    МВК:    hqm_mesh, hqm_plate, hqm_rust
    Двери, замок и вещи игры делает tools/make_items.sh (описание моделей — tools/make_items_models.h).
    У каждой одна текстура 1024x1024 без карты нормалей, тени уже запечены в неё:
-   door.glb, double_door_leaves_n.glb, lock_key.glb, lock_key_open.glb — item_door;  wardrobe.glb — item_wardrobe;
-   furnace.glb, furnace_fire.glb (угли и пламя, рисуется, пока печь горит) — item_furnace;  sleeping_bag.glb — item_sleeping_bag.
+   door.glb, double_door_leaves_n.glb, lock_key.glb — item_door;  wardrobe.glb — item_wardrobe;
+   furnace.glb, furnace_fire.glb (угли и пламя, рисуется, пока печь горит) — item_furnace;  sleeping_bag.glb, sack.glb (мешочек, в котором лежит выброшенная вещь) — item_sleeping_bag.
    Соломенный двойной проём (lv0/thatch_double_doorway.glb) делает tools/make_thatch_double_doorway.py из thatch_doorway.glb:
    с версии игры 54 он такой же ширины и высоты, как у остальных материалов.
    Размеры и описание дверей и вещей ниже в тексте и в manifest.json — от старых моделей.
