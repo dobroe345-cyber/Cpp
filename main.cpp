@@ -423,6 +423,11 @@ static float massifH(float x, float z, float wx, float wz, float mt, float pass)
   e += (st - e)*sst(5.f, 16.f, e)*(.25f + .75f*sst(.3f, .6f, pn(x*.013f - 20, z*.013f + 6)));
   return e + sst(3.f, 12.f, e)*(n2*3.2f + n3*1.8f);
 }
+static float mtAt(float x, float z) {   // how much of a mountain massif this place is: 0 plain .. 1 mountain (the "mt" of hgtB)
+  float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), dc = 330.f*MS*(.72f + .45f*pn(cu*1.7f + 5, su*1.7f + 5) + .1f*(pn(cu*7.f, su*7.f) - .5f)) - r, ux = .8f*x - .6f*z, uz = .6f*x + .8f*z;
+  float wx = ux + (pn(x*.006f + 3, z*.006f) - .5f)*120.f + (pn(uz*.017f, ux*.017f + 3) - .5f)*30.f, wz = uz + (pn(x*.006f, z*.006f + 8) - .5f)*120.f + (pn(ux*.017f + 9, uz*.017f) - .5f)*30.f;
+  return sst(.54f, .72f, pn(wx*.0022f + 17, wz*.0022f - 5)*.55f + pn(wz*.0031f - 3, wx*.0031f + 29)*.3f + pn(wx*.013f, wz*.013f + 21)*.15f)*sst(25.f, 110.f, dc)*sst(20.f, 80.f, r);
+}
 static float hgtB(float x, float z) {
   float ang = atan2f(z, x), cu = cosf(ang), su = sinf(ang), r = hypotf(x, z), cl = fminf(1.f, fmaxf(0.f, (pn(cu*2.3f + 11, su*2.3f + 11) - .48f)*7.f));   // cl: sea cliffs
  
@@ -1663,7 +1668,7 @@ static float headRoom(float x, float z, float feet, float m) {   // the undersid
   for (const auto& p : nv) if (isCeilK(p.type) && p.y > feet + .3f && p.y < best && onFloorPc(p, x, z, m)) best = p.y;   // (the head is round: .3 beyond the edge of the slab it already touches it, so on the top of a wall under the edge of a ceiling he has to crouch too)
   return best;
 }
-static float cliffTop(float x, float z); static float rkFloor(float x, float z, float y); static bool cliffIn(float x, float z, float y); static bool farOn = true; static float farK = 1.f;
+static float cliffTop(float x, float z); static float rkFloor(float x, float z, float y); static int floorTier(float x, float z, float y); static bool stoneAt(float x, float z, float y); static bool cliffIn(float x, float z, float y); static bool farOn = true; static float farK = 1.f;
 static float surfaceY(float x, float z, float feet, float base) {
   static vector<int> sl; pcNear(x, z, 4.f, sl); PcView nv = {&sl}; float g = base, hh = CELLW*.5f;
   for (const auto& p : nv) {
@@ -2756,8 +2761,9 @@ static void update(float dt) {
     int a0 = ugDeep(py) ? 1 : (rt0 > 150 || rt2 > 150 || monFloorAt(px, pz)) ? 3 : b2 > 1.3f ? 2 : (b2 > .5f || gy < 1.6f) ? 1 : 0, a1 = (mag > .12f && grd) ? (runOn ? 2 : 1) : 0, a2 = inBush ? 1 : 0, a4 = jmp ? 1 : 0;
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); }
-    static float sd = .55f; float mv = fminf(hypotf(px - ox, pz - oz), .5f);   // the steps: one event for every stride (longer at a run, short when he sneaks): 42..45 on grass / sand / snow / a hard floor, 46..49 the same when he sneaks
-    if (!a1) sd = grd ? .55f : .25f; else if (wetK < .4f && !lad) { sd += mv/(.9f + .21f*mv/fmaxf(dt, 1e-3f)); if (sd >= 1.f) { sd = fminf(sd - 1.f, .5f); sfx((crK > .5f ? 46 : 42) + (gy > tm + .3f && !natOn && ugP < 0 ? 3 : a0)); } } }
+    static float sd = .55f; float mv = fminf(hypotf(px - ox, pz - oz), .5f);   // the steps: one event for every stride (longer at a run, short when he sneaks): 42..45 on grass / sand / snow / stone and concrete, 46..49 the same when he sneaks; 52..56 on a building of thatch / wood / stone / metal / HQM, 57..61 when he sneaks
+    if (!a1) sd = grd ? .55f : .25f; else if (wetK < .4f && !lad) { sd += mv/(.9f + .21f*mv/fmaxf(dt, 1e-3f)); if (sd >= 1.f) { sd = fminf(sd - 1.f, .5f); int ft = ugP < 0 ? floorTier(px, pz, py) : -1;
+      if (ft >= 0) sfx((crK > .5f ? 57 : 52) + ft); else sfx((crK > .5f ? 46 : 42) + (ugP < 0 && ((gy > tm + .3f && !natOn) || stoneAt(px, pz, py)) ? 3 : a0)); } } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
   { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
@@ -3163,6 +3169,19 @@ static bool rkSolid(float x, float z, float a, float b) {   // is there stone be
   float n = 1e9f; bool in = false, res = false; int k = -1; rkOver(x, z, [&](float h, bool up, int r) { if (r != k) { res = res || in || n < b; k = r; n = 1e9f; in = false; } if (h > a && h < n) { n = h; in = up; } }); return res || in || n < b; }
 static inline float landH(float x, float z) { return fmaxf(meshH(x, z), WL - 1.2f); }   // (in deep water he floats)
 static float landY(float x, float z, float y) { return fmaxf(landH(x, z), rkFloor(x, z, y)); }
+static int floorTier(float x, float z, float y) {   // what the floor under his feet is built of (a tier), -1: he does not stand on a building
+  static vector<int> l; pcNear(x, z, 4.f, l); const float hh = CELLW*.5f + .01f; int t = -1; float best = -1e9f;
+  for (int i : l) { const Pc& p = pcs[i]; float lx, lz; w2lc(p, x, z, lx, lz); bool it = p.type == 12 || p.type == 13, on = false; float top = it ? p.y + IHT[p.type - 12] : topOf(p); if (fabsf(top - y) > .12f || top < best) continue;
+    if (p.type == 0 || p.type == 6) on = fabsf(lx) < hh && fabsf(lz) < hh; else if (p.type == 8 || p.type == 9) on = inTri(p, x, z, .01f); else if (it) on = fabsf(lx) < IHX[p.type - 12] + .3f && fabsf(lz) < IHZ[p.type - 12] + .3f; else if (isWallK(p.type)) on = fabsf(lx) < HW[p.type] + .3f && fabsf(lz) < .5f;
+    if (on) { best = top; t = it ? p.type - 11 : p.tier; } }
+  return t;
+}
+static float gns(float x, float y);
+static bool stoneAt(float x, float z, float y) {   // is the land under his feet stone: a rock, a place where the ground shader shows bare rock (its "rkm"), or high up on a mountain (only its flat places with deep snow are snow)
+  float s, h = meshH(x, z, &s), sl = 1.f - 1.f/sqrtf(1.f + s*s); if (rkFloor(x, z, y + .15f) > h + .03f) return true;
+  float mid = gns(x*.6f, z*.6f) - .5f, big = gns(x*.07f, z*.07f) - .5f; if (fmaxf(sst(.13f, .25f, sl + mid*.06f), sst(42.f, 66.f, h + big*24.f)*sst(.04f, .11f, sl + mid*.05f)) > .4f) return true;
+  return h > 20.f && mtAt(x, z) > .5f && snowAt(x, z) < .78f;
+}
 static const float SLW = 1.19f, SLC = 1.73f;   // tangents: 50 degrees, 60 degrees
 static float trapT = 0.f, trapX = 0.f, trapZ = 0.f;   // > 0: he had got into a hole with steep walls all round and may climb out
 static bool rkTouch(float x, float z, float a, float b, int& n, float dx = 0.f, float dz = 0.f) {   // the body (a circle of .33) against the stone: n = how many of its points are in it (with a direction: only the front half counts, what is behind him does not hold him)

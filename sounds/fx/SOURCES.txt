@@ -2,3 +2,4 @@ Where the sounds of this folder come from
 furnace_door: a recording, CC0 (public domain), opengameart.org, page 100-cc0-sfx (metal_12)
 Everything else: made with ElevenLabs sound effects (paid plan)
 The player chose every one of them by ear. The steps are cut out of one walk each.
+Since version 63 (picked by measurements, not by the player): lock_turn, step_thatch / wood / stone / metal / hqm, inv_* (a thing moved to another slot; inv_tool is two layers: the hand on the handle and a light knock of wood)

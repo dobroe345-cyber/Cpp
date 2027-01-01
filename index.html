@@ -1177,7 +1177,8 @@ function vol(n,v){v=Math.round(v*50)/50;if(!B[n]||AC.state!=='running')return;va
 var OUT=AC.createDynamicsCompressor();OUT.threshold.value=-9;OUT.knee.value=6;OUT.ratio.value=10;OUT.attack.value=.002;OUT.release.value=.15;OUT.connect(SG);
 function once(n,v,r){if(!B[n]||AC.state!=='running')return false;var o=I[n]||{off:0,g:1},g=AC.createGain();g.gain.value=v*o.g;g.connect(OUT);var s=AC.createBufferSource();s.buffer=B[n];if(r)s.playbackRate.value=r;s.connect(g);s.start(0,o.off);return true;}
 /* the sounds the player chose (sounds/fx): event -> [file, how many takes, level (or a level for every take)]. The takes change at random and never repeat twice in a row. They are fetched after the world is ready, three at a time; an event without a line here is silent */
-var FX={2:['axe_tree',1,1],3:['rock_hit',1,1.13],5:['swing',3,[.26,.7,.34]],6:['cactus',1,1.14],7:['drink',1,.68],8:['tree_x',1,1],9:['rock_star',1,.63],10:['rock_break',1,.99],15:['tree_crack',1,.71],16:['tree_fall',1,.98],17:['log_knock',1,.74],18:['door_open',2,[.71,.72]],19:['door_knock',1,.9],20:['furnace_on',2,[.64,1.38]],21:['furnace_off',1,.48],23:['door_locked',1,.78],25:['door_shut',2,[.75,.89]],26:['pickup',2,[.47,.44]],27:['hit_thatch',1,.66],28:['hit_wood',2,[.94,.91]],29:['hit_brick',1,1.2],30:['hit_metal',3,[.55,.55,.61]],31:['break_thatch',1,1.36],32:['break_wood',2,[.92,1.06]],33:['break_brick',1,1.31],34:['break_metal',1,.89],35:['lock_put',1,.87],36:['cup_open',1,.64],37:['cup_close',1,.57],38:['crate_open',1,.62],39:['furnace_door',1,.59],40:['land',2,[.47,.54]],41:['jump',2,[.33,.31]],42:['step_grass',6,.36],43:['step_sand',6,.36],44:['step_snow',6,.36],45:['step_road',6,.56],50:['bush',1,.45]},
+var FX={2:['axe_tree',1,1],3:['rock_hit',1,1.13],5:['swing',3,[.26,.7,.34]],6:['cactus',1,1.14],7:['drink',1,.68],8:['tree_x',1,1],9:['rock_star',1,.63],10:['rock_break',1,.99],15:['tree_crack',1,.71],16:['tree_fall',1,.98],17:['log_knock',1,.74],18:['door_open',2,[.71,.72]],19:['door_knock',1,.9],20:['furnace_on',2,[.64,1.38]],21:['furnace_off',1,.48],22:['lock_turn',1,1],23:['door_locked',1,.78],25:['door_shut',2,[.75,.89]],26:['pickup',2,[.47,.44]],27:['hit_thatch',1,.66],28:['hit_wood',2,[.94,.91]],29:['hit_brick',1,1.2],30:['hit_metal',3,[.55,.55,.61]],31:['break_thatch',1,1.36],32:['break_wood',2,[.92,1.06]],33:['break_brick',1,1.31],34:['break_metal',1,.89],35:['lock_put',1,.87],36:['cup_open',1,.64],37:['cup_close',1,.57],38:['crate_open',1,.62],39:['furnace_door',1,.59],40:['land',2,[.47,.54]],41:['jump',2,[.84,.8]],42:['step_grass',6,.36],43:['step_sand',6,.36],44:['step_snow',6,.36],45:['step_road',6,.56],50:['bush',1,.45],
+ 52:['step_thatch',6,.34],53:['step_wood',6,[.48,.51,.47,.45,.48,.5]],54:['step_stone',6,[.46,.47,.52,.53,.47,.57]],55:['step_metal',6,[.41,.44,.43,.38,.41,.39]],56:['step_hqm',6,[.46,.42,.44,.43,.42,.44]],70:['inv_tool',2,[.76,.85]],71:['inv_spear',2,.67],72:['inv_gun',2,[.26,.31]],73:['inv_ammo',2,[.71,.65]],74:['inv_wood',2,[.47,.51]],75:['inv_stone',2,[.79,.95]],76:['inv_metal',2,[.32,.26]],77:['inv_powder',2,[.54,.34]],78:['inv_cloth',2,[.55,.37]],79:['inv_paper',2,[.37,.61]],80:['inv_heavy',2,[.68,.5]],81:['inv_gear',2,[.69,.89]]},
 FQ=['furnace_loop','amb_day','amb_night'],FLP={furnace_loop:[.1,9.5],amb_day:[.1,13.6],amb_night:[.1,13.6],bush:[.1,1.92]};   /* FQ: loops to fetch too; FLP: a loop with its seam inside the file: name -> [start, end] */
 Object.keys(FX).forEach(function(k){var a=FX[k],i;for(i=1;i<=a[1];i++){var n=a[1]>1?a[0]+'_'+i:a[0];if(TG[n]===undefined){TG[n]=0;FQ.push(n);}}});
 function fxLoad(){var n=FQ.shift();if(!n)return;var x=new XMLHttpRequest();x.open('GET','sounds/fx/'+n+'.mp3');x.responseType='arraybuffer';x.onload=function(){if(x.status>=200&&x.status<300){DQ.push([n,x.response]);dpump();}fxLoad();};x.onerror=fxLoad;x.send();}
@@ -1186,7 +1187,7 @@ function fx(id,m){var a=FX[id];if(!a)return false;var k=1;if(a[1]>1){k=1+Math.fl
 window.audioFire=function(v){vol('furnace_loop',v*2.6);};   /* the nearest burning furnace */
 /* events from the game: 1 build, 2 axe in wood, 3 pick on a rock, 4 weak spot (generic), 5 miss, 6 tree down, 7 drink, 8 red X hit (tree / cactus), 9 star hit (rock / ore), 10 rock broken (also: a building piece demolished), 11..14 a building piece upgraded to wood / stone / metal / high-quality metal, 15 a tree creaks as it starts to fall, 16 a tree falls (the blow on the ground is one second into the sound), 17 a light tree / a rolling log knocks, 18 a door opens, 19 a knock on a door, 20 a furnace is lit, 21 it goes out, 22 a lock, 23 a locked door is tried, 24 a door is closed, 25 it has shut, 26 something picked up / thrown away, 27..30 an axe hits a building of thatch / wood / stone / metal, 31..34 a piece of it breaks (29: the pick on a rock), 35 a lock is put on, 36 / 37 the wardrobe opens / closes, 38 a crate opens, 39 the hatch of a furnace, 40 he lands, 41 he jumps, 42..45 a step on grass / sand / snow / a hard floor, 46..49 the same when he sneaks, 50 a bush is chopped, 51 a small tree falls */
 window.audioEvent=function(id){EV++;if(AC.state!=='running')return;
-try{if(id>=42&&id<=49){fx(id>45?id-4:id,id>45?.45:LS[1]>1?1.45:1);return;}if(id===51){fx(16,.55);return;}if(fx(id))return;if(id===1)once('place',.9);else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}}catch(e){}};
+try{if(id>=42&&id<=49){fx(id>45?id-4:id,id>45?.45:LS[1]>1?1.45:1);return;}if(id>=52&&id<=61){fx(id>56?id-5:id,id>56?.45:LS[1]>1?1.45:1);return;}if(id===51){fx(16,.55);return;}if(fx(id))return;if(id===1)once('place',.9);else if(id>=11&&id<=14){if(!once(['up_wood','up_stone','up_metal','up_hqm'][id-11],.95))once('place',.9);}}catch(e){}};
 var LS=[0,0];
 /* su surface, sp 0 stands / 1 walks / 2 runs, bu in a bush, td time of day (0 sunrise, .25 noon, .5 sunset, .75 midnight), jm he jumps */
 window.audioState=function(su,sp,bu,td,jm){LS=[su,sp];var b=L.bush;
@@ -1468,7 +1469,13 @@ function sync(){var k,at,f,id,n;
     else if(n<=0&&at>=0){S[at]=null;Q[at]=0;if(held===at)held=-1;}}
   for(k=0;k<GN+6;k++)paint(k);applyMode();marks();}
 function pick(k){sel=sel===k?-1:k;applyMode();}
-function mv(a,b){if(a===b||a<0||b<0)return;
+/* a thing is laid into another slot: a short sound of the thing itself (taken in the hand and put down), one for every kind of thing */
+var SGN=['tool','spear','gun','ammo','wood','stone','metal','powder','cloth','paper','heavy','gear'],SGR={tool:'axe iron_axe stone_pickaxe iron_pickaxe hammer',spear:'wooden_spear stone_spear',gun:'peshka revolver dvushka berdanka kalash rocket_launcher semibody smgbody riflebody',ammo:'pistol_round shotgun_shell kalash_round',wood:'wood',
+  stone:'stone metal_ore sulfur_ore hqm_ore',powder:'sulfur',cloth:'rope sewing tarp sleeping_bag satchel',paper:'plan',heavy:'door double_door wardrobe furnace workbench',gear:'techtrash c4 bang'},SGI={},sgT=0;   /* everything else is metal */
+SGN.forEach(function(g,k){(SGR[g]||'').split(' ').forEach(function(id){if(id)SGI[id]=70+k;});});
+function sgOf(id){return SGI[id]||76;}
+function slSnd(id){if(!id||!window.audioEvent)return;var t=performance.now();if(t-sgT<50)return;sgT=t;window.audioEvent(sgOf(id));}
+function mv(a,b){if(a===b||a<0||b<0)return;slSnd(S[a]||S[b]);
   if(S[a]&&S[a]===S[b]&&STK[S[a]]){Q[b]=(Q[b]||1)+(Q[a]||1);S[a]=null;Q[a]=0;if(held===a)held=-1;sync();return;}   /* two stacks of the same ammo join */
   var t=S[a],q=Q[a];S[a]=S[b];Q[a]=Q[b];S[b]=t;Q[b]=q;sync();}
 function slotAt(x,y){var b=-1,bd=1e9,lim=0,k,r,q;for(k=0;k<GN+6;k++){r=els[k].getBoundingClientRect();if(!r.width)continue;q=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(q<bd){bd=q;b=k;lim=r.width*.7;}}
@@ -1657,10 +1664,10 @@ function part(n){return Math.max(1,Math.ceil(n*frac));}
 function toBox(k,to,all,b){var id=S[k],n,q;b=b||bx;if(!id||!b)return false;
   if(b.t===13&&id!=='wood'&&!ORE[id]){toast('В печь кладут дерево и руду');return false;}
   n=isR(id)?avail(IT[id].r):(Q[k]||1);if(n<=0)return false;q=canStk(id)&&!all?part(n):n;if(!put(b,id,q,to)){toast('Больше нет места');return false;}
-  if(isR(id)){resAdd(id,-q);if(q>=n){S[k]=null;Q[k]=0;}}else if(q>=n){S[k]=null;Q[k]=0;}else Q[k]=n-q;held=-1;sync();bxDraw();upTick(Date.now());return true;}
-function toInv(i,to,all){var e=bx&&bx.s[i],q;if(!e)return false;q=canStk(e.id)?all?e.n:part(e.n):1;if(!take(e.id,q,to)){toast('Нет места в инвентаре');return false;}if(bx.t===17)noteP(e.id,q);e.n-=q;if(e.n<=0)bx.s[i]=null;sync();bxDraw();if(crEmpty(bx)){var b=bx;setTimeout(function(){if(bx===b&&crEmpty(b))set(false);},260);}return true;}
+  if(isR(id)){resAdd(id,-q);if(q>=n){S[k]=null;Q[k]=0;}}else if(q>=n){S[k]=null;Q[k]=0;}else Q[k]=n-q;held=-1;slSnd(id);sync();bxDraw();upTick(Date.now());return true;}
+function toInv(i,to,all){var e=bx&&bx.s[i],q;if(!e)return false;q=canStk(e.id)?all?e.n:part(e.n):1;if(!take(e.id,q,to)){toast('Нет места в инвентаре');return false;}slSnd(e.id);if(bx.t===17)noteP(e.id,q);e.n-=q;if(e.n<=0)bx.s[i]=null;sync();bxDraw();if(crEmpty(bx)){var b=bx;setTimeout(function(){if(bx===b&&crEmpty(b))set(false);},260);}return true;}
 function bxMv(a,b){if(a===b)return;if(a<100){toBox(a,b-100);return;}if(b<100){toInv(a-100,b);return;}a-=100;b-=100;var x=bx.s[a],y=bx.s[b];if(!x)return;
-  if(bx.t===13&&(a>3||b>3||!fits(bx,x.id,b)||(y&&!fits(bx,y.id,a))))return;if(y&&y.id===x.id&&canStk(x.id)){y.n+=x.n;bx.s[a]=null;}else{bx.s[b]=x;bx.s[a]=y;}bxDraw();}
+  if(bx.t===13&&(a>3||b>3||!fits(bx,x.id,b)||(y&&!fits(bx,y.id,a))))return;slSnd(x.id);if(y&&y.id===x.id&&canStk(x.id)){y.n+=x.n;bx.s[a]=null;}else{bx.s[b]=x;bx.s[a]=y;}bxDraw();}
 function takeAll(b){var any=false;b.s.forEach(function(e,i){if(!e||(b.t===13&&i<4)||TQ.some(function(q){return q.k===100+i;}))return;tqAdd(100+i,TWN,undefined,true);any=true;});return any||TQ.length>0;}   /* one by one, quickly */
 /* the furnace: every second MELT pieces of each ore turn into metal / sulfur and FUEL wood burns; it goes out when the wood or the ore is used up */
 function fire(b){if(b.on){fireOff(b);return;}if(!b.s[0]){toast('Положи в печь дерево');if(bx!==b)boxOpen(b.id,b.t);return;}b.on=true;b.at=Date.now();b.dn=0;window.UC.push([b.id,5]);bxDraw();}
@@ -1722,7 +1729,7 @@ window.THG={sackTake:function(id){var e=SK[id];if(!e)return;if(!canTake(e.id)){t
  bags:function(){return bags.slice().sort(function(a,b){return (b.m?1:0)-(a.m?1:0)||a.n-b.n;});},pickup:function(id,t){if(!this.info(id,t).room){toast('Нет места в инвентаре');return;}window.UC.push([id,4]);},box:function(id){return BOX[id];},put:toBox,get:toInv,queue:function(){return TQ.slice();},loot:lootOf,frac:function(f){frac=f;qs();}};
 window.invClose=function(){if(open)set(false);};
 window.jumpRest=function(k){var j=$('jump');window.JF=k;j.classList.toggle('tir',k>.02);j.style.setProperty('--jr',(1-k).toFixed(2));};   /* how much of the strength of the jump is back: the ring round the button */
-window.INV={slots:S,qty:Q,pick:pick,mv:mv,give:give,open:function(){return open;}};   /* for tests */
+window.INV={slots:S,qty:Q,pick:pick,snd:sgOf,items:IT,mv:mv,give:give,open:function(){return open;}};   /* for tests */
 window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();
 if(/[?&]tp=1/.test(location.search))window.TPV=1;   /* third person camera: the player model is visible in the world */
@@ -1983,6 +1990,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'63',d:'1 января',a:['Шаги по постройкам: у соломы, дерева, камня, металла и МВК свой звук','Вещи в инвентаре звучат, когда их перекладываешь: инструменты, оружие, патроны, ресурсы, компоненты','Замок: когда запираешь или отпираешь, один короткий щелчок'],f:['На горах и скалах шаги звучат по камню, а не по траве','Прыжок стал громче']},
 {v:'62',d:'1 января',a:['41 новый звук, который ты выбрал: топор и кирка, поломка построек, двери, печь, шкаф, ящики, шаги, природа','Шаги звучат в такт: ходьба, бег и тихо, если присесть']},
 {v:'61',d:'1 января',a:['Замок сразу заперт: ты открываешь свою дверь как обычно, а другие войти не могут','«Отпереть для всех» в меню двери: дверь сможет открыть любой, пока не запрёшь снова'],f:['Старые звуки убраны, новые делаем заново по одному. Пока остались стройка, улучшение и музыка в меню']},
  {v:'60',d:'1 января',a:['Новые звуки: топор по дереву, двери, стук, замок, шкаф, ящики, печь, прыжок и приземление, падение дерева','Удар и поломка звучат по-разному: солома, дерево, камень, металл','Горящая печь потрескивает, когда стоишь рядом']},
