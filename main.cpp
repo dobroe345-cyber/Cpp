@@ -2229,7 +2229,7 @@ static void hammerAct() {
     shDirty = true; sfx(putSnd(p.type));
   } else if (a == 6) { int mk = matK(p.type, p.tier); hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(31 + mk); }
 }
-static bool wpStep(float dt, bool att, float mv); static void wpClear();   // what he holds: see «weapons and tools in the hands»
+static bool wpStep(float dt, bool att, float mv); static void wpClear(); static float bmHurt = 9.f;   // what he holds: see «weapons and tools in the hands»; bmHurt: how long ago an explosion hurt the player
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void t3Step(float dt);   // the loose pieces of the big stone: defined with its mesh
 static void useAct();   // the «Использовать» button: a door, a drink
@@ -2781,7 +2781,7 @@ static void update(float dt) {
   if (slp == 0 && killHook()) hp = 0.f;
   if (slp == 0 || slp == 2) aliveT += dt;
   if (slp == 0 && hp <= 0) {   // dead: the camera rises above the body, the death screen fades in
-    deathCause = thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
+    deathCause = bmHurt < 1.5f ? 3 : thirst <= 0 ? 2 : 1; slp = 3; slK = fmaxf(slK, 0.f); slDk = 0.f; slYaw = yaw + 3.14159265f; if (emote) { emote = 0; emoteInfo(0); } deathInfo(1, (int)aliveT, deathCause, (int)floorf(px*10.f + .5f), (int)floorf(pz*10.f + .5f)); }
   if (slp != 1 && slp != 2) bagTop = -1e9f;
   if (slp == 1 && gk(15)) { slp = 2; slWake = 0.f; sleepInfo(0); }   // a tap on the page: wake up
   if (slp == 3 && gk(16)) {   // the respawn button of the death screen
@@ -5056,18 +5056,20 @@ EM_JS(void, wpDbg, (int it, int clip, float t, int mag, float aim, int shots, fl
 static const int WPN = 16, WPB = 49;
 enum { W_NONE, W_SAXE, W_IAXE, W_SPICK, W_IPICK, W_WSPEAR, W_SSPEAR, W_PESH, W_REV, W_DVU, W_BER, W_KAL, W_RL, W_BANG, W_SATCH, W_C4 };   // the order of WPL in the page
 enum { K_IDLE, K_RUN, K_DRAW, K_FIRE, K_FIRE2, K_AIM, K_AFIRE, K_AFIRE2, K_RELOAD, K_HIT1, K_HIT2, K_MISS1, K_MISS2, K_AIMIN, K_THROW, K_PLANT, K_LOW, K_RUNE, K_EMPTY, K_N };   // the order of CLIPS and EVS in the packer
-enum { E_SHOT, E_NEXT, E_READY, E_GRAB, E_MAGOUT, E_MAGIN, E_BOLT, E_BOLT2, E_OPEN, E_EJECT, E_SHELL, E_SHUT, E_LOADED, E_DROP, E_SWING, E_HIT, E_DRY = 40 };
+enum { E_SHOT, E_NEXT, E_READY, E_GRAB, E_MAGOUT, E_MAGIN, E_BOLT, E_BOLT2, E_OPEN, E_EJECT, E_SHELL, E_SHUT, E_LOADED, E_DROP, E_SWING, E_HIT, E_REL, E_SLIDE, E_DOWN, E_STRIKE, E_LIT, E_FLICK, E_PULL, E_B1, E_B2, E_B3, E_SLAM, E_PLANT, E_DRY = 40 };
 struct WpClip { bool has = false, loop = false; float dur = 1.f; int nF = 0, nC = 0; vector<unsigned char> parts; struct Ev { float t; int id; }; vector<Ev> ev; struct Hid { int p; float a, b; }; vector<Hid> hid; vector<short> d;
   float at(int id, float def) const { for (const Ev& e : ev) if (e.id == id) return e.t; return def; } };
 struct WpIt { bool ok = false, up = false; GLuint vbo = 0, ibo = 0, tex[2] = {0, 0}; int nV = 0, nI = 0, nP = 0, nM = 0; float sh[3], tip[3], muz[2][3]; vector<float> rest; WpClip c[K_N]; };
 static WpIt wpI[WPN]; static struct { bool ok = false; GLuint vbo = 0, ibo = 0; int cnt[4], first[4]; float ib[WPB][7]; } wpA; static vector<unsigned char> wpRaw;
 struct WpPose { float b[WPB][7], it[7], cam[6], p[8][7]; bool hid[8]; };   // rotation x y z w, place x y z
-static struct { int it = 0, clip = -1, evI = 0, combo = 0, shots = 0, run = 0; float t = 0.f, sp = 1.f, bl = 1.f, blD = .1f; WpPose cur, from; bool aim = false, was = false, blow = false, any = false; float aimK = 0.f, q = 0.f, hitT = 0.f, swX = 0.f, swY = 0.f, bob = 0.f, bobA = 0.f, ly = 0.f, lp = 0.f, rp = 0.f, ry = 0.f, rb = 0.f, rbT = 0.f, heat = 0.f, fl = 0.f, flS = 0.f, ms = 0.f; } wp;
+static struct { int it = 0, clip = -1, evI = 0, combo = 0, shots = 0, run = 0; float t = 0.f, sp = 1.f, bl = 1.f, blD = .1f; WpPose cur, from; bool aim = false, was = false, blow = false, any = false, gone = false; float aimK = 0.f, q = 0.f, hitT = 0.f, swX = 0.f, swY = 0.f, bob = 0.f, bobA = 0.f, ly = 0.f, lp = 0.f, rp = 0.f, ry = 0.f, rb = 0.f, rbT = 0.f, heat = 0.f, fl = 0.f, flS = 0.f, ms = 0.f; } wp;
 static int wpMag[WPN] = {};   // wpCam: what the clip does to the camera (up, left), radians
 struct GunD { int mag; bool aut; float dmg, vel, grav; int pel; float hip, aim, up, side, build; };   // rounds, automatic, damage of one bullet, m/s, how fast it drops, pellets, spread from the hip and aimed (degrees), how the shot lifts and turns the view (degrees), what it does to a building of wood (points)
-static const GunD GUN[6] = {{10, false, 40.f, 300.f, 9.8f, 1, 2.2f, .35f, 1.5f, .5f, .5f}, {6, false, 50.f, 290.f, 9.8f, 1, 2.4f, .4f, 2.3f, .6f, .6f}, {2, false, 11.f, 225.f, 12.f, 16, 4.1f, 2.9f, 4.6f, 1.3f, .25f}, {16, false, 55.f, 420.f, 9.8f, 1, 2.6f, .12f, 1.5f, .55f, .8f}, {30, true, 50.f, 375.f, 9.8f, 1, 2.8f, .25f, 1.15f, .62f, .7f}, {1, false, 0.f, 0.f, 0.f, 0, 2.f, 1.f, 3.f, .5f, 0.f}};   // the pistol, the revolver, the double barrel, the long rifle, the Kalashnikov, the launcher
+static const GunD GUN[6] = {{10, false, 40.f, 300.f, 9.8f, 1, 2.2f, .35f, 1.5f, .5f, .5f}, {6, false, 50.f, 290.f, 9.8f, 1, 2.4f, .4f, 2.3f, .6f, .6f}, {2, false, 11.f, 225.f, 12.f, 16, 4.1f, 2.9f, 4.6f, 1.3f, .25f}, {16, false, 55.f, 420.f, 9.8f, 1, 2.6f, .12f, 1.5f, .55f, .8f}, {30, true, 50.f, 375.f, 9.8f, 1, 2.8f, .25f, 1.15f, .62f, .7f}, {1, false, 0.f, 34.f, 1.6f, 1, .9f, .25f, 3.2f, .6f, 0.f}};   // the pistol, the revolver, the double barrel, the long rifle, the Kalashnikov, the launcher
 static inline bool isGun(int i) { return i >= W_PESH && i <= W_RL; }
 static inline bool isMelee(int i) { return i >= W_SAXE && i <= W_SSPEAR; }
+static inline bool isSpear(int i) { return i == W_WSPEAR || i == W_SSPEAR; }
+static inline bool isBomb(int i) { return i >= W_BANG && i <= W_C4; }
 static void wpUpload(GLuint& vbo, GLuint& ibo, const unsigned char* v, int nv, const unsigned char* i, int ni) { glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, nv, v, GL_STATIC_DRAW); glGenBuffers(1, &ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni, i, GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); }
 static bool wpArms() {
   if (wpA.ok) return true; int n = wpBytes(0); if (!n) return false; wpRaw.resize(n); wpCopy(0, wpRaw.data()); const unsigned char* p = wpRaw.data(); if (memcmp(p, "ARM1", 4)) return false;
@@ -5143,7 +5145,7 @@ static bool shotRay(const float* o, const float* d, float L, ShotHit& h) {
 }
 // ---- bullets, holes, flashes ----
 struct Bul { float o[3], v[3], m[3], t, way; int it; bool first; };   // m: how far beside the line of sight the streak is drawn (it starts at the muzzle and runs into the line)
-static vector<Bul> buls; struct Hole { float p[3], u[3], w[3], age; int mat; }; static vector<Hole> holes2; static int hole2At = 0;
+static vector<Bul> buls; struct Hole { float p[3], u[3], w[3], age; int mat, pid; }; static vector<Hole> holes2; static int hole2At = 0;
 static void puffOne(float x, float y, float z, float vx, float vy, float vz, float d0, float d1, float a, float life, const float* c, float g = 0.f) { if (dust.size() > 600) return; Dust d; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.age = 0.f; d.life = life; d.d0 = d0; d.d1 = d1; d.a0 = a; d.cr = c[0]; d.cg = c[1]; d.cb = c[2]; d.g = g; dust.push_back(d); }
 static void shotMark(const ShotHit& h, const float* p, const float* d, bool big, bool snd) {
   static const float C[10][3] = {{.8f, .72f, .5f}, {.62f, .47f, .32f}, {.66f, .65f, .62f}, {.5f, .5f, .52f}, {.5f, .5f, .52f}, {.42f, .32f, .22f}, {.8f, .7f, .5f}, {.95f, .97f, 1.f}, {.85f, .92f, .96f}, {.42f, .04f, .03f}}; const float *c = C[h.mat], *n = h.n; float dist = hypotf(p[0] - px, p[2] - pz), far = fminf(1.f + dist*.03f, 2.5f); int N = big ? 4 : 2; if (h.mat == 8) N += 3;
@@ -5151,9 +5153,11 @@ static void shotMark(const ShotHit& h, const float* p, const float* d, bool big,
   static const float SP[3] = {2.6f, 1.9f, .9f}; int K = h.mat == 3 ? 5 : h.mat == 2 ? 3 : h.mat == 1 || h.mat == 9 ? 3 : 0; for (int i = 0; i < K; i++) { float s = 1.f + 2.5f*rnd(); puffOne(p[0] + n[0]*.03f, p[1] + n[1]*.03f, p[2] + n[2]*.03f, n[0]*s + (rnd() - .5f)*3.f, n[1]*s + rnd()*2.f, n[2]*s + (rnd() - .5f)*3.f, h.mat == 3 ? .035f : .05f, .03f, .95f, h.mat == 3 ? .22f + .2f*rnd() : .45f, h.mat == 3 ? SP : c, 9.8f); }
   if (snd) impNote(h.mat, hypotf(dist, p[1] - py));
   if ((h.kind == 2 && !isDoorK(pcs[h.i].type) && h.mat != 0) || h.kind == 6) { Hole q; float r = (big ? .045f : .028f)*(.85f + .3f*rnd())*(h.mat == 2 ? 1.25f : 1.f), a[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .8f) { a[0] = 1.f; a[1] = 0.f; } float u[3] = {a[1]*n[2] - a[2]*n[1], a[2]*n[0] - a[0]*n[2], a[0]*n[1] - a[1]*n[0]}, l = 1.f/sqrtf(u[0]*u[0] + u[1]*u[1] + u[2]*u[2] + 1e-9f); for (int k = 0; k < 3; k++) u[k] *= l; float w[3] = {n[1]*u[2] - n[2]*u[1], n[2]*u[0] - n[0]*u[2], n[0]*u[1] - n[1]*u[0]};
-    for (int k = 0; k < 3; k++) { q.p[k] = p[k] + n[k]*.008f; q.u[k] = u[k]*r; q.w[k] = w[k]*r; } q.age = 0.f; q.mat = h.mat; if (holes2.size() < 64) holes2.push_back(q); else holes2[hole2At++ % 64] = q; }
+    for (int k = 0; k < 3; k++) { q.p[k] = p[k] + n[k]*.008f; q.u[k] = u[k]*r; q.w[k] = w[k]*r; } q.age = 0.f; q.mat = h.mat; q.pid = h.kind == 2 ? pcs[h.i].id : 0; if (holes2.size() < 64) holes2.push_back(q); else holes2[hole2At++ % 64] = q; }
 }
+static bool pcIs(int id) { for (const Pc& p : pcs) if (p.id == id) return true; return false; }
 static void bulStep(float dt) {
+  { static size_t n = 0; if (pcs.size() != n) { n = pcs.size(); for (size_t i = 0; i < holes2.size();) if (holes2[i].pid && !pcIs(holes2[i].pid)) { holes2[i] = holes2.back(); holes2.pop_back(); } else i++; } }   // the holes go with the wall they are in
   for (size_t i = 0; i < holes2.size();) { if ((holes2[i].age += dt) > 25.f) { holes2[i] = holes2.back(); holes2.pop_back(); } else i++; }
   int snd = 0; size_t w = 0; static float dmgB[32]; static int partB[32]; int nb = (int)(bots.size() < 32 ? bots.size() : 32); for (int i = 0; i < nb; i++) { dmgB[i] = 0.f; partB[i] = 0; } float dir[3] = {0.f, 0.f, 0.f}, way = 0.f;
   for (size_t i = 0; i < buls.size(); i++) { Bul b = buls[i]; const GunD& G = GUN[b.it - W_PESH]; float st = fminf(dt, .05f); b.v[1] -= G.grav*st; float V = sqrtf(b.v[0]*b.v[0] + b.v[1]*b.v[1] + b.v[2]*b.v[2]), d[3] = {b.v[0]/V, b.v[1]/V, b.v[2]/V}, L = V*st; bool gone = false;
@@ -5169,14 +5173,106 @@ static void wpEyeOut(const float* e, float* w) {   // a point in the axes of the
   float c = cosf(yaw), s = sinf(yaw), c2 = cosf(pitch), s2 = sinf(pitch), y = e[1]*c2 - e[2]*s2, z = e[1]*s2 + e[2]*c2; w[0] = px + e[0]*c + z*s; w[1] = py + eyeH() + y; w[2] = pz - e[0]*s + z*c;
 }
 static void wpMuz(int k, float* m) { const WpIt& I = wpI[wp.it]; float r[3]; qrot(wp.cur.it, I.muz[k], r); for (int q = 0; q < 3; q++) m[q] = r[q] + wp.cur.it[4 + q] + I.sh[q]; }   // the end of the barrel, in the axes of the eye
+static void thrGo(int how);
 static void wpShot() {
-  const int gi = wp.it - W_PESH; const GunD& G = GUN[gi]; if (G.pel < 1 || wpMag[wp.it] < 1) return; int br = wp.it == W_DVU ? 2 - wpMag[wp.it] : 0; wpMag[wp.it]--; wp.shots++; wp.fl = 1.f; wp.flS = rnd()*6.2832f; wp.run++;
+  const int gi = wp.it - W_PESH; const GunD& G = GUN[gi]; if (G.pel < 1 || wpMag[wp.it] < 1) return; if (wp.it == W_RL) { thrGo(3); return; } int br = wp.it == W_DVU ? 2 - wpMag[wp.it] : 0; wpMag[wp.it]--; wp.shots++; wp.fl = 1.f; wp.flS = rnd()*6.2832f; wp.run++;
   float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, r[3] = {cosf(yaw), 0.f, -sinf(yaw)}, u[3] = {sinf(yaw)*sinf(pitch), cp, cosf(yaw)*sinf(pitch)}, e[3], mw[3]; wpMuz(br, e); wpEyeOut(e, mw); float eye[3] = {px, py + eyeH(), pz};
   float sp = (G.hip + (G.aim - G.hip)*wp.aimK)*(1.f + wp.heat*(1.f - .6f*wp.aimK))*((runOn ? 1.6f : 1.f)*(airS ? 1.8f : 1.f)*(crK > .5f ? .7f : 1.f))*DEG2RAD;
   for (int k = 0; k < G.pel; k++) { float a = rnd()*6.2832f, q = sp*(G.pel > 1 ? sqrtf(rnd()) : rnd()), cx = cosf(a)*q, cy = sinf(a)*q; Bul b; b.it = wp.it; b.t = 0.f; b.way = 0.f; b.first = true; float l = 0.f; for (int j = 0; j < 3; j++) { b.v[j] = d[j] + r[j]*cx + u[j]*cy; l += b.v[j]*b.v[j]; } l = G.vel/sqrtf(l); for (int j = 0; j < 3; j++) { b.v[j] *= l; b.o[j] = eye[j]; b.m[j] = mw[j] - eye[j]; } buls.push_back(b); }
   wp.heat = fminf(wp.heat + (G.aut ? .16f : .3f), 1.2f); float aimed = 1.f - .25f*wp.aimK - .15f*crK; wp.rp += G.up*DEG2RAD*aimed*(.85f + .3f*rnd()); wp.ry += G.side*DEG2RAD*aimed*(G.aut ? sinf(wp.run*.95f + .6f)*.8f + (rnd() - .5f)*.7f : (rnd() - .5f)*2.f); wp.rbT = 0.f;
   static const float SM[3] = {.72f, .72f, .74f}; for (int k = 0; k < (G.pel > 1 ? 4 : 2); k++) puffOne(mw[0], mw[1], mw[2], d[0]*(1.2f + 1.5f*rnd()) + (rnd() - .5f)*.4f, d[1]*1.5f + .25f + .2f*rnd(), d[2]*(1.2f + 1.5f*rnd()) + (rnd() - .5f)*.4f, .05f, G.pel > 1 ? .5f : .3f, G.pel > 1 ? .3f : .2f, .35f + .35f*rnd(), SM);
   if (wp.it == W_PESH || wp.it == W_BER || wp.it == W_KAL) { static const float BR[3] = {.95f, .72f, .3f}; float c[3]; const WpIt& I = wpI[wp.it]; float bo[3] = {I.rest[7 + 4], I.rest[7 + 5], I.rest[7 + 6]}, ro[3], cw[3]; qrot(wp.cur.it, bo, ro); for (int q = 0; q < 3; q++) c[q] = ro[q] + wp.cur.it[4 + q] + I.sh[q]; c[0] += .03f; wpEyeOut(c, cw); puffOne(cw[0], cw[1], cw[2], r[0]*(1.6f + rnd()) + (rnd() - .5f)*.4f, 1.5f + .7f*rnd(), r[2]*(1.6f + rnd()) + (rnd() - .5f)*.4f, .028f, .028f, 1.f, .8f, BR, 9.8f); }   // the case flies out
+}
+// ---- what is thrown, flies and explodes: a spear, the charges, a rocket ----
+// A thing flies from the eye along the line of sight (drawn from the hand, it runs into that line), a spear sticks in wood and earth, the satchel and the C4 stick to walls, the small bomb bounces. What an explosion does to a building is counted so that a raid costs what it costs in Rust
+EM_JS(void, boomNote, (int it, int what, float d), { if (window.wpBoom) window.wpBoom(it, what, d); });   // what: 0 it explodes, 1 the C4 beeps, 2 it lands, 3 it sticks, 4 the spear sticks
+EM_JS(int, wpTake, (int it), { return window.wpUse ? window.wpUse(it) : 1; });   // one of them leaves the inventory
+EM_JS(int, wpGive, (int it), { return window.wpBack ? window.wpBack(it) : 0; });   // a spear is picked up: 1 = there was room
+EM_JS(void, thrDbg, (int i, int n, int it, int st, float x, float y, float z, float fuse), { if (!i) window.THR = []; if (i < n) window.THR[i] = [it, st, x, y, z, fuse]; });   // test hook (only while window.PCD is set)
+struct Thr { int it, st, pid; bool spent; float p[3], v[3], m[3], q[4], ax[3], sp, way, t, fuse, tick, spk, n[3], t0[3], y0, p0[3], q0[4], qp[4], prt[8][7]; bool hid[8], leaf2; };   // st: 0 in the air, 1 it lies or sticks, 2 the same on a piece of a building (pid); m: how far beside the line of sight the hand was; spent: it has hit something; t0, y0, p0, q0: the place on the piece (a door moves); qp: how the hands press it on a wall
+static vector<Thr> thr; struct Boom { float p[3], n[3], t, sz, seed; }; static vector<Boom> booms; static float shkA = 0.f, shkT = 0.f, bmL = 0.f;   // shkA: the picture shakes, bmL: the light of an explosion
+static const float BEXT[3][6] = {{-.052f, -.075f, -.053f, .052f, .09f, .053f}, {-.068f, -.164f, -.162f, .063f, .13f, .162f}, {-.069f, -.095f, -.139f, .046f, .1f, .139f}}, BTIP[2][3] = {{0.f, .119f, .07f}, {0.f, .245f, 0.f}};   // the boxes of the bomb, the satchel, the C4; where their fuses burn
+static void qAx(float x, float y, float z, float a, float* q) { float s = sinf(a*.5f); q[0] = x*s; q[1] = y*s; q[2] = z*s; q[3] = cosf(a*.5f); }
+static void qEye(float ya, float pi, float* q) { float a[4], b[4]; qAx(0.f, 1.f, 0.f, ya, a); qAx(1.f, 0.f, 0.f, pi, b); qmul(a, b, q); }   // the axes of an eye that looks there -> the world
+static void qTo(const float* a, const float* b, float* q) { float d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; if (d < -.9999f) { qAx(0.f, 1.f, 0.f, 3.14159265f, q); return; } q[0] = a[1]*b[2] - a[2]*b[1]; q[1] = a[2]*b[0] - a[0]*b[2]; q[2] = a[0]*b[1] - a[1]*b[0]; q[3] = 1.f + d; float l = 1.f/sqrtf(q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3]); for (int k = 0; k < 4; k++) q[k] *= l; }   // the shortest turn from a to b
+static void thrLeaf(const Pc& p, const Thr& h, float* t, float& y) { float M[16], M2[16]; pcMat(M, p, M2); const float* m = h.leaf2 ? M2 : M; for (int k = 0; k < 3; k++) t[k] = m[12 + k]; y = atan2f(-m[2], m[0]); }
+static void thrHold(Thr& h, int i) {   // it belongs to this piece from now on
+  const Pc& p = pcs[i]; h.pid = p.id; h.st = 2; h.leaf2 = false; if (p.type == 11) { float M[16], M2[16]; pcMat(M, p, M2); h.leaf2 = hypotf(M2[12] - h.p[0], M2[14] - h.p[2]) < hypotf(M[12] - h.p[0], M[14] - h.p[2]); } thrLeaf(p, h, h.t0, h.y0); memcpy(h.p0, h.p, 12); memcpy(h.q0, h.q, 16);
+}
+static void thrSit(Thr& h, const ShotHit& c, const float* at, const float* d) {   // it comes to rest at this point of this surface
+  float n[3] = {c.n[0], c.n[1], c.n[2]}; if (c.kind == 3) { float e = .35f, gx = meshH(at[0] + e, at[2]) - meshH(at[0] - e, at[2]), gz = meshH(at[0], at[2] + e) - meshH(at[0], at[2] - e), l = 1.f/sqrtf(gx*gx + gz*gz + 4.f*e*e); if (!ugDeep(at[1])) { n[0] = -gx*l; n[1] = 2.f*e*l; n[2] = -gz*l; } }
+  float U[3] = {0.f, 1.f, 0.f}, a[4], b[4], ya = atan2f(-d[0], -d[2]); bool flat = n[1] > .6f; float P[3] = {at[0], at[1], at[2]}; if (c.kind == 7) P[1] = meshH(at[0], at[2]);
+  if (isSpear(h.it)) { qTo(U, n, a); qAx(0.f, 1.f, 0.f, ya, b); qmul(a, b, h.q); for (int k = 0; k < 3; k++) h.p[k] = P[k] + n[k]*.045f; }   // it lies on the ground
+  else {
+    if (h.it == W_C4 || !flat) { float yw = flat || hypotf(n[0], n[2]) < .3f ? ya : atan2f(n[0], n[2]); qEye(yw, asinf(fmaxf(-1.f, fminf(1.f, -n[1]))), a); qmul(a, h.qp, h.q); }   // with its back on the wall, as the hands press it on
+    else { float q[4]; qTo(U, n, a); qAx(0.f, 1.f, 0.f, ya + 1.5708f, b); qmul(a, b, q); if (h.it == W_BANG) { qAx(0.f, 0.f, 1.f, 1.45f, b); qmul(q, b, h.q); } else memcpy(h.q, q, 16); }
+    float iq[4] = {-h.q[0], -h.q[1], -h.q[2], h.q[3]}, in[3] = {-n[0], -n[1], -n[2]}, l[3], r = 0.f; qrot(iq, in, l); const float* B = BEXT[h.it - W_BANG]; for (int k = 0; k < 3; k++) r += fmaxf(l[k]*B[k], l[k]*B[k + 3]); for (int k = 0; k < 3; k++) h.p[k] = P[k] + n[k]*(r + .003f); }
+  memcpy(h.n, n, 12); h.sp = 0.f; h.v[0] = h.v[1] = h.v[2] = 0.f; h.st = 1; h.pid = 0; memset(h.m, 0, 12); if (c.kind == 2) thrHold(h, c.i);
+}
+static void thrGo(int how) {   // it leaves the hand: 0 thrown, 1 thrown low, 2 pressed on the wall, 3 a rocket is fired
+  const int it = wp.it; const WpIt& I = wpI[it]; Thr h = {}; h.it = it; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, eye[3] = {px, py + eyeH(), pz}, qe[4], e[3], mw[3]; qEye(yaw, pitch, qe); memcpy(h.p, eye, 12);
+  if (how == 3) { wpMag[it]--; wp.shots++; wp.fl = 1.f; wp.flS = rnd()*6.2832f; const GunD& G = GUN[it - W_PESH]; wpMuz(0, e); wpEyeOut(e, mw); float a = rnd()*6.2832f, s = (G.hip + (G.aim - G.hip)*wp.aimK)*rnd()*DEG2RAD*(runOn || airS ? 2.f : 1.f), r[3] = {cosf(yaw), 0.f, -sinf(yaw)}, u[3] = {sinf(yaw)*sinf(pitch), cp, cosf(yaw)*sinf(pitch)};
+    for (int k = 0; k < 3; k++) { d[k] += r[k]*cosf(a)*s + u[k]*sinf(a)*s; h.v[k] = d[k]*G.vel; } wp.rp += G.up*DEG2RAD; wp.ry += G.side*DEG2RAD*(rnd() - .5f)*2.f; wp.rbT = 0.f; float F[3] = {0.f, 0.f, -1.f}; qTo(F, d, h.q); h.hid[0] = false; int rk = I.c[K_FIRE].hid.empty() ? 0 : I.c[K_FIRE].hid[0].p; for (int k = 0; k < 8; k++) { h.hid[k] = k != rk; memset(h.prt[k], 0, 28); h.prt[k][3] = 1.f; }
+    static const float SM[3] = {.74f, .73f, .71f}; for (int k = 0; k < 9; k++) { float b = .9f + .9f*rnd(), j = .9f; puffOne(mw[0] - d[0]*b, mw[1] - d[1]*b + .05f, mw[2] - d[2]*b, -d[0]*(2.f + 4.f*rnd()) + (rnd() - .5f)*j, -d[1]*3.f + .3f*rnd(), -d[2]*(2.f + 4.f*rnd()) + (rnd() - .5f)*j, .25f, 1.1f + .6f*rnd(), .4f, .8f + .7f*rnd(), SM); } for (int k = 0; k < 4; k++) puffOne(mw[0], mw[1], mw[2], d[0]*(2.f + 3.f*rnd()) + (rnd() - .5f), d[1]*3.f + .3f*rnd(), d[2]*(2.f + 3.f*rnd()) + (rnd() - .5f), .15f, .8f, .35f, .5f + .4f*rnd(), SM); shkA = fmaxf(shkA, .45f); }
+  else {
+    for (int k = 0; k < 3; k++) e[k] = wp.cur.it[4 + k] + I.sh[k]; wpEyeOut(e, mw); qmul(qe, wp.cur.it, h.q); memcpy(h.prt, wp.cur.p, sizeof h.prt); memcpy(h.hid, wp.cur.hid, sizeof h.hid); if (it == W_BANG) h.hid[1] = true;
+    if (isBomb(it)) { h.fuse = it == W_BANG ? 3.f : it == W_SATCH ? 6.f : 10.f; h.tick = .6f; memset(h.hid, 0, sizeof h.hid); if (it == W_BANG) h.hid[1] = true; h.qp[3] = 1.f; const WpClip& c = I.c[K_PLANT]; if (c.has) { static WpPose o; wpSample(I, c, c.at(E_PLANT, 1.16f) - .01f, o); memcpy(h.qp, o.it, 16); } }
+    float sp = isSpear(it) ? 27.f : it == W_BANG ? (how == 1 ? 6.5f : 15.f) : it == W_SATCH ? 9.5f : 9.f, up = isSpear(it) ? .4f : how == 1 ? 1.2f : 2.2f; for (int k = 0; k < 3; k++) h.v[k] = d[k]*sp; h.v[1] += up;
+    if (isSpear(it)) { float F[3] = {0.f, 0.f, -1.f}; qTo(F, d, h.q); } else { h.ax[0] = cosf(yaw); h.ax[2] = -sinf(yaw); h.sp = it == W_BANG ? -9.f : -5.5f; }
+    if (how == 2) { ShotHit c; if (shotRay(eye, d, 2.6f, c) && c.kind != 1 && c.kind != 7) { float at[3] = {eye[0] + d[0]*c.t, eye[1] + d[1]*c.t, eye[2] + d[2]*c.t}; thrSit(h, c, at, d); boomNote(it, 3, 0.f); } else for (int k = 0; k < 3; k++) h.v[k] *= .25f; }
+    wpTake(it); wp.gone = true; if (isSpear(it)) wp.aim = false; }
+  if (!h.st) for (int k = 0; k < 3; k++) h.m[k] = mw[k] - eye[k]; if (thr.size() >= 40) thr.erase(thr.begin()); thr.push_back(h);
+}
+static float pcDist(const Pc& p, const float* q) {   // how far a point is from a piece
+  float lx, lz, y = q[1] - p.y, hx, hz, y0 = 0.f, y1 = topOf(p) - p.y; w2l(p, q[0], q[2], lx, lz); if (isWallK(p.type)) { hx = HW[p.type]; hz = .12f; } else if (isDoorK(p.type)) { hx = p.type == 7 ? DOORHW : HW[10]*.8f; hz = .06f; y1 = p.type == 7 ? DOORH : DBLH; } else if (isItemK(p.type)) { hx = IHX[p.type - 12]; hz = IHZ[p.type - 12]; y1 = IHT[p.type - 12]; } else { hx = hz = isTriK(p.type) ? CELLW*.36f : CELLW*.5f; if (isCeilK(p.type)) y0 = fminf(0.f, y1 - .12f); }
+  float a = fmaxf(fabsf(lx) - hx, 0.f), b = fmaxf(fabsf(lz) - hz, 0.f), c = fmaxf(fmaxf(y0 - y, y - y1), 0.f); return sqrtf(a*a + b*b + c*c);
+}
+static void boomAt(const float* p, const float* n, int it, int pid, int mat) {   // it explodes here; pid: the piece it is on or has hit
+  const int k = it == W_RL ? 3 : it - W_BANG; static const float R[4] = {3.6f, 4.2f, 4.8f, 4.f}, DM[4] = {95.f, 200.f, 300.f, 190.f}, SZ[4] = {1.5f, 2.3f, 3.1f, 2.4f};   // the small bomb, the satchel, C4, the rocket: how far, what it does to a figure, how big the fire is
+  static const float DP[4][6] = {{20.f, 20.f, 11.f, 9.f, 9.f, 36.f}, {92.f, 92.f, 52.f, 44.f, 44.f, 100.f}, {275.f, 275.f, 275.f, 275.f, 275.f, 300.f}, {138.f, 138.f, 138.f, 138.f, 138.f, 200.f}};   // what it takes from thatch, wood, stone, metal, high-quality metal, a door or a thing: C4 2 for stone, rockets 4, satchels 10, as in Rust
+  float o[3] = {p[0] + n[0]*.15f, p[1] + n[1]*.15f, p[2] + n[2]*.15f}; float ex = px - p[0], ey = py + 1.1f - p[1], ez = pz - p[2], di = sqrtf(ex*ex + ey*ey + ez*ez);
+  auto see = [&](float x, float y, float z, float& q) { float v[3] = {x - o[0], y - o[1], z - o[2]}; q = sqrtf(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]); if (q < .5f) return true; for (float& a : v) a /= q; ShotHit h; return !(shotRay(o, v, q - .35f, h) && (h.kind == 2 || h.kind == 3 || h.kind == 5 || h.kind == 6)); };
+  auto fall = [&](float d) { return d < 1.2f ? 1.f : fmaxf(0.f, 1.f - .85f*(d - 1.2f)/(R[k] - 1.2f)); };
+  for (size_t i = 0; i < bots.size(); i++) { Bot& b = bots[i]; if (b.hp <= 0.f || hypotf(b.x - p[0], b.z - p[2]) > R[k] + .3f) continue; float d; bool s = see(b.x, PLH + 1.1f, b.z, d); d -= .25f; if (d > R[k]) continue; float v[3] = {0.f, 0.f, 0.f}; botHit((int)i, 0, DM[k]*fall(d)*(s ? 1.f : .08f), di, false, v); }
+  if (di < R[k] + .3f && !immOn() && slp == 0) { float d; bool s = see(px, py + 1.1f, pz, d); hp -= DM[k]*fall(d)*(s ? 1.f : .08f); bmHurt = 0.f; }
+  static vector<int> l, br; br.clear(); pcNear(p[0], p[2], R[k] + 2.5f, l); int sh = -1; for (int i : l) { Pc& q = pcs[i]; float d = pcDist(q, p), f = q.id == pid ? 1.f : d < R[k]*.75f ? .4f*(1.f - d/(R[k]*.75f)) : 0.f; if (f <= 0.f) continue; if (q.id != pid && isFloorK(q.type)) f *= .3f; int c = isDoorK(q.type) || isItemK(q.type) ? 5 : q.tier; q.hp = fmaxf(0.f, q.hp - DP[k][c]*f); if (q.hp < .5f) br.push_back(q.id); if (q.id == pid) sh = i; }
+  if (sh >= 0) { const Pc& q = pcs[sh]; hpInfo(q.type, q.tier, (int)ceilf(q.hp), (int)hpMax(q)); } int mk = -1, left = 0;
+  for (int id : br) for (size_t i = 0; i < pcs.size(); i++) if (pcs[i].id == id) { const Pc& q = pcs[i]; if (mk < 0 || id == pid) mk = matK(q.type, q.tier); if (isDoorK(q.type) || isItemK(q.type)) brkSet(q.id); hIdx = -1; demolish((int)i); left++; break; } if (left) { sfx(31 + mk); } if (POLY) polT = -18.f;   // (on the training ground the walls mend and come back a little later)
+  boomNote(it, 0, di); shkA = fmaxf(shkA, fminf(1.6f, SZ[k]*.9f*fmaxf(0.f, 1.f - di/(SZ[k]*14.f)))); bmL = fmaxf(bmL, fmaxf(0.f, 1.f - di/60.f));
+  Boom b = {}; memcpy(b.p, p, 12); memcpy(b.n, n, 12); b.sz = SZ[k]; b.seed = rnd()*6.2832f; if (booms.size() > 5) booms.erase(booms.begin()); booms.push_back(b);
+  static const float C[10][3] = {{.8f, .72f, .5f}, {.55f, .4f, .26f}, {.5f, .49f, .47f}, {.35f, .35f, .37f}, {.35f, .35f, .37f}, {.34f, .25f, .17f}, {.8f, .7f, .5f}, {.95f, .97f, 1.f}, {.85f, .92f, .96f}, {.4f, .3f, .2f}}, SMK[3] = {.3f, .285f, .27f}, FIR[3] = {3.f, 1.5f, .45f}; float z = SZ[k]; const float* c = C[mat < 0 || mat > 9 ? 5 : mat];
+  for (int i = 0; i < (int)(6 + z*3.f); i++) { float a = rnd()*6.2832f, r = z*.35f*rnd(), s = z*(.35f + .5f*rnd()); puffOne(o[0] + cosf(a)*r, o[1] + z*.2f*rnd(), o[2] + sinf(a)*r, cosf(a)*s + n[0]*z*.5f, .5f + z*.45f*rnd(), sinf(a)*s + n[2]*z*.5f, z*.4f, z*(.95f + .5f*rnd()), .8f, 2.2f + 2.2f*rnd(), SMK); }
+  for (int i = 0; i < (int)(9 + z*6.f); i++) { float a = rnd()*6.2832f, s = z*(1.2f + 2.4f*rnd()); puffOne(o[0], o[1], o[2], cosf(a)*s + n[0]*z, z*(.8f + 2.2f*rnd()), sinf(a)*s + n[2]*z, .05f + .09f*rnd(), .05f, 1.f, .9f + .8f*rnd(), c, 9.8f); }
+  for (int i = 0; i < (int)(8 + z*5.f); i++) { float a = rnd()*6.2832f, s = z*(2.f + 3.5f*rnd()); puffOne(o[0], o[1], o[2], cosf(a)*s + n[0]*z*1.5f, z*(.6f + 2.6f*rnd()), sinf(a)*s + n[2]*z*1.5f, .05f, .02f, 1.f, .35f + .5f*rnd(), FIR, 7.f); }
+  bool on = pid && pcIs(pid); if (on || (!pid && n[1] > .9f && mat != 8)) { Hole q; float r = z*.42f, a[3] = {0.f, 1.f, 0.f}; if (fabsf(n[1]) > .8f) { a[0] = 1.f; a[1] = 0.f; } float u[3] = {a[1]*n[2] - a[2]*n[1], a[2]*n[0] - a[0]*n[2], a[0]*n[1] - a[1]*n[0]}, l2 = 1.f/sqrtf(u[0]*u[0] + u[1]*u[1] + u[2]*u[2] + 1e-9f); for (float& x : u) x *= l2; float w[3] = {n[1]*u[2] - n[2]*u[1], n[2]*u[0] - n[0]*u[2], n[0]*u[1] - n[1]*u[0]};
+    for (int j = 0; j < 3; j++) { q.p[j] = p[j] + n[j]*.012f; q.u[j] = u[j]*r; q.w[j] = w[j]*r; } q.age = 0.f; q.mat = 10; q.pid = on ? pid : 0; if (holes2.size() < 64) holes2.push_back(q); else holes2[hole2At++ % 64] = q; }
+}
+static void thrStep(float dt) {   // once a step
+  shkT += dt; shkA = shkA < .01f ? 0.f : shkA*expf(-5.5f*dt); bmL = fmaxf(0.f, bmL - dt*2.f); bmHurt += dt; for (size_t i = 0; i < booms.size();) { if ((booms[i].t += dt/(.5f + .13f*booms[i].sz)) >= 1.f) booms.erase(booms.begin() + i); else i++; }
+  float st = fminf(dt, .05f); static size_t np = 0; bool chg = pcs.size() != np; np = pcs.size(); static const float SPK[3] = {3.f, 1.9f, .7f}, SMK[3] = {.78f, .77f, .75f};
+  for (size_t i = 0; i < thr.size();) { Thr& h = thr[i]; h.t += st; bool end = false; const bool bomb = isBomb(h.it), rk = h.it == W_RL; float far = hypotf(h.p[0] - px, h.p[2] - pz);
+    if (h.st == 2) { int k = -1; for (size_t j = 0; j < pcs.size(); j++) if (pcs[j].id == h.pid) { k = (int)j; break; }
+      if (k < 0) { h.st = 0; h.pid = 0; h.spent = true; h.way = 99.f; } else if (isDoorK(pcs[k].type)) { float t[3], y, q[4], r[3], v[3]; thrLeaf(pcs[k], h, t, y); qAx(0.f, 1.f, 0.f, y - h.y0, q); for (int j = 0; j < 3; j++) v[j] = h.p0[j] - h.t0[j]; qrot(q, v, r); for (int j = 0; j < 3; j++) h.p[j] = t[j] + r[j]; qmul(q, h.q0, h.q); } }
+    else if (h.st == 1 && chg && h.pid == 0 && !ugDeep(h.p[1]) && isSpear(h.it) == false && h.n[1] > .6f && h.p[1] > surfaceY(h.p[0], h.p[2], h.p[1] + .1f, meshH(h.p[0], h.p[2])) + .4f) h.st = 0;
+    if (h.st == 0) {
+      h.v[1] -= (rk ? 1.6f : 9.8f)*st; if (h.sp != 0.f) { float a[4], q[4]; qAx(h.ax[0], h.ax[1], h.ax[2], h.sp*st, a); qmul(a, h.q, q); memcpy(h.q, q, 16); } float V = sqrtf(h.v[0]*h.v[0] + h.v[1]*h.v[1] + h.v[2]*h.v[2]), L = V*st; if (V > 1e-3f) { float d[3] = {h.v[0]/V, h.v[1]/V, h.v[2]/V}; if (rk || (isSpear(h.it) && !h.spent)) { float F[3] = {0.f, 0.f, -1.f}; qTo(F, d, h.q); if (rk) { float a[4], q[4]; qAx(0.f, 0.f, 1.f, h.t*7.f, a); qmul(h.q, a, q); memcpy(h.q, q, 16); } }
+        ShotHit c; if (shotRay(h.p, d, L + .02f, c)) { float at[3] = {h.p[0] + d[0]*c.t, h.p[1] + d[1]*c.t, h.p[2] + d[2]*c.t}, n[3] = {c.n[0], c.n[1], c.n[2]}; bool flat = n[1] > .6f; h.way += c.t;
+          if (rk) { boomAt(at, n, W_RL, c.kind == 2 ? pcs[c.i].id : 0, c.mat); end = true; }
+          else if (isSpear(h.it) && !h.spent) { h.spent = true; static const float DS[2] = {45.f, 65.f};
+            if (c.kind == 1) { shotMark(c, at, d, true, false); botHit(c.i, c.part, DS[h.it - W_WSPEAR], h.way, true, d); for (int k = 0; k < 3; k++) { h.p[k] = at[k] - d[k]*.35f; h.v[k] = -d[k]*1.3f; } h.v[1] = 1.2f; h.ax[0] = -d[2]; h.ax[2] = d[0]; h.sp = 3.f; }
+            else if (c.mat != 2 && c.mat != 3 && c.mat != 8) { shotMark(c, at, d, false, false); if (c.kind == 2) { Pc& q = pcs[c.i]; q.hp = fmaxf(.6f, ceilf(q.hp) - 1.f); hpInfo(q.type, q.tier, (int)ceilf(q.hp), (int)hpMax(q)); } for (int k = 0; k < 3; k++) h.p[k] = at[k] - d[k]*.66f; h.st = 1; memset(h.m, 0, 12); memcpy(h.n, n, 12); if (c.kind == 2) thrHold(h, c.i); boomNote(h.it, 4, far); }
+            else { if (c.kind != 7) shotMark(c, at, d, true, true); float dn = h.v[0]*n[0] + h.v[1]*n[1] + h.v[2]*n[2]; for (int k = 0; k < 3; k++) { h.p[k] = at[k] + n[k]*.03f; h.v[k] = (h.v[k] - 2.f*dn*n[k])*.12f; } h.ax[0] = -d[2]; h.ax[2] = d[0]; h.sp = 4.f; if (c.kind == 7) thrSit(h, c, at, d); } }
+          else if (bomb && h.it != W_BANG && !flat && (c.kind == 2 || c.kind == 4 || c.kind == 5 || c.kind == 6)) { thrSit(h, c, at, d); boomNote(h.it, 3, far); }
+          else { float dn = h.v[0]*n[0] + h.v[1]*n[1] + h.v[2]*n[2], e = c.kind == 1 ? .1f : h.it == W_BANG ? .36f : isSpear(h.it) ? .15f : .2f, fr = h.it == W_BANG ? .68f : .4f; if (-dn > 1.2f) boomNote(h.it, 2, far); for (int k = 0; k < 3; k++) { float vn = dn*n[k], vt = h.v[k] - vn; h.v[k] = vt*fr - vn*e; h.p[k] = at[k] + n[k]*.02f; } h.sp *= .6f; memset(h.m, 0, 12); float v2 = sqrtf(h.v[0]*h.v[0] + h.v[1]*h.v[1] + h.v[2]*h.v[2]); if (c.kind == 7 || (flat && v2 < 1.3f)) thrSit(h, c, at, d); } }
+        else { for (int k = 0; k < 3; k++) h.p[k] += d[k]*L; h.way += L; } }
+      if (h.p[1] < WL - 40.f || h.way > 400.f || (rk && h.t > 9.f)) end = true; }
+    if (!end && rk && far < 120.f) { float V = sqrtf(h.v[0]*h.v[0] + h.v[1]*h.v[1] + h.v[2]*h.v[2]) + 1e-6f, k = fmaxf(0.f, 1.f - h.way/9.f); for (h.spk += st*60.f; h.spk >= 1.f; h.spk -= 1.f) { float u = rnd()*V*st + .25f; puffOne(h.p[0] + h.m[0]*k - h.v[0]/V*u, h.p[1] + h.m[1]*k - h.v[1]/V*u, h.p[2] + h.m[2]*k - h.v[2]/V*u, (rnd() - .5f)*.5f, .15f + .3f*rnd(), (rnd() - .5f)*.5f, .12f, .55f + .35f*rnd(), .42f, .8f + .6f*rnd(), SMK); } }
+    if (!end && bomb) { h.fuse -= st; if (h.it != W_C4 && far < 45.f) { float e[3]; qrot(h.q, BTIP[h.it - W_BANG], e); float k = fmaxf(0.f, 1.f - h.way/6.f)*(h.st ? 0.f : 1.f); for (h.spk += st*45.f; h.spk >= 1.f; h.spk -= 1.f) puffOne(h.p[0] + e[0] + h.m[0]*k, h.p[1] + e[1] + h.m[1]*k, h.p[2] + e[2] + h.m[2]*k, (rnd() - .5f)*1.6f, .5f + 1.3f*rnd(), (rnd() - .5f)*1.6f, .03f, .012f, 1.f, .16f + .2f*rnd(), SPK, 6.f); }
+      if (h.it == W_C4 && (h.tick -= st) <= 0.f) { h.tick = h.fuse > 5.f ? 1.f : h.fuse > 2.f ? .5f : h.fuse > .8f ? .22f : .11f; boomNote(W_C4, 1, far); h.spk = .12f; } if (h.it == W_C4) h.spk = fmaxf(0.f, h.spk - st);
+      if (h.fuse <= 0.f) { float n[3] = {0.f, 1.f, 0.f}, p[3] = {h.p[0], h.p[1], h.p[2]}; int pid = h.pid, mat = 5; if (h.st) { memcpy(n, h.n, 12); } if (pid) for (const Pc& q : pcs) if (q.id == pid) mat = isDoorK(q.type) ? 1 : min(q.tier, 3); int it = h.it; if (h.st && !pid && !POLY) { float bi = biomeAt(p[0], p[2]); mat = bi > 1.3f ? 7 : bi > .5f ? 6 : 5; } else if (h.st && !pid) mat = 2; thr.erase(thr.begin() + i); boomAt(p, n, it, pid, mat); continue; } }
+    if (!end && isSpear(h.it)) { if (h.st && h.t > .8f && !POLY && slp == 0 && !invOpen && far < 1.25f && h.p[1] > py - .6f && h.p[1] < py + 2.2f && wpGive(h.it)) { sfx(26); end = true; } if (h.t > (POLY ? 15.f : 600.f)) end = true; }   // he walks up to it and has it again
+    if (end) thr.erase(thr.begin() + i); else i++; }
+  if (pcDbg()) { if (thr.empty()) thrDbg(0, 0, 0, 0, 0, 0, 0, 0); for (size_t i = 0; i < thr.size(); i++) thrDbg((int)i, (int)thr.size(), thr[i].it, thr[i].st, thr[i].p[0], thr[i].p[1], thr[i].p[2], thr[i].fuse); }
 }
 static const float SPEARR = 3.4f, TOOLR = 3.1f;
 static int wpAim3(float& t, int& part, NChunk*& bc, int& bi) {   // what a blow would reach: 1 a figure, 2 a piece (part: which), 3 a tree / a boulder, 0 nothing
@@ -5191,30 +5287,34 @@ static void wpBlow() {   // the blow lands
 }
 static void wpEvent(int e) {
   wpNote(wp.it, e); int m = isGun(wp.it) ? GUN[wp.it - W_PESH].mag : 0;
-  if (e == E_SHOT) wpShot(); else if (wp.clip == K_RELOAD && (e == E_MAGIN || e == E_LOADED || e == E_SHELL)) wpMag[wp.it] += amTake(wp.it, m - wpMag[wp.it]);
+  if (e == E_REL) thrGo(wp.clip == K_LOW ? 1 : 0); else if (e == E_PLANT) thrGo(2); else if (e == E_SHOT) wpShot(); else if (wp.clip == K_RELOAD && (e == E_MAGIN || e == E_LOADED || e == E_SHELL)) wpMag[wp.it] += amTake(wp.it, m - wpMag[wp.it]);
 }
-static void wpClear() { buls.clear(); holes2.clear(); hole2At = 0; }
+static void wpClear() { buls.clear(); holes2.clear(); hole2At = 0; thr.clear(); booms.clear(); shkA = bmL = 0.f; }
 static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the blow belongs to what he holds
-  bool up = slp == 0 && !invOpen && emote == 0, edge = att && !wp.was; wp.was = att; int want = slp != 0 || emote ? 0 : invOpen ? wp.it : wpSel(); if (!buls.empty() || !holes2.empty()) bulStep(dt);
-  if (want != wp.it) { wp.it = 0; if (want && wpLoad(want)) { wp.it = want; wp.any = false; wp.aim = false; wp.aimK = 0.f; wp.q = 0.f; wp.blow = false; wp.clip = -1; wpPlay(K_DRAW, 0.f); wp.heat = 0.f; } }
+  bool up = slp == 0 && !invOpen && emote == 0, edge = att && !wp.was; wp.was = att; int want = slp != 0 || emote ? 0 : invOpen ? wp.it : wpSel(); if (!buls.empty() || !holes2.empty()) bulStep(dt); thrStep(dt);
+  if (!want && wp.gone && wp.it && up && (wp.clip == K_THROW || wp.clip == K_PLANT || wp.clip == K_LOW) && wp.t < wpI[wp.it].c[wp.clip].dur) want = wp.it;   // the last one was thrown: the hand finishes its movement
+  if (want != wp.it) { wp.it = 0; if (want && wpLoad(want)) { wp.it = want; wp.any = false; wp.aim = false; wp.aimK = 0.f; wp.q = 0.f; wp.blow = false; wp.clip = -1; wp.gone = false; wpPlay(K_DRAW, 0.f); wp.heat = 0.f; } }
   static int hi = -1, hm = -1, ha = -1, hb = -1; const WpIt& I = wpI[wp.it]; const int it = wp.it; bool gun = isGun(it);
   { float k = expf(-30.f*dt), a = wp.rp*(1.f - k), b = wp.ry*(1.f - k); wp.rp -= a; wp.ry -= b; pitch = fminf(pitch + a, 1.45f); yaw += b; wp.rb += a*.55f; if ((wp.rbT += dt) > .13f) { float c = wp.rb*(1.f - expf(-7.f*dt)); wp.rb -= c; pitch -= c; } wp.heat = fmaxf(0.f, wp.heat - dt*1.6f); wp.fl = fmaxf(0.f, wp.fl - dt*16.f); if (!att) wp.run = 0; }   // the recoil: the view jumps up, half of it comes back by itself
   if (!it) { if (hi != 0) { hi = 0; gunHud(0, 0, 0, 0, 0); } wp.ms = 0.f; wpCam[0] = wpCam[1] = 0.f; wp.aim = false; wp.aimK = fmaxf(0.f, wp.aimK - dt*7.f); return want != 0 && !isMelee(want); }   // (a tool whose model is still on its way strikes as it is)
   const WpClip* c = &I.c[wp.clip]; float t0 = wp.t; wp.t += dt*wp.sp; wp.bl = fminf(1.f, wp.bl + dt/wp.blD); bool loop = c->loop;
   if (!loop) { while (wp.evI < (int)c->ev.size() && c->ev[wp.evI].t <= wp.t) { int e = c->ev[wp.evI++].id, cl = wp.clip; wpEvent(e); if (wp.clip != cl) break; } if (wp.blow && t0 < wp.hitT && wp.t >= wp.hitT) { wp.blow = false; wpBlow(); } }
   float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*.9f)); bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : 0, mx = gun ? GUN[it - W_PESH].mag : 0;
-  if (gk(22) && gun && up) wp.aim = !wp.aim; bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
-  bool aiming = wp.aim && wp.clip != K_RELOAD && wp.clip != K_DRAW; wp.aimK += fminf(fmaxf((aiming ? 1.f : 0.f) - wp.aimK, -dt*6.5f), dt*6.5f);
+  if (gk(22) && up) { if (gun) wp.aim = !wp.aim; else if (isSpear(it) && (loop || wp.aim || wp.clip == K_AIMIN)) { wp.aim = !wp.aim; if (wp.aim) wpPlay(K_AIMIN, .1f); } } bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
+  bool aiming = wp.aim && wp.clip != K_RELOAD && wp.clip != K_DRAW && wp.clip != K_THROW; wp.aimK += fminf(fmaxf((aiming ? 1.f : 0.f) - wp.aimK, -dt*6.5f), dt*6.5f);
   if (edge) wp.q = .22f; else wp.q = fmaxf(0.f, wp.q - dt);
   if (up && freeN) {
-    if (gun) { const GunD& G = GUN[it - W_PESH]; bool go = G.aut ? att : wp.q > 0.f;
+    if (wp.gone && !loop) { wp.gone = false; wpPlay(K_DRAW, .12f); }   // the next one
+    else if (isBomb(it)) { if (wp.q > 0.f) { wp.q = 0.f; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}; ShotHit h; bool wall = shotRay(o, d, 2.1f, h) && (h.kind == 2 || h.kind == 5 || h.kind == 6) && h.n[1] < .6f; wpPlay(wall && I.c[K_PLANT].has ? K_PLANT : I.c[K_LOW].has && pitch < -.45f ? K_LOW : K_THROW, .08f); } }
+    else if (isSpear(it) && wp.aim) { if (edge || wp.q > 0.f) { wp.q = 0.f; wpPlay(K_THROW, .05f); } }
+    else if (gun) { const GunD& G = GUN[it - W_PESH]; bool go = G.aut ? att : wp.q > 0.f;
       if (G.pel > 0 && ((rel && mag < mx) || (edge && !mag)) && amHave(it) > 0) { if (edge) wpNote(it, E_DRY); wpPlay(K_RELOAD, .14f); wp.q = 0.f; }
       else if (edge && !mag && G.pel > 0) { wpNote(it, E_DRY); wp.q = 0.f; hintTo("Нет патронов"); }
       else if (go && mag > 0 && G.pel > 0) { bool two = it == W_DVU && mag == 1; wpPlay(wp.aim ? (two ? K_AFIRE2 : K_AFIRE) : (two ? K_FIRE2 : K_FIRE), .03f); wp.q = 0.f; } }
     else if (isMelee(it) && (att || wp.q > 0.f) && cd <= 0.f) { float t; int part = 0, bi = -1; NChunk* bc = 0; int k = wpAim3(t, part, bc, bi); wp.q = 0.f;
       if (!k && it < W_WSPEAR && hgt(px - sinf(yaw)*3.f, pz - cosf(yaw)*3.f) < -.2f && !ugDeep(py)) { act(); return true; }   // at the water he drinks
       bool two = (wp.combo++ & 1) != 0; int hc = two && I.c[K_HIT2].has ? K_HIT2 : K_HIT1, mc = two && I.c[K_MISS2].has ? K_MISS2 : K_MISS1; wp.hitT = I.c[hc].at(E_HIT, .35f); wp.blow = true; wpPlay(k ? hc : mc, .07f, it >= W_WSPEAR ? 1.15f : it >= 3 ? 1.5f : 1.4f); } }
-  c = &I.c[wp.clip]; int base = aiming && I.c[K_AIM].has ? K_AIM : run ? K_RUN : K_IDLE; if (c->loop ? wp.clip != base : (wp.t >= c->dur || (freeN && run && wp.clip != K_RELOAD && wp.t > fr_ + .1f))) wpPlay(base, c->loop ? .17f : .15f); else if (!c->loop && (wp.clip == K_FIRE || wp.clip == K_FIRE2 || wp.clip == K_AFIRE || wp.clip == K_AFIRE2) && (wp.clip >= K_AFIRE) != aiming && freeN) wpPlay(base, .17f);
+  c = &I.c[wp.clip]; int base = aiming && I.c[K_AIM].has ? K_AIM : run ? K_RUN : K_IDLE; if (c->loop ? wp.clip != base : wp.gone ? wp.t >= c->dur : (wp.t >= c->dur || (freeN && run && wp.clip != K_RELOAD && wp.t > fr_ + .1f))) wpPlay(base, c->loop ? .17f : .15f); else if (!c->loop && (wp.clip == K_FIRE || wp.clip == K_FIRE2 || wp.clip == K_AFIRE || wp.clip == K_AFIRE2) && (wp.clip >= K_AFIRE) != aiming && freeN) wpPlay(base, .17f);
   int busy = wp.clip == K_RELOAD ? 1 : 0; mag = gun ? wpMag[it] : 0; if (hi != it || hm != mag || ha != (int)wp.aim || hb != busy) { hi = it; hm = mag; ha = wp.aim; hb = busy; gunHud(it, mag, mx, wp.aim, busy); }
   {   // the hands lag a little behind the view and sway with the steps
     float dy = yaw - wp.ly, dp = pitch - wp.lp; if (fabsf(dy) > 1.f) dy = 0.f; wp.ly = yaw; wp.lp = pitch; float k = 1.f - expf(-10.f*dt), lim = .05f*(1.f - .75f*wp.aimK), e = 1.f/fmaxf(dt, .004f)*.016f; wp.swX += (fminf(fmaxf(dy*e*.9f, -lim), lim) - wp.swX)*k; wp.swY += (fminf(fmaxf(-dp*e*.9f, -lim), lim) - wp.swY)*k;
@@ -5245,12 +5345,16 @@ static void wpInit() {
     "precision mediump float;varying vec4 q;varying float k;uniform float li;void main(){vec2 u=q.xy;float r=length(u);"
     "if(k<.5){float a=atan(u.y,u.x),s=.5+.5*cos(a*5.+q.w),t=.5+.5*cos(a*3.-q.w*2.3),e=r*(1.7-.75*s*s-.45*t),g=max(0.,1.-e);g*=g;float h=max(0.,1.-r*2.6);gl_FragColor=vec4((vec3(1.,.62,.24)*g*1.5+vec3(1.,.92,.72)*h*h*2.)*q.z,0.);return;}"
     "if(k<1.5){float a=(1.-abs(u.y));a*=a*smoothstep(0.,.5,u.x)*q.z;gl_FragColor=vec4(vec3(1.,.82,.5)*a,0.);return;}"
+    "if(k>4.5){float g=max(0.,1.-r);gl_FragColor=vec4((vec3(1.,.08,.04)*g*g*1.4+vec3(1.,.7,.6)*max(0.,1.-r*4.))*q.z,0.);return;}"   // a red lamp
+    "if(k>3.5){if(r>1.)discard;float n=sin(u.x*5.+q.w)*sin(u.y*4.3-q.w*1.7)+.5*sin(u.x*11.-u.y*9.+q.w*3.),a=(1.-smoothstep(.15,.95,r+.13*n))*.78*q.z;gl_FragColor=vec4(vec3(.035,.03,.027)*li*a,a);return;}"   // what an explosion leaves
+    "if(k>2.5){if(r>1.)discard;float t=q.z;vec2 w=u*(1.7+.5*t)+q.w*vec2(1.7,2.9);float n=sin(w.x*2.1+q.w)*sin(w.y*2.6-q.w*2.)+.6*sin(w.x*4.7-w.y*3.9+q.w*5.)+.35*sin((w.x+w.y)*8.3+q.w*2.),e=1.-r*(.95+.25*t)+.17*n*(.5+t)-t*t*.95,a=smoothstep(0.,.3,e),h=e*1.5+.75-1.55*t+.1*n;"   // a ball of fire: q.z its age
+    "vec3 c=mix(vec3(.15,.12,.1)*(.35+.65*li),vec3(.95,.27,.04),smoothstep(.05,.5,h));c=mix(c,vec3(1.,.72,.24),smoothstep(.4,.95,h));c=mix(c,vec3(1.,.97,.82),smoothstep(.95,1.5,h));gl_FragColor=vec4(c*a,a*(1.-.35*smoothstep(.5,1.2,h)));return;}"
     "if(r>1.)discard;float a=1.-smoothstep(.3,.5+.25*q.w,r),b=(1.-smoothstep(.45,1.,r))*.45;a=max(a*.92,b)*q.z;gl_FragColor=vec4(vec3(.05,.045,.04)*li*a,a);}");
   wfM = glGetUniformLocation(wfProg, "m"); wfL = glGetUniformLocation(wfProg, "li"); glGenBuffers(1, &wfVbo);
 }
 static float wpEye[16];   // the projection of the hands
 static void wpPose() {   // the pose for this frame (the camera of the clip is needed before the world is drawn)
-  wpOn = false; wpCam[0] = wpCam[1] = 0.f; if (!wp.it || wp.clip < 0 || slp != 0 || emote || emK > .02f || plyTpv()) return; const WpIt& I = wpI[wp.it]; wpSample(I, I.c[wp.clip], wp.t, wp.cur); if (wp.bl < 1.f) { float w = wp.bl*wp.bl*(3.f - 2.f*wp.bl); wpMix(wp.from, wp.cur, w, I.nP); } wp.any = true; if (invOpen) return;
+  wpOn = false; wpCam[0] = wpCam[1] = 0.f; if (!wp.it || wp.clip < 0 || slp != 0 || emote || emK > .02f || plyTpv()) return; const WpIt& I = wpI[wp.it]; wpSample(I, I.c[wp.clip], wp.t, wp.cur); if (wp.bl < 1.f) { float w = wp.bl*wp.bl*(3.f - 2.f*wp.bl); wpMix(wp.from, wp.cur, w, I.nP); } wp.any = true; if (wp.gone) for (bool& h : wp.cur.hid) h = true; if (wp.it == W_RL && !wpMag[W_RL] && wp.clip != K_RELOAD && !I.c[K_FIRE].hid.empty()) wp.cur.hid[I.c[K_FIRE].hid[0].p] = true; if (invOpen) return;
   wpOn = true; wpCam[0] = wp.cur.cam[0]*DEG2RAD; wpCam[1] = wp.cur.cam[1]*DEG2RAD;
 }
 static void wpDraw(const float* ld, const PlyEnv& E, const float* V, float cx, float cy, float cz) {   // V: the rotation world -> eye (column-major), c: the eye
@@ -5275,13 +5379,34 @@ static void wpDraw(const float* ld, const PlyEnv& E, const float* V, float cx, f
   glDrawElements(GL_TRIANGLES, I.nI, GL_UNSIGNED_SHORT, 0);
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(4); glDepthRangef(0.f, 1.f); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindTexture(GL_TEXTURE_2D, rTex); useTx(); useStream(); wp.ms = (float)(emscripten_get_now() - t0);
 }
+static void thrDraw(const float* A, const float* Pj, const float* ld, const PlyEnv& E, const float* V, float cx, float cy, float cz) {   // what flies, lies and sticks: the models of the hands drawn in the world
+  if (thr.empty()) return; bool set = false; float qe[4]; qEye(yaw, pitch, qe); qe[0] = -qe[0]; qe[1] = -qe[1]; qe[2] = -qe[2]; static float bn[8*8];
+  for (const Thr& h : thr) { const WpIt& I = wpI[h.it]; if (!I.up) continue; float k = h.st ? 0.f : fmaxf(0.f, 1.f - h.way/(h.it == W_RL ? 9.f : 6.f)), w[3] = {h.p[0] + h.m[0]*k, h.p[1] + h.m[1]*k, h.p[2] + h.m[2]*k}; if (hypotf(w[0] - cx, w[2] - cz) > 130.f || !frBall(w[0], w[1], w[2], .8f)) continue;
+    if (!set) { set = true; float vw[16] = {V[0], V[4], V[8], 0.f, V[1], V[5], V[9], 0.f, V[2], V[6], V[10], 0.f, cx, cy, cz, 1.f}, le[3], ue[3]; for (int j = 0; j < 3; j++) { le[j] = V[j]*ld[0] + V[4 + j]*ld[1] + V[8 + j]*ld[2]; ue[j] = V[4 + j]; }
+      glUseProgram(wvProg); curV = -1; glUniformMatrix4fv(wvU[0], 1, 0, Pj); glUniformMatrix4fv(wvU[2], 1, 0, shLM); glUniformMatrix4fv(wvU[3], 1, 0, vw); glUniform3fv(wvU[5], 1, le); glUniform3fv(wvU[6], 1, ue); glUniform4f(wvU[7], E.lit, E.nt, E.si, E.shadows ? 1.f : 0.f); glUniform3fv(wvU[8], 1, E.sc); glUniform4f(wvU[9], 0.f, 0.f, 0.f, 0.f); glUniform4f(wvU[4], 1.f, 1.f, 1.f, 1.f);
+      glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glEnableVertexAttribArray(2); glDisableVertexAttribArray(3); glVertexAttrib4f(3, 1.f, 0.f, 0.f, 0.f); glEnableVertexAttribArray(4); }
+    float d[3] = {w[0] - cx, w[1] - cy, w[2] - cz}, e[3], q[4]; for (int j = 0; j < 3; j++) e[j] = V[j]*d[0] + V[4 + j]*d[1] + V[8 + j]*d[2]; qmul(qe, h.q, q);
+    for (int j = 0; j < I.nP; j++) { float r[3]; qmul(q, h.prt[j], &bn[j*8]); qrot(q, &h.prt[j][4], r); for (int c = 0; c < 3; c++) bn[j*8 + 4 + c] = r[c] + e[c]; bn[j*8 + 7] = h.hid[j] ? 0.f : 1.f/30000.f; }
+    glUniform4fv(wvU[1], I.nP*2, bn); glActiveTexture(GL_TEXTURE15); glBindTexture(GL_TEXTURE_2D, I.tex[1]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, I.tex[0]); glBindBuffer(GL_ARRAY_BUFFER, I.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, I.ibo);
+    glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 16, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 16, (void*)8); glVertexAttribPointer(2, 1, GL_UNSIGNED_BYTE, GL_FALSE, 16, (void*)6); glVertexAttribPointer(4, 2, GL_UNSIGNED_SHORT, GL_TRUE, 16, (void*)12); glDrawElements(GL_TRIANGLES, I.nI, GL_UNSIGNED_SHORT, 0); }
+  if (set) { glDisableVertexAttribArray(2); glDisableVertexAttribArray(4); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindTexture(GL_TEXTURE_2D, rTex); useTx(); useStream(); }
+}
 static void wpFx(const float* A, const float* V, float cx, float cy, float cz, float lt) {   // after the world: holes, streaks of the bullets, the flash at the muzzle
-  bool flash = wpOn && wp.fl > .05f && isGun(wp.it); if (holes2.empty() && buls.empty() && !flash) return; static vector<float> b; b.clear(); auto vt = [&](float x, float y, float z, float k, float u, float v, float a, float s) { float q[8] = {x, y, z, k, u, v, a, s}; b.insert(b.end(), q, q + 8); };
+  bool flash = wpOn && wp.fl > .05f && isGun(wp.it), lit = wpOn && wp.it == W_BANG && (wp.clip == K_THROW || wp.clip == K_LOW) && !wp.cur.hid[0] && wp.t > wpI[W_BANG].c[wp.clip].at(E_LIT, .76f); if (holes2.empty() && buls.empty() && !flash && !lit && booms.empty() && thr.empty()) return; static vector<float> b; b.clear(); auto vt = [&](float x, float y, float z, float k, float u, float v, float a, float s) { float q[8] = {x, y, z, k, u, v, a, s}; b.insert(b.end(), q, q + 8); };
   auto quad = [&](const float* c, const float* u, const float* w, float k, float a, float s) { static const float Q[6][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}}; for (auto& q : Q) vt(c[0] + u[0]*q[0] + w[0]*q[1], c[1] + u[1]*q[0] + w[1]*q[1], c[2] + u[2]*q[0] + w[2]*q[1], k, q[0], q[1], a, s); };
-  for (const Hole& h : holes2) { if (hypotf(h.p[0] - cx, h.p[2] - cz) > 60.f) continue; quad(h.p, h.u, h.w, 2.f, fminf(1.f, (25.f - h.age)*.5f), h.mat == 3 ? .1f : .8f); } int nh = (int)b.size()/8;
+  for (const Hole& h : holes2) { if (hypotf(h.p[0] - cx, h.p[2] - cz) > 60.f) continue; if (h.mat == 10) quad(h.p, h.u, h.w, 4.f, fminf(1.f, (25.f - h.age)*.5f)*fminf(1.f, h.age*6.f), h.p[0]*3.f); else quad(h.p, h.u, h.w, 2.f, fminf(1.f, (25.f - h.age)*.5f), h.mat == 3 ? .1f : .8f); } int nh = (int)b.size()/8;
   for (const Bul& q : buls) { if (q.t <= 0.f || q.way < 1.f) continue; float V2 = sqrtf(q.v[0]*q.v[0] + q.v[1]*q.v[1] + q.v[2]*q.v[2]), d[3] = {q.v[0]/V2, q.v[1]/V2, q.v[2]/V2}, k = fmaxf(0.f, 1.f - q.way/22.f), L = fminf(q.way, GUN[q.it - W_PESH].pel > 1 ? 2.2f : 5.f), h[3], t[3], e[3], w[3]; for (int j = 0; j < 3; j++) { h[j] = q.o[j] + q.m[j]*k; t[j] = h[j] - d[j]*L; } e[0] = h[0] - cx; e[1] = h[1] - cy; e[2] = h[2] - cz; float di = sqrtf(e[0]*e[0] + e[1]*e[1] + e[2]*e[2]); w[0] = d[1]*e[2] - d[2]*e[1]; w[1] = d[2]*e[0] - d[0]*e[2]; w[2] = d[0]*e[1] - d[1]*e[0]; float l = sqrtf(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]); if (l < 1e-4f) continue; l = (.006f + di*.0011f)/l; for (float& x : w) x *= l; float a = GUN[q.it - W_PESH].pel > 1 ? .35f : .8f;
-    vt(t[0] - w[0], t[1] - w[1], t[2] - w[2], 1.f, 0.f, -1.f, a, 0.f); vt(h[0] - w[0], h[1] - w[1], h[2] - w[2], 1.f, 1.f, -1.f, a, 0.f); vt(h[0] + w[0], h[1] + w[1], h[2] + w[2], 1.f, 1.f, 1.f, a, 0.f); vt(t[0] - w[0], t[1] - w[1], t[2] - w[2], 1.f, 0.f, -1.f, a, 0.f); vt(h[0] + w[0], h[1] + w[1], h[2] + w[2], 1.f, 1.f, 1.f, a, 0.f); vt(t[0] + w[0], t[1] + w[1], t[2] + w[2], 1.f, 0.f, 1.f, a, 0.f); } int nt = (int)b.size()/8 - nh;
-  if (flash) { int k = wp.it == W_DVU ? (wpMag[wp.it] & 1 ? 0 : 1) : 0; float m[3]; wpMuz(k, m); m[0] -= wp.swX; m[1] += wp.swY; m[2] -= .03f; float s = (wp.it == W_DVU ? .2f : wp.it == W_KAL || wp.it == W_BER ? .15f : .12f)*(.75f + .25f*wp.fl)*(1.f - .25f*wp.aimK), u[3] = {s, 0.f, 0.f}, w[3] = {0.f, s, 0.f}; quad(m, u, w, 0.f, wp.fl, wp.flS); } int nf = (int)b.size()/8 - nh - nt; if (b.empty()) return;
+    vt(t[0] - w[0], t[1] - w[1], t[2] - w[2], 1.f, 0.f, -1.f, a, 0.f); vt(h[0] - w[0], h[1] - w[1], h[2] - w[2], 1.f, 1.f, -1.f, a, 0.f); vt(h[0] + w[0], h[1] + w[1], h[2] + w[2], 1.f, 1.f, 1.f, a, 0.f); vt(t[0] - w[0], t[1] - w[1], t[2] - w[2], 1.f, 0.f, -1.f, a, 0.f); vt(h[0] + w[0], h[1] + w[1], h[2] + w[2], 1.f, 1.f, 1.f, a, 0.f); vt(t[0] + w[0], t[1] + w[1], t[2] + w[2], 1.f, 0.f, 1.f, a, 0.f); } 
+  {   // fire, lamps, the flame of a rocket: pictures that always face the eye
+    float cp = cosf(pitch), sp = sinf(pitch), R[3] = {cosf(yaw), 0.f, -sinf(yaw)}, U[3] = {sinf(yaw)*sp, cp, cosf(yaw)*sp}; auto bill = [&](const float* c, float s, float k, float a, float e) { float u[3] = {R[0]*s, R[1]*s, R[2]*s}, w[3] = {U[0]*s, U[1]*s, U[2]*s}; quad(c, u, w, k, a, e); };
+    for (const Boom& q : booms) { float t = q.t, o = 1.f - (1.f - t)*(1.f - t)*(1.f - t), z = q.sz; if (t < .22f) { float g = 1.f - t/.22f, c[3] = {q.p[0] + q.n[0]*.3f, q.p[1] + q.n[1]*.3f, q.p[2] + q.n[2]*.3f}; bill(c, z*2.6f*(.6f + .4f*g), 0.f, g, q.seed); }
+      for (int i = 0; i < 9; i++) { float a = q.seed + i*2.4f, h = i*.11f, r = z*(.12f + .45f*o)*(i ? .55f + .45f*sinf(i*1.9f + q.seed) : 0.f), c[3] = {q.p[0] + q.n[0]*z*.3f + cosf(a)*r, q.p[1] + q.n[1]*z*.3f + z*(.1f + h*.75f*o), q.p[2] + q.n[2]*z*.3f + sinf(a)*r}, age = fminf(1.f, t*(.85f + .3f*fabsf(sinf(i*3.1f + q.seed)))); bill(c, z*(.3f + .42f*o)*(i ? .8f : 1.15f), 3.f, age, q.seed + i*1.3f); } }
+    for (const Thr& h : thr) { float k = h.st ? 0.f : fmaxf(0.f, 1.f - h.way/(h.it == W_RL ? 9.f : 6.f)), c[3] = {h.p[0] + h.m[0]*k, h.p[1] + h.m[1]*k, h.p[2] + h.m[2]*k};
+      if (h.it == W_RL) { float V3 = sqrtf(h.v[0]*h.v[0] + h.v[1]*h.v[1] + h.v[2]*h.v[2]) + 1e-6f; for (int j = 0; j < 3; j++) c[j] -= h.v[j]/V3*.3f; bill(c, .34f + .1f*sinf(h.t*71.f), 0.f, 1.f, h.t*40.f); }
+      else if (h.it == W_C4 && h.spk > 0.f) { float e[3], L[3] = {.05f, .06f, 0.f}; qrot(h.q, L, e); for (int j = 0; j < 3; j++) c[j] += e[j]; bill(c, .3f, 5.f, h.spk/.12f, 0.f); }
+      else if (isBomb(h.it) && h.it != W_C4) { float e[3]; qrot(h.q, BTIP[h.it - W_BANG], e); for (int j = 0; j < 3; j++) c[j] += e[j]; bill(c, .09f + .03f*sinf(h.t*63.f), 0.f, .9f, h.t*50.f); } } }
+  int nt = (int)b.size()/8 - nh;
+  if (flash) { int k = wp.it == W_DVU ? (wpMag[wp.it] & 1 ? 0 : 1) : 0; float m[3]; wpMuz(k, m); m[0] -= wp.swX; m[1] += wp.swY; m[2] -= .03f; float s = (wp.it == W_RL ? .3f : wp.it == W_DVU ? .2f : wp.it == W_KAL || wp.it == W_BER ? .15f : .12f)*(.75f + .25f*wp.fl)*(1.f - .25f*wp.aimK), u[3] = {s, 0.f, 0.f}, w[3] = {0.f, s, 0.f}; quad(m, u, w, 0.f, wp.fl, wp.flS); } if (lit) { float m[3], e[3]; qrot(wp.cur.it, BTIP[0], e); for (int k = 0; k < 3; k++) m[k] = e[k] + wp.cur.it[4 + k]; m[0] -= wp.swX; m[1] += wp.swY; float s = .035f + .012f*sinf(wp.t*61.f), u[3] = {s, 0.f, 0.f}, w[3] = {0.f, s, 0.f}; quad(m, u, w, 0.f, 1.f, wp.t*47.f); } int nf = (int)b.size()/8 - nh - nt; if (b.empty()) return;
   glUseProgram(wfProg); curV = -1; glUniform1f(wfL, .3f + .7f*lt); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, wfVbo); glBufferData(GL_ARRAY_BUFFER, b.size()*4, b.data(), GL_STREAM_DRAW); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16);
   glUniformMatrix4fv(wfM, 1, 0, A); if (nh) { glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2.f, -4.f); glDrawArrays(GL_TRIANGLES, 0, nh); glDisable(GL_POLYGON_OFFSET_FILL); } if (nt) glDrawArrays(GL_TRIANGLES, nh, nt);
   if (nf) { glDepthRangef(0.f, .04f); glUniformMatrix4fv(wfM, 1, 0, wpEye); glDrawArrays(GL_TRIANGLES, nh + nt, nf); glDepthRangef(0.f, 1.f); }
@@ -5292,7 +5417,7 @@ static void render(float dt) {
   // the third person view of an emote looks slightly DOWN at him from about eye level, whatever the pitch was before: a camera down at his waist (or, after looking up, at
   // the ground) makes the whole world tower over him. pitch is changed only while the frame is drawn.
   struct CamPitch { float keep; CamPitch() : keep(pitch) { float k = plyTpv() == 0 && ugP < 0 ? emK*emK*(3.f - 2.f*emK)*(1.f - slK*slK*(3.f - 2.f*slK)) : 0.f; pitch += (fminf(fmaxf(pitch, -1.1f), -.14f) - pitch)*k; } ~CamPitch() { pitch = keep; } } camPitch;
-  struct CamClip { float y, p; CamClip() : y(yaw), p(pitch) { yaw += wpCam[1]; pitch += wpCam[0]; } ~CamClip() { yaw = y; pitch = p; } } camClip;   // the movement of the camera that belongs to the clip in the hands
+  struct CamClip { float y, p; CamClip() : y(yaw), p(pitch) { yaw += wpCam[1] + shkA*.016f*sinf(shkT*43.f); pitch += wpCam[0] + shkA*.021f*sinf(shkT*57.f + 1.f); } ~CamClip() { yaw = y; pitch = p; } } camClip;   // the movement of the camera that belongs to the clip in the hands
   camF = .55f - (wpOn && isGun(wp.it) ? (wp.it == W_BER ? .17f : wp.it == W_KAL ? .11f : .08f)*wp.aimK*wp.aimK*(3.f - 2.f*wp.aimK) : 0.f);
   PROF_SCOPE(0);
   snowTick(dt); dustTick(dt); rpTick(dt);
@@ -5332,7 +5457,7 @@ static void render(float dt) {
     float gc = meshH(cxp, czp) + .35f; if (cyp < gc) cyp = gc; }   // the camera never sinks into a hill
   float T[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, -cxp,-cyp,-czp,1}, A[16], B[16];
   mul(A, Rx, Ry); mul(B, A, T); mul(A, P, B);
-  float lt = (.25f + .75f*k)*(1.f - .15f*snowI);
+  float lt = (.25f + .75f*k)*(1.f - .15f*snowI); lt += (1.f - lt)*.75f*bmL*bmL;   // (an explosion lights up the night)
   {   // the sea shows a mirror picture of the world: drawn first, before the screen is touched (a render target switch in the middle of the frame costs a store + reload on tile GPUs)
     roadTex(); frustumFrom(fr, A); collectTerrain();
     bool seaVis = false; if (rpOn && !(dbgF & 32)) for (size_t i = 0; i < tvis.size(); i++) if (tvis[i]->wn) { seaVis = true; break; }
@@ -5389,6 +5514,7 @@ static void render(float dt) {
   if (ply.ready && (tpv || !invOpen || POLY)) {   // the body: in third person and (head hidden) in first person; lit like the ground: the colour and strength of the sun, shadows, cold dark ambient at night
     glEnable(GL_DEPTH_TEST); if (POLY) botsDraw(A, ld, E); if (tpv || !invOpen) plyDraw(A, bx0, pyD, bz0, plyCastAng, ld, E); }
   if (snowI > .02f && !camDeep) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
+  { float V[16]; mul(V, Rx, Ry); thrDraw(A, P, ld, E, V, cxp, cyp, czp); }
   if (!dust.empty()) { glEnable(GL_DEPTH_TEST); drawDust(A, lt); }
   wpFx(A, 0, cxp, cyp, czp, lt);
   glDisable(GL_DEPTH_TEST);
