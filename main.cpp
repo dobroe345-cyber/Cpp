@@ -2757,7 +2757,7 @@ static void update(float dt) {
     static int l0 = -1, l1 = -1, l2 = -1, l4 = -1; static float lt = -9.f;
     if (a0 != l0 || a1 != l1 || a2 != l2 || a4 != l4 || fabsf(tod - lt) > .002f) { l0 = a0; l1 = a1; l2 = a2; l4 = a4; lt = tod; aud(a0, a1, a2, tod, a4); }
     static float sd = .55f; float mv = fminf(hypotf(px - ox, pz - oz), .5f);   // the steps: one event for every stride (longer at a run, short when he sneaks): 42..45 on grass / sand / snow / a hard floor, 46..49 the same when he sneaks
-    if (!a1) sd = grd ? .55f : .25f; else if (wetK < .4f && !lad) { sd += mv/(.9f + .21f*mv/fmaxf(dt, 1e-3f)); if (sd >= 1.f) { sd = 0.f; sfx((crK > .5f ? 46 : 42) + (gy > tm + .3f && !natOn && ugP < 0 ? 3 : a0)); } } }
+    if (!a1) sd = grd ? .55f : .25f; else if (wetK < .4f && !lad) { sd += mv/(.9f + .21f*mv/fmaxf(dt, 1e-3f)); if (sd >= 1.f) { sd = fminf(sd - 1.f, .5f); sfx((crK > .5f ? 46 : 42) + (gy > tm + .3f && !natOn && ugP < 0 ? 3 : a0)); } } }
   { PROF_SCOPE(25); mode = gk(2); updGhost(); hlStep(dt); }
   if (gk(0) && cd <= 0 && !invOpen && slp == 0) act();
   { bool ub = gk(19); if (ub && cd <= 0 && !invOpen && slp == 0) useAct(); }
@@ -3930,7 +3930,7 @@ struct Fell {
   float th, om, psi, rho, phi;                    // tilt from the vertical and its rate, heading of the lean, roll about the trunk, pitch of the log (0: lying level)
   float L, rb, rc, cs, mass, w;                   // trunk length, radius at the foot / under the crown, where the crown starts (0..1), mass in kg, weight 0..1
   float age, lie, vp, va, mx, mz, seed, snd;           // log: speed across / along the trunk, its middle on the ground; random seed; rolling sound timer
-  int st, bounce; bool hit, hurt;                  // st: 0 falls, 1 log
+  int st, bounce; bool hit, hurt, boom;                  // st: 0 falls, 1 log
 };
 static vector<Fell> fells;
 static void rotAA(float* R, float ux, float uy, float uz, float a) {   // rotation about a unit axis, row-major 3x3
@@ -4130,13 +4130,16 @@ static void logStep(Fell& f, float dt) {
   if (fabsf(f.vp) > 2.5f) { f.snd -= dt; if (f.snd <= 0.f) { f.snd = .5f; float d2 = (f.mx - px)*(f.mx - px) + (f.mz - pz)*(f.mz - pz); if (d2 < 3600.f) sfx(17); } }
 }
 static void fallStep(Fell& f, float dt) {
+  if (!f.boom && SPC[f.s].kind == 0) {   // the sound of a falling tree begins with the rush of its branches, the blow comes a second later: it is started when the trunk has one second left to the ground
+    Fell g = f; float h = .05f, kf = 1.f + .45f*(1.f - f.w); for (int q = 0; q < 20; q++) { g.om += kf*14.7f/f.L*sinf(g.th)*h; g.om -= g.om*.06f*h; g.th += g.om*h; }
+    float ox, oz; if (g.th > 1.9f || (g.th > .2f && fellTouch(g, &ox, &oz))) { f.boom = true; sfx(f.w > .12f ? 16 : 51); } }
   int n = (int)ceilf(dt/.016f); if (n < 1) n = 1; float h = dt/n, kf = 1.f + .45f*(1.f - f.w);   // a light tree falls quicker, a big one tips slowly and then comes down hard
   for (int q = 0; q < n && f.st == 0; q++) {
     f.om += kf*14.7f/f.L*sinf(f.th)*h; f.om -= f.om*.06f*h; float t0 = f.th; f.th += f.om*h; float ox = 0.f, oz = 0.f;
     if (f.om > 0.f && ((f.th > .2f && fellTouch(f, &ox, &oz)) || f.th > 1.9f)) {
       f.th = t0; float vt = f.om*f.L;
       if (f.th > 1.85f) { ox = f.bx + cosf(f.psi)*f.L*sinf(f.th)*.8f; oz = f.bz + sinf(f.psi)*f.L*sinf(f.th)*.8f; }
-      if (vt > 1.5f) { sfx(f.w > .3f ? 16 : 17); int nd = (int)((4.f + 30.f*f.w)*fminf(1.f, vt/6.f)); float dx = cosf(f.psi), dz = sinf(f.psi);
+      if (vt > 1.5f) { if (!f.boom || f.bounce) sfx(17); int nd = (int)((4.f + 30.f*f.w)*fminf(1.f, vt/6.f)); float dx = cosf(f.psi), dz = sinf(f.psi);
         for (int i = 0; i < nd; i++) dustOne(ox + (rnd() - .5f)*f.rc*2.f, fg(ox, oz) + .1f, oz + (rnd() - .5f)*f.rc*2.f, dx, dz, 1.2f + 1.4f*f.w, .8f, 1); }
       if (vt > 2.2f && f.bounce < 1) { f.om = -f.om*.14f; f.bounce++; }   // the branches take the blow: one small bounce
       else { f.st = 1; float sn = sinf(f.th); f.mx = f.bx + cosf(f.psi)*f.L*.5f*sn; f.mz = f.bz + sinf(f.psi)*f.L*.5f*sn; f.phi = 1.5708f - f.th;
