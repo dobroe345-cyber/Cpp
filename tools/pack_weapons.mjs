@@ -38,6 +38,9 @@ for (const d of ['Guns', 'Tools', 'Spears', 'Other']) for (const f of fs.readdir
     if (n.mesh !== undefined) { const p = parts.length; parts.push({ name: n.name, q: Q, t: T }); for (const pr of g.meshes[n.mesh].primitives) { const P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), U = acc(pr.attributes.TEXCOORD_0), b0 = V.length; for (let k = 0; k < P.length/3; k++) V.push([P[k*3], P[k*3 + 1], P[k*3 + 2], N[k*3], N[k*3 + 1], N[k*3 + 2], U[k*2], U[k*2 + 1], p]); for (const x of acc(pr.indices)) I.push(b0 + x); } }
     for (const c of n.children || []) walk(c, Q, T); };
   const top = g.nodes[g.scenes[0].nodes[0]].name; for (const r of g.scenes[0].nodes) walk(r, [0, 0, 0, 1], [0, 0, 0]);
+  if (parts.length > 8) {   // nothing in it moves by itself (the building plan): one part, with every strip in its place
+    if (Object.values(j.clips).some(c => (c.parts || []).length || c.hidden)) throw f + ': too many parts'; const R = (q, t, v) => qrot(q, v).map((x, k) => x + t[k]);
+    for (const v of V) { const p = parts[v[8]], a = R(p.q, p.t, v.slice(0, 3)), n = qrot(p.q, v.slice(3, 6)); v.splice(0, 6, ...a, ...n); v[8] = 0; } parts.splice(0, parts.length, { name: top, q: [0, 0, 0, 1], t: [0, 0, 0] }); }
   const w = new W(); w.raw(Buffer.from('WPN1')); w.u16(V.length, I.length, parts.length, Object.keys(j.clips).length); w.f32(...(j.fp_shift || [0, 0, 0]), ...(j.tip || [0, 0, 0])); const mz = j.muzzle || []; w.u32(mz.length); for (let k = 0; k < 2; k++) w.f32(...(mz[k] || mz[0] || [0, 0, 0]));
   for (const p of parts) w.f32(...p.q, ...p.t);
   const s16 = x => Math.max(-32767, Math.min(32767, Math.round(x))); let um = 0;

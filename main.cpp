@@ -204,7 +204,7 @@ static const char* VS = "attribute vec3 p;attribute vec3 c;attribute vec4 i0;att
 #define SURFN "float D=vc.g,sf=1.-smoothstep(9.,20.,D),s1=sin(vc.b),si1=vc.b+.5*s1,sq=.5+.5*sin(si1);vec2 dir=normalize(aa);{float q2=sq*sq;gd-=dir*(1.15*(1.-smoothstep(32.,85.,d))*smoothstep(1.,3.5,D)*sf*.2*(.35+1.95*q2)*.5*cos(si1)*(1.+.5*cos(vc.b))*(.62+1.1/sqrt(max(D,0.)+.6)));}"
 #define SURFF "{float e=dp+(fo-.5)*.07,ed=smoothstep(.0,.02,e)*(1.-smoothstep(.02,.09,e)),wk=.5+.5*sin(vc.b-1.25),lc=fo*.55+bub*.45,la=smoothstep(.66,.8,lc+.24*wk)*(1.-smoothstep(1.5,7.5,D)),br=smoothstep(.8,1.02,sq+(lc-.5)*.7)*(1.-smoothstep(3.,8.,D))*smoothstep(.02,.2,dp)*smoothstep(-2.,3.,D);foam=max(max(ed*(.45+.55*smoothstep(.35,.6,lc)),la*.75),br*.92);}"
 static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
-  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 mkp;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform vec3 hcl;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
+  "precision highp float;varying vec3 vc;varying float d;varying vec3 wp;varying vec4 ls;varying float wo;varying float vsn;uniform vec3 mkp;uniform vec3 fog;uniform vec3 sd;uniform vec3 ey;uniform float lit;uniform float tw;uniform float tl;uniform vec4 pj[16];uniform vec3 lse;uniform float tx;uniform float tm;uniform sampler2D sm;uniform float ss;uniform sampler2D t0;uniform sampler2D t1;uniform sampler2D t2;uniform sampler2D t3;uniform sampler2D t4;uniform sampler2D t5;uniform float gt;uniform vec3 hcl;uniform sampler2D rm;uniform vec3 rmo;uniform float wsn;@DMU@"
   "float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}"
   NALU
   "@OCN@"
@@ -300,7 +300,7 @@ static const char* FS = "#extension GL_OES_standard_derivatives : enable\n"
   "else if(tx>3.5){vec2 q=(vc.xy-.5)*2.;float r=length(q);bool sn=vc.z<.5;float sw=max(-vc.z,0.);if(sn){float core=exp(-r*r*1500.),hz=clamp(exp(-r*6.)*.46+exp(-r*2.4)*.15,0.,1.),gl=exp(-r*22.)*.55+core*1.5;vec3 hc=mix(vec3(1.,.9,.7),vec3(1.,.6,.26),sw),gc=mix(vec3(1.,.97,.9),vec3(1.,.88,.55),sw);c=hc*hz+gc*gl;a=hz;}else{float dsk=1.-smoothstep(.04,.07,r),gw=clamp(exp(-r*7.)*.5+exp(-r*20.)*.5,0.,1.);c=mix(vec3(.72,.82,1.)*gw,vec3(.93,.95,1.),dsk)*.6;a=gw+dsk*(1.-gw);}}"
   "if(tx<1.5)c+=sc3(normalize(sd).y)*sv(normalize(sd).y)*vray()*@G@;"
   "if(tx<1.5||tx>7.5)c*=mix(vec3(1.),vec3(1.,.78,.58),tw*.8);"
-  "if(tx<3.5||(tx>7.5&&tx<10.5))c=grd(c);float ff=(tx>3.5&&tx<7.5)?0.:fgf();gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
+  "if(tl>.001&&d<24.&&(tx<3.5||tx>7.5)){float q=length(wp-ey),l=dot(c,vec3(.25,.45,.3)),k=mix(1.-smoothstep(.2,.6,l),1.,1.-clamp(normalize(sd).y*4.+.6,0.,1.));vec3 g=(mix(c,vec3(l),.75)*vec3(7.,4.5,2.2)+vec3(.02,.01,.003));g/=1.+.95*g.r;c=mix(c,max(c*vec3(1.,.86,.3),g),min(1.,k*tl*(1.-smoothstep(6.,23.,q))*1.5/(1.+q*q*.05)));}if(tx<3.5||(tx>7.5&&tx<10.5))c=grd(c);float ff=(tx>3.5&&tx<7.5)?0.:fgf();gl_FragColor=vec4(mix(c,fgc(),ff),a);}";
 
 EM_JS(void, shfail, (const char* s), { alert('Shader error:\n' + UTF8ToString(s)); });
 static GLuint sh(GLenum t, const char* s) {
@@ -312,9 +312,9 @@ static GLuint sh(GLenum t, const char* s) {
 // ---- shader variants: the same source with tx turned into a constant (one program per material), `discard` only where a material needs it ----
 // Uniform values live here; a program gets a value when it is bound (only the ones that changed since it was bound last), so every
 // variant always sees exactly the state the single program used to see.
-enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MK, U_MV, U_NR, U_LA, U_LS, U_LB, U_LN, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
-static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mkp", "mvp", "nrc", "lam", "lsu", "lmo", "sdn", "lm", "mm", "inst"};
-static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 3, 16, 3, 3, 3, 3, 3, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
+enum { U_M, U_FOG, U_LIT, U_SD, U_EY, U_TM, U_LM, U_SM, U_SS, U_MM, U_GT, U_RM, U_RMO, U_INST, U_TW, U_PJ, U_GP, U_LSE, U_SN, U_HC, U_MK, U_MV, U_NR, U_LA, U_LS, U_LB, U_LN, U_TL, U_SLM, U_SMM, U_SINST, U_N };   // (the shadow program's own uniforms come last: ids >= U_SLM exist only there)
+static const char* const UNAME[U_N] = {"m", "fog", "lit", "sd", "ey", "tm", "lm", "sm", "ss", "mm", "gt", "rm", "rmo", "inst", "tw", "pj[0]", "gp[0]", "lse", "wsn", "hcl", "mkp", "mvp", "nrc", "lam", "lsu", "lmo", "sdn", "tl", "lm", "mm", "inst"};
+static const unsigned char UKIND[U_N] = {16, 3, 1, 3, 3, 1, 16, 0, 1, 16, 1, 0, 3, 1, 1, 4, 4, 3, 1, 3, 3, 16, 3, 3, 3, 3, 3, 1, 16, 16, 1};   // 16 mat4 | 4 array of 16 vec4 | 3 vec3 | 1 float | 0 int (sampler)
 enum { V_T0, V_T1, V_T2, V_T3, V_T4, V_T6, V_T7, V_T8, V_T9, V_T10, V_T11, V_LEAF, V_SH, V_SHLEAF, V_N };   // V_T<n> = tx n | V_LEAF = tx 0 with the alpha test (leaf cards) | shadow casters without / with the alpha test
 struct Prog { GLuint p; GLint loc[U_N]; unsigned dirty; };
 static_assert(U_N <= 32, "dirty mask is 32 bits"); static const unsigned U_ALL = (1u << U_N) - 1;   // dirty bits only for the U_N real uniforms
@@ -2312,6 +2312,7 @@ static void hammerAct() {
   } else if (a == 6) { int mk = matK(p.type, p.tier); hlFlash(p, HLR); demolish(hIdx); hIdx = -1; sfx(31 + mk); }
 }
 static bool wpStep(float dt, bool att, float mv); static void wpClear(); static float bmHurt = 9.f;   // what he holds: see «weapons and tools in the hands»; bmHurt: how long ago an explosion hurt the player
+static int wpHeld();
 static void act();   // harvesting: defined after the plant runtime (it needs the models' trunks)
 static void t3Step(float dt);   // the loose pieces of the big stone: defined with its mesh
 static void useAct();   // the «Использовать» button: a door, a drink
@@ -2351,7 +2352,7 @@ struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vecto
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
   int nL = 0, lr[3][6] = {}; GLuint lbo = 0;   // the lighter versions of him (5900, 2560 and 1000 triangles instead of 53000): lists of indices into the same vertices, [first, count] for the skin, the eyes and the shorts
-  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
+  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uTl = -1, uOfe = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
   int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, cr = -1, crw = -1, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
@@ -2547,7 +2548,7 @@ static void plyLoad() {
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
     "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=((b>hq.x-.5&&b<hq.y+.5)||(b>hq.z-.5&&b<hq.w+.5))?bw[i]:0.;hw+=(b<10.5&&p.y>hy.x)?bw[i]:0.;hw+=((b>14.5&&b<15.5)||(b>41.5&&b<42.5))&&p.y>hy.y?bw[i]:0.;}vh=hw*hid;"   // first person: the spine, chest, neck and head are cut away in the fragment shader (only the arms from the shoulders, the hips and the legs stay)
     "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);vz=gl_Position.z*.5+.5;vl=lm*vec4(ya.x*pp.x+ya.y*pp.z+of.x,pp.y+of.y,-ya.y*pp.x+ya.x*pp.z+of.z,1.);}";
-  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;uniform float hid;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
+  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;uniform float hid;uniform float tl;uniform vec3 ofe;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
     "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
     "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"
@@ -2555,11 +2556,11 @@ static void plyLoad() {
     "void main(){if(vh>.5||(hid>.5&&!gl_FrontFacing))discard;if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
     "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0065+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
     "vec3 amb=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt);"
-    "vec3 c=col*(amb+e4.z*dif*sh*sc+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt);c*=mix(vec3(1.),vec3(1.,.78,.58),e4.w*.8);gl_FragColor=vec4(c,1.);}";
+    "vec3 c=col*(amb+e4.z*dif*sh*sc+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt);c*=mix(vec3(1.),vec3(1.,.78,.58),e4.w*.8);if(tl>.001){float q=max(0.,vz*2.-1.);c+=col*vec3(1.7,1.,.45)*(.45+.55*max(0.,dot(n,normalize(vec3(-ofe.x,.3,-ofe.z)+1e-4))))*tl*mix(.12,1.,e4.y)*(1.-smoothstep(6.,23.,q))*1.5/(1.+q*q*.05);}gl_FragColor=vec4(c,1.);}";
   ply.prog = glCreateProgram(); glAttachShader(ply.prog, sh(GL_VERTEX_SHADER, vs)); glAttachShader(ply.prog, sh(GL_FRAGMENT_SHADER, fs));
   glBindAttribLocation(ply.prog, 0, "p"); glBindAttribLocation(ply.prog, 1, "n"); glBindAttribLocation(ply.prog, 2, "bi"); glBindAttribLocation(ply.prog, 3, "bw"); glLinkProgram(ply.prog);
   ply.uMvp = glGetUniformLocation(ply.prog, "mvp"); ply.uBn = glGetUniformLocation(ply.prog, "bn[0]"); ply.uCol = glGetUniformLocation(ply.prog, "col");
-  ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uE4 = glGetUniformLocation(ply.prog, "e4"); ply.uSc = glGetUniformLocation(ply.prog, "sc"); ply.uShm = glGetUniformLocation(ply.prog, "shm"); ply.uSs = glGetUniformLocation(ply.prog, "ss");
+  ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uE4 = glGetUniformLocation(ply.prog, "e4"); ply.uTl = glGetUniformLocation(ply.prog, "tl"); ply.uOfe = glGetUniformLocation(ply.prog, "ofe"); ply.uSc = glGetUniformLocation(ply.prog, "sc"); ply.uShm = glGetUniformLocation(ply.prog, "shm"); ply.uSs = glGetUniformLocation(ply.prog, "ss");
   ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); ply.uHp = glGetUniformLocation(ply.prog, "hp"); ply.uHq = glGetUniformLocation(ply.prog, "hq"); ply.uHy = glGetUniformLocation(ply.prog, "hy"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
   ply.ready = true; plyInfo(ply.nV, ply.nI, ply.nB, nC);
@@ -2609,6 +2610,7 @@ static void plyBones(float* out, const PlyAn* an = 0) {   // 2 vec4 per bone: sk
     out[i*8 + 4] = Gt[i*3] + r[0]; out[i*8 + 5] = Gt[i*3 + 1] + r[1]; out[i*8 + 6] = Gt[i*3 + 2] + r[2]; out[i*8 + 7] = 0.f;
   }
 }
+static float torchW = 0.f;   // how much light the torch in the hands gives to the world now
 struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows, hide; };   // light on the model: the same numbers the world shader works out from the sun
 static float shLM[16];
 static bool frBall(float x, float y, float z, float r);
@@ -2621,7 +2623,7 @@ static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, co
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16];
   if (flat) { float kx = ld[0]/ld[1], kz = ld[2]/ld[1], Sh[16] = {1,0,0,0, -kx,0,-kz,0, 0,0,1,0, kx*oy,oy + .02f,kz*oy,1}, B[16]; mul(B, VP, Sh); mul(M, B, Mo); } else mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
-  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), wpOn ? 64.f : hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); glUniform1f(ply.uTl, torchW); glUniform3f(ply.uOfe, ox - px, 0.f, oz - pz); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), wpOn ? 64.f : hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, lod < 0 ? ply.ibo : ply.lbo); const int* rg = lod < 0 ? ply.rng : ply.lr[lod];
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
@@ -4656,11 +4658,11 @@ static void act() {
   bool node = ty == 1 || ty == 5 || ty == 6, tierDown = node && (bc->hp[bi] - 1) % 3 == 0;
   if (node) { t3Knock(bc, bi, o, d, bt); bc->c[bc->cell[bi]].dirty = true; shDirty = true; }
   if (--bc->hp[bi] <= 0) { last = true; bc->t[bi] = 60; bc->dead++; deadList.push_back(DeadRef{bc, bi}); bc->c[bc->cell[bi]].dirty = true; shDirty = true; dmFell(bc->x[bi], bc->z[bi], kd == 0 || kd == 3); if (kd == 0 || kd == 3) fellStart(bc, bi); }
-  int m = bonus ? 2 : 1;
-  if (kd == 0 || kd == 3) { wood += 10*m; note(bonus ? 2 : 1, 0, 10*m); }
+  int m = bonus ? 2 : 1, hw = wpHeld(); const float tk = hw == 16 ? .6f : hw == 17 ? .3f : 1.f; auto part = [&](int n) { return (int)ceilf(n*tk - .01f); };   // 16 the rock, 17 the torch: less than with a real tool
+  if (kd == 0 || kd == 3) { int n = part(10*m); wood += n; note(bonus ? 2 : 1, 0, n); }
   else if (kd == 2) { thirst = fminf(100.f, thirst + 22); note(3, 0, 22); }
   else if (node) {   // every level broken off gives a bonus
-    int got = (ty == 1 ? 10 : 8)*m + (tierDown ? (ty == 1 ? 14 : 12) : 0); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
+    int got = part((ty == 1 ? 10 : 8)*m + (tierDown ? (ty == 1 ? 14 : 12) : 0)); (ty == 1 ? stone : ty == 5 ? mOre : sOre) += got;
     note(bonus ? 2 : 1, ty == 1 ? 1 : ty == 5 ? 5 : 6, got); if (tierDown && !last) sfx(10);
   }
   if (last && ty < 20) sfx(10); sfx(bonus ? (ty >= 20 ? 8 : 9) : ty < 20 ? 3 : kd == 2 ? 6 : kd == 1 ? 50 : 2);   // 10 the rock breaks; the blow itself: 2 axe in wood, 3 pick on a rock, 6 cactus, 50 a bush; 8 right on the red X, 9 on the star (instead of the usual one)
@@ -5130,6 +5132,8 @@ static void seaMirror(const float* P, float cxp, float cyp, float czp, const flo
 // A clip holds the hands (49 bones, in the axes of the body), the thing (in the axes of the eye), a little movement of the camera and the moving parts (bolt, magazine, drum ...). Everything is brought into the axes of the eye and drawn in front of the world
 // (a small slice of the depth range), one call for the arms and one for the thing. What a clip does to the game hangs on its events: the blow lands at "hit", the bullet leaves at "shot", the rounds are in at "magin" ----
 EM_JS(int, wpSel, (), { return window.NOWP ? 0 : window.WPS | 0; });   // what he holds: the number in the list WPL of the page (0: nothing with a model); test hook: window.NOWP = 1 takes the old blow without a model
+static int wpHeld() { return wpSel(); }
+EM_JS(void, torchNote, (float v), { if (window.torchSnd) window.torchSnd(v); });   // how loud the torch burns
 EM_JS(int, wpBytes, (int i), { var a = window.WPB && window.WPB[i]; return a && a.byteLength ? a.byteLength : 0; });
 EM_JS(void, wpCopy, (int i, unsigned char* d), { HEAPU8.set(new Uint8Array(window.WPB[i]), d); window.WPB[i] = 1; });
 EM_JS(int, wpTexUp, (int id, int i, int k), { var t = window.WPT && window.WPT[i]; if (!t || !t[k]) return 0; var g = GLctx; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, GL.textures[id]); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, t[k]); if (t[k].close) t[k].close(); t[k] = 0;
@@ -5141,10 +5145,10 @@ EM_JS(void, wpNote, (int it, int ev), { if (window.wpEvent) window.wpEvent(it, e
 EM_JS(void, impNote, (int mat, float d), { if (window.wpImpact) window.wpImpact(mat, d); });   // a bullet hits something: what, how far
 EM_JS(void, dmgNote, (int dmg, int part, int left, float d, int melee), { if (window.dmgShow) window.dmgShow(dmg, part, left, d, melee); });   // a figure was hit: how hard, where (0 body, 1 head, 2 arm, 3 leg), what is left
 EM_JS(void, wpDbg, (int it, int clip, float t, int mag, float aim, int shots, float pu, float ms), { window.WPD = [it, clip, t, mag, aim, shots, pu, ms]; });   // test hook (only while window.PCD is set)
-static const int WPN = 16, WPB = 49;
-enum { W_NONE, W_SAXE, W_IAXE, W_SPICK, W_IPICK, W_WSPEAR, W_SSPEAR, W_PESH, W_REV, W_DVU, W_BER, W_KAL, W_RL, W_BANG, W_SATCH, W_C4 };   // the order of WPL in the page
-enum { K_IDLE, K_RUN, K_DRAW, K_FIRE, K_FIRE2, K_AIM, K_AFIRE, K_AFIRE2, K_RELOAD, K_HIT1, K_HIT2, K_MISS1, K_MISS2, K_AIMIN, K_THROW, K_PLANT, K_LOW, K_RUNE, K_EMPTY, K_N };   // the order of CLIPS and EVS in the packer
-enum { E_SHOT, E_NEXT, E_READY, E_GRAB, E_MAGOUT, E_MAGIN, E_BOLT, E_BOLT2, E_OPEN, E_EJECT, E_SHELL, E_SHUT, E_LOADED, E_DROP, E_SWING, E_HIT, E_REL, E_SLIDE, E_DOWN, E_STRIKE, E_LIT, E_FLICK, E_PULL, E_B1, E_B2, E_B3, E_SLAM, E_PLANT, E_DRY = 40 };
+static const int WPN = 20, WPB = 49;
+enum { W_NONE, W_SAXE, W_IAXE, W_SPICK, W_IPICK, W_WSPEAR, W_SSPEAR, W_PESH, W_REV, W_DVU, W_BER, W_KAL, W_RL, W_BANG, W_SATCH, W_C4, W_ROCK, W_TORCH, W_PLAN, W_MALLET };   // the order of WPL in the page
+enum { K_IDLE, K_RUN, K_DRAW, K_FIRE, K_FIRE2, K_AIM, K_AFIRE, K_AFIRE2, K_RELOAD, K_HIT1, K_HIT2, K_MISS1, K_MISS2, K_AIMIN, K_THROW, K_PLANT, K_LOW, K_RUNE, K_EMPTY, K_IDLEL, K_RUNL, K_HITL, K_MISSL, K_LIGHT, K_EXT, K_BUILD, K_N };   // the order of CLIPS and EVS in the packer
+enum { E_SHOT, E_NEXT, E_READY, E_GRAB, E_MAGOUT, E_MAGIN, E_BOLT, E_BOLT2, E_OPEN, E_EJECT, E_SHELL, E_SHUT, E_LOADED, E_DROP, E_SWING, E_HIT, E_REL, E_SLIDE, E_DOWN, E_STRIKE, E_LIT, E_FLICK, E_PULL, E_B1, E_B2, E_B3, E_SLAM, E_PLANT, E_SCRATCH, E_WHOOSH, E_PAT, E_OUT, E_SMOKE, E_SNAP, E_BUILD, E_TOSS, E_SWING2, E_CATCH, E_DRY = 40 };
 struct WpClip { bool has = false, loop = false; float dur = 1.f; int nF = 0, nC = 0; vector<unsigned char> parts; struct Ev { float t; int id; }; vector<Ev> ev; struct Hid { int p; float a, b; }; vector<Hid> hid; vector<short> d;
   float at(int id, float def) const { for (const Ev& e : ev) if (e.id == id) return e.t; return def; } };
 struct WpIt { bool ok = false, up = false; GLuint vbo = 0, ibo = 0, tex[2] = {0, 0}; int nV = 0, nI = 0, nP = 0, nM = 0; float sh[3], tip[3], muz[2][3]; vector<float> rest; WpClip c[K_N]; };
@@ -5155,8 +5159,11 @@ static int wpMag[WPN] = {};   // wpCam: what the clip does to the camera (up, le
 struct GunD { int mag; bool aut; float dmg, vel, grav; int pel; float hip, aim, up, side, build; };   // rounds, automatic, damage of one bullet, m/s, how fast it drops, pellets, spread from the hip and aimed (degrees), how the shot lifts and turns the view (degrees), what it does to a building of wood (points)
 static const GunD GUN[6] = {{10, false, 40.f, 300.f, 9.8f, 1, 2.2f, .35f, 1.5f, .5f, .5f}, {6, false, 50.f, 290.f, 9.8f, 1, 2.4f, .4f, 2.3f, .6f, .6f}, {2, false, 11.f, 225.f, 12.f, 16, 4.1f, 2.9f, 4.6f, 1.3f, .25f}, {16, false, 55.f, 420.f, 9.8f, 1, 2.6f, .12f, 1.5f, .55f, .8f}, {30, true, 50.f, 375.f, 9.8f, 1, 2.8f, .25f, 1.15f, .62f, .7f}, {1, false, 0.f, 34.f, 1.6f, 1, .9f, .25f, 3.2f, .6f, 0.f}};   // the pistol, the revolver, the double barrel, the long rifle, the Kalashnikov, the launcher
 static inline bool isGun(int i) { return i >= W_PESH && i <= W_RL; }
-static inline bool isMelee(int i) { return i >= W_SAXE && i <= W_SSPEAR; }
 static inline bool isSpear(int i) { return i == W_WSPEAR || i == W_SSPEAR; }
+static inline bool isTool(int i) { return (i >= W_SAXE && i <= W_IPICK) || i == W_ROCK || i == W_TORCH; }   // what one harvests with
+static inline bool isMelee(int i) { return isTool(i) || isSpear(i); }
+static inline bool isHit(int clip) { return (clip >= K_HIT1 && clip <= K_MISS2) || clip == K_HITL || clip == K_MISSL; }
+static bool torchOn = false; static float torchT = 0.f, torchK = 0.f; static const float TFL[3] = {0.f, .447f, .002f};   // the torch burns; since when; how strong the fire is now; where on the torch it is
 static inline bool isBomb(int i) { return i >= W_BANG && i <= W_C4; }
 static void wpUpload(GLuint& vbo, GLuint& ibo, const unsigned char* v, int nv, const unsigned char* i, int ni) { glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, nv, v, GL_STATIC_DRAW); glGenBuffers(1, &ibo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); glBufferData(GL_ELEMENT_ARRAY_BUFFER, ni, i, GL_STATIC_DRAW); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, streamVbo); }
 static bool wpArms() {
@@ -5365,42 +5372,60 @@ static void thrStep(float dt) {   // once a step
 }
 static const float SPEARR = 3.4f, TOOLR = 3.1f;
 static int wpAim3(float& t, int& part, NChunk*& bc, int& bi) {   // what a blow would reach: 1 a figure, 2 a piece (part: which), 3 a tree / a boulder, 0 nothing
-  float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}, R = wp.it >= W_WSPEAR ? SPEARR : TOOLR, bt; int kind = 0; t = R; if (ugDeep(py)) return 0; if (pickNode(o, d, R, bc, bi, bt)) { t = bt; kind = 3; }
+  float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}, R = isSpear(wp.it) ? SPEARR : TOOLR, bt; int kind = 0; t = R; if (ugDeep(py)) return 0; if (pickNode(o, d, R, bc, bi, bt)) { t = bt; kind = 3; }
   { float q = t; int k = strikePick(q); if (k >= 0) { t = q; part = k; kind = 2; } } { int pt; float q; int b = botRay(o, d, t, q, pt); if (b >= 0) { t = q; part = b*4 + pt; kind = 1; } } return kind;
 }
 static void wpBlow() {   // the blow lands
-  static const float DM[7] = {0.f, 22.f, 28.f, 20.f, 26.f, 30.f, 40.f}; float t; int part = 0, bi = -1; NChunk* bc = 0; int k = wpAim3(t, part, bc, bi); if (!k) return; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, p[3] = {px + d[0]*t, py + eyeH() + d[1]*t, pz + d[2]*t};
-  if (k == 1) { ShotHit h = {t, 1, part/4, part & 3, 9, {-d[0], -d[1], -d[2]}}; shotMark(h, p, d, true, true); botHit(part/4, part & 3, DM[wp.it], t, true, d); return; }
-  if (wp.it < W_WSPEAR) { act(); return; }
+  if (wp.it == W_MALLET) { hammerAct(); return; }   // (what the ring of the mallet is set to)
+  static const float DM[WPN] = {0.f, 22.f, 28.f, 20.f, 26.f, 30.f, 40.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 16.f, 12.f}; float t; int part = 0, bi = -1; NChunk* bc = 0; int k = wpAim3(t, part, bc, bi); if (!k) return; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, p[3] = {px + d[0]*t, py + eyeH() + d[1]*t, pz + d[2]*t};
+  if (k == 1) { ShotHit h = {t, 1, part/4, part & 3, 9, {-d[0], -d[1], -d[2]}}; shotMark(h, p, d, true, true); botHit(part/4, part & 3, DM[wp.it] + (wp.it == W_TORCH && torchOn ? 8.f : 0.f), t, true, d); return; }
+  if (isTool(wp.it)) { act(); return; }
   if (k == 2) { strikePc(part, t); return; } int ty = bc->type[bi]; ShotHit h = {t, ty >= 20 ? 4 : 5, bi, 0, ty >= 20 ? 1 : 2, {-d[0], -d[1], -d[2]}}; shotMark(h, p, d, true, false); sfx(ty >= 20 ? 28 : 29);
 }
+static void torchAt(float* w) { float e[3]; qrot(wp.cur.it, TFL, e); for (int k = 0; k < 3; k++) e[k] += wp.cur.it[4 + k]; wpEyeOut(e, w); }   // where the fire is in the world
+static void torchPuff(int n) { float w[3]; torchAt(w); static const float C[3] = {.34f, .33f, .32f}; for (int i = 0; i < n; i++) puffOne(w[0] + (rnd() - .5f)*.03f, w[1] + .02f + .03f*i, w[2] + (rnd() - .5f)*.03f, (rnd() - .5f)*.12f, .28f + .2f*rnd(), (rnd() - .5f)*.12f, .03f, .17f, .32f, .9f + .6f*rnd(), C, -.15f); }
+static void torchSpark(int n) { float w[3]; torchAt(w); static const float C[3] = {2.8f, 1.7f, .6f}; for (int i = 0; i < n; i++) puffOne(w[0], w[1], w[2], (rnd() - .5f)*1.6f, .3f + 1.3f*rnd(), (rnd() - .5f)*1.6f, .012f, .005f, 1.f, .18f + .22f*rnd(), C, 3.5f); }
 static void wpEvent(int e) {
   wpNote(wp.it, e); int m = isGun(wp.it) ? GUN[wp.it - W_PESH].mag : 0;
+  if (wp.it == W_TORCH) { if (e == E_LIT) { torchOn = true; torchT = 0.f; } else if (e == E_OUT) torchOn = false; else if (e == E_SMOKE) torchPuff(5); else if (e == E_SCRATCH) torchSpark(14); else if (e == E_HIT && torchOn) torchSpark(8); return; }
+  if (wp.it == W_PLAN) { if (e == E_BUILD) place(); return; }
   if (e == E_REL) thrGo(wp.clip == K_LOW ? 1 : 0); else if (e == E_PLANT) thrGo(2); else if (e == E_SHOT) wpShot(); else if (wp.clip == K_RELOAD && (e == E_MAGIN || e == E_LOADED || e == E_SHELL)) wpMag[wp.it] += amTake(wp.it, m - wpMag[wp.it]);
 }
 static void wpClear() { buls.clear(); holes2.clear(); hole2At = 0; thr.clear(); booms.clear(); shkA = bmL = 0.f; }
 static float wpPace() {   // how fast the clip of a tool or a spear runs: the wind-up and the way back are seen, the blow itself stays quick; the next blow waits for the end of this one (the guns keep their own pace)
-  static const float P[3][3] = {{.78f, 1.f, .8f}, {.8f, 1.f, .84f}, {.55f, .6f, .68f}};   // an axe, a pickaxe, a spear: the wind-up, the blow, the way back
-  if (!isMelee(wp.it)) return 1.f; const WpClip& c = wpI[wp.it].c[wp.clip]; int k = isSpear(wp.it) ? 2 : wp.it >= W_SPICK ? 1 : 0;
-  if (k == 2 && wp.clip >= K_HIT1 && wp.clip <= K_MISS2 && wp.t >= wp.hitT && wp.t < wp.hitT + .07f) return .35f;   // (the spear stays in for a moment)
-  if (wp.clip >= K_HIT1 && wp.clip <= K_MISS2) return P[k][wp.t < c.at(E_SWING, .25f) ? 0 : wp.t < wp.hitT + .02f ? 1 : 2];
-  if (wp.clip == K_THROW) return wp.t < c.at(E_REL, .25f) ? .6f : .8f; return wp.clip == K_DRAW || wp.clip == K_AIMIN ? .78f : 1.f;
+  static const float P[5][3] = {{.78f, 1.f, .8f}, {.8f, 1.f, .84f}, {.55f, .6f, .68f}, {.9f, 1.f, .9f}, {.9f, 1.f, .9f}};   // an axe (and the torch), a pickaxe, a spear, the rock, the mallet: the wind-up, the blow, the way back
+  if (!isMelee(wp.it) && wp.it != W_MALLET) return 1.f; const WpClip& c = wpI[wp.it].c[wp.clip]; int k = isSpear(wp.it) ? 2 : wp.it == W_ROCK ? 3 : wp.it == W_MALLET ? 4 : wp.it == W_SPICK || wp.it == W_IPICK ? 1 : 0;
+  if (k == 2 && isHit(wp.clip) && wp.t >= wp.hitT && wp.t < wp.hitT + .07f) return .35f;   // (the spear stays in for a moment)
+  if (isHit(wp.clip)) return P[k][wp.t < c.at(E_SWING, .25f) ? 0 : wp.t < wp.hitT + .02f ? 1 : 2];
+  if (wp.clip == K_THROW) return wp.t < c.at(E_REL, .25f) ? .6f : .8f; return (wp.clip == K_DRAW && k < 3) || wp.clip == K_AIMIN ? .78f : 1.f;
+}
+static float planK = 0.f;   // how far down the plan is held: he must see where he builds
+static void torchStep(float dt) {   // the fire: it grows, flickers, goes out under water
+  if (torchOn && py + eyeH()*.6f < WL && !ugDeep(py) && hgt(px, pz) < WL) { torchOn = false; torchPuff(4); wpNote(W_TORCH, E_OUT); }
+  torchT += dt; torchK += ((torchOn ? 1.f : 0.f) - torchK)*(1.f - expf(-(torchOn ? 7.f : 14.f)*dt)); if (torchK < .004f) torchK = 0.f; static float last = -1.f; float v = torchOn && !invOpen ? 1.f : torchOn ? .5f : 0.f; if (v != last) torchNote(last = v);
+  if (torchOn && wp.it == W_TORCH) { static float s = 0.f; if ((s += dt*5.f) > 1.f) { s -= 1.f; float w[3]; torchAt(w); static const float C[3] = {2.4f, 1.1f, .35f}; puffOne(w[0], w[1] + .05f, w[2], (rnd() - .5f)*.3f, .5f + .5f*rnd(), (rnd() - .5f)*.3f, .012f, .006f, .9f, .35f + .35f*rnd(), C, -.4f); } }   // sparks
 }
 static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the blow belongs to what he holds
   bool up = slp == 0 && !invOpen && emote == 0, edge = att && !wp.was; wp.was = att; int want = slp != 0 || emote ? 0 : invOpen ? wp.it : wpSel(); if (!buls.empty() || !holes2.empty()) bulStep(dt); thrStep(dt);
   if (!want && wp.gone && wp.it && up && (wp.clip == K_THROW || wp.clip == K_PLANT || wp.clip == K_LOW) && wp.t < wpI[wp.it].c[wp.clip].dur) want = wp.it;   // the last one was thrown: the hand finishes its movement
-  if (want != wp.it) { wp.it = 0; if (want && wpLoad(want)) { wp.it = want; wp.any = false; wp.aim = false; wp.aimK = 0.f; wp.q = 0.f; wp.blow = false; wp.clip = -1; wp.gone = false; wpPlay(K_DRAW, 0.f); wp.heat = 0.f; } }
+  if (want != wp.it) { wp.it = 0; torchOn = false; if (want && wpLoad(want)) { wp.it = want; wp.any = false; wp.aim = false; wp.aimK = 0.f; wp.q = 0.f; wp.blow = false; wp.clip = -1; wp.gone = false; wpPlay(K_DRAW, 0.f); wp.heat = 0.f; } }
   static int hi = -1, hm = -1, ha = -1, hb = -1; const WpIt& I = wpI[wp.it]; const int it = wp.it; bool gun = isGun(it);
   { float k = expf(-30.f*dt), a = wp.rp*(1.f - k), b = wp.ry*(1.f - k); wp.rp -= a; wp.ry -= b; pitch = fminf(pitch + a, 1.45f); yaw += b; wp.rb += a*.55f; if ((wp.rbT += dt) > .13f) { float c = wp.rb*(1.f - expf(-7.f*dt)); wp.rb -= c; pitch -= c; } wp.heat = fmaxf(0.f, wp.heat - dt*1.6f); wp.fl = fmaxf(0.f, wp.fl - dt*16.f); if (!att) wp.run = 0; }   // the recoil: the view jumps up, half of it comes back by itself
-  if (!it) { if (hi != 0) { hi = 0; gunHud(0, 0, 0, 0, 0); } wp.ms = 0.f; wpCam[0] = wpCam[1] = 0.f; wp.aim = false; wp.aimK = fmaxf(0.f, wp.aimK - dt*7.f); return want != 0 && !isMelee(want); }   // (a tool whose model is still on its way strikes as it is)
-  const WpClip* c = &I.c[wp.clip]; float t0 = wp.t; wp.t += dt*wp.sp*wpPace(); wp.bl = fminf(1.f, wp.bl + dt/wp.blD); bool loop = c->loop;
+  if (!it) { if (hi != 0) { hi = 0; gunHud(0, 0, 0, 0, 0); } wp.ms = 0.f; wpCam[0] = wpCam[1] = 0.f; wp.aim = false; wp.aimK = fmaxf(0.f, wp.aimK - dt*7.f); torchStep(dt); return want != 0 && !isMelee(want) && want != W_PLAN && want != W_MALLET; }   // (a tool whose model is still on its way strikes as it is)
+  torchStep(dt); planK += ((it == W_PLAN && gh.on ? 1.f : 0.f) - planK)*(1.f - expf(-9.f*dt)); const WpClip* c = &I.c[wp.clip]; float t0 = wp.t; wp.t += dt*wp.sp*wpPace(); wp.bl = fminf(1.f, wp.bl + dt/wp.blD); bool loop = c->loop;
   if (!loop) { while (wp.evI < (int)c->ev.size() && c->ev[wp.evI].t <= wp.t) { int e = c->ev[wp.evI++].id, cl = wp.clip; wpEvent(e); if (wp.clip != cl) break; } if (wp.blow && t0 < wp.hitT && wp.t >= wp.hitT) { wp.blow = false; wpBlow(); } }
-  float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*(isMelee(it) ? .97f : .9f))); bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : 0, mx = gun ? GUN[it - W_PESH].mag : 0;
-  if (gk(22) && up) { if (gun) wp.aim = !wp.aim; else if (isSpear(it) && (loop || wp.aim || wp.clip == K_AIMIN)) { wp.aim = !wp.aim; if (wp.aim) wpPlay(K_AIMIN, .1f); } } bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
+  float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*(isMelee(it) ? .97f : .9f))); static bool tq = false; const bool lit = it == W_TORCH && torchOn;
+  if (it == W_PLAN || it == W_MALLET) fr_ = loop ? 0.f : wp.clip == K_DRAW ? c->at(E_GRAB, .05f) + .28f : wp.clip == K_BUILD ? .42f : c->dur*.95f;   // (he need not wait for the end of a flourish)
+  if (wp.clip == K_LIGHT) fr_ = c->at(E_WHOOSH, .34f) + .3f; else if (wp.clip == K_EXT) fr_ = c->at(E_OUT, .65f) + .2f;
+  bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : lit, mx = gun ? GUN[it - W_PESH].mag : 0; if (it != W_TORCH) tq = false;
+  if (gk(22) && up) { if (gun) wp.aim = !wp.aim; else if (it == W_TORCH) tq = true; else if (isSpear(it) && (loop || wp.aim || wp.clip == K_AIMIN)) { wp.aim = !wp.aim; if (wp.aim) wpPlay(K_AIMIN, .1f); } } bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
   bool aiming = wp.aim && wp.clip != K_RELOAD && wp.clip != K_DRAW && wp.clip != K_THROW; wp.aimK += fminf(fmaxf((aiming ? 1.f : 0.f) - wp.aimK, -dt*6.5f), dt*6.5f);
   if (edge) wp.q = isMelee(it) ? .4f : .22f; else wp.q = fmaxf(0.f, wp.q - dt);
   if (up && freeN) {
     if (wp.gone && !loop) { wp.gone = false; wpPlay(K_DRAW, .12f); }   // the next one
+    else if (it == W_TORCH && tq) { tq = false; if (torchOn) wpPlay(K_EXT, .12f); else if (py + eyeH()*.6f < WL && !ugDeep(py) && hgt(px, pz) < WL) hintTo("В воде факел не зажечь"); else wpPlay(K_LIGHT, .12f); }
+    else if (it == W_PLAN) { if ((att || wp.q > 0.f) && cd <= 0.f) { wp.q = 0.f; cd = .4f; if (ugDeep(py)) sfx(5); else if (gh.on && gh.ok) wpPlay(K_BUILD, .07f); else place(); } }   // (place() says why it does not fit)
+    else if (it == W_MALLET) { if ((att || wp.q > 0.f) && cd <= 0.f) { wp.q = 0.f; bool good = hIdx >= 0 && hIdx < (int)pcs.size() && hOk && gk(20) > 0; wp.hitT = I.c[K_HIT1].at(E_HIT, .28f); wp.blow = true; wpPlay(good ? K_HIT1 : K_MISS1, .08f); } }
     else if (isBomb(it)) { if (wp.q > 0.f) { wp.q = 0.f; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}; ShotHit h; bool wall = shotRay(o, d, 2.1f, h) && (h.kind == 2 || h.kind == 5 || h.kind == 6) && h.n[1] < .6f; wpPlay(wall && I.c[K_PLANT].has ? K_PLANT : I.c[K_LOW].has && pitch < -.45f ? K_LOW : K_THROW, .08f); } }
     else if (isSpear(it) && wp.aim) { if (edge || wp.q > 0.f) { wp.q = 0.f; wpPlay(K_THROW, .05f); } }
     else if (gun) { const GunD& G = GUN[it - W_PESH]; bool go = G.aut ? att : wp.q > 0.f;
@@ -5408,17 +5433,17 @@ static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the b
       else if (edge && !mag && G.pel > 0) { wpNote(it, E_DRY); wp.q = 0.f; hintTo("Нет патронов"); }
       else if (go && mag > 0 && G.pel > 0) { bool two = it == W_DVU && mag == 1; wpPlay(wp.aim ? (two ? K_AFIRE2 : K_AFIRE) : (two ? K_FIRE2 : K_FIRE), .03f); wp.q = 0.f; } }
     else if (isMelee(it) && (att || wp.q > 0.f) && cd <= 0.f) { float t; int part = 0, bi = -1; NChunk* bc = 0; int k = wpAim3(t, part, bc, bi); wp.q = 0.f;
-      if (!k && it < W_WSPEAR && hgt(px - sinf(yaw)*3.f, pz - cosf(yaw)*3.f) < -.2f && !ugDeep(py)) { act(); return true; }   // at the water he drinks
-      bool two = (wp.combo++ & 1) != 0; int hc = two && I.c[K_HIT2].has ? K_HIT2 : K_HIT1, mc = two && I.c[K_MISS2].has ? K_MISS2 : K_MISS1; wp.hitT = I.c[hc].at(E_HIT, .35f); wp.blow = true; wpPlay(k ? hc : mc, .1f); } }
-  c = &I.c[wp.clip]; int base = aiming && I.c[K_AIM].has ? K_AIM : run ? K_RUN : K_IDLE; if (c->loop ? wp.clip != base : wp.gone ? wp.t >= c->dur : (wp.t >= c->dur || (freeN && run && wp.clip != K_RELOAD && wp.t > fr_ + .1f))) wpPlay(base, c->loop ? .17f : .15f); else if (!c->loop && (wp.clip == K_FIRE || wp.clip == K_FIRE2 || wp.clip == K_AFIRE || wp.clip == K_AFIRE2) && (wp.clip >= K_AFIRE) != aiming && freeN) wpPlay(base, .17f);
-  int busy = wp.clip == K_RELOAD ? 1 : 0; mag = gun ? wpMag[it] : 0; if (hi != it || hm != mag || ha != (int)wp.aim || hb != busy) { hi = it; hm = mag; ha = wp.aim; hb = busy; gunHud(it, mag, mx, wp.aim, busy); }
+      if (!k && isTool(it) && hgt(px - sinf(yaw)*3.f, pz - cosf(yaw)*3.f) < -.2f && !ugDeep(py)) { act(); return true; }   // at the water he drinks
+      bool two = (wp.combo++ & 1) != 0; int hc = lit ? K_HITL : two && I.c[K_HIT2].has ? K_HIT2 : K_HIT1, mc = lit ? K_MISSL : two && I.c[K_MISS2].has ? K_MISS2 : K_MISS1; wp.hitT = I.c[hc].at(E_HIT, .35f); wp.blow = true; wpPlay(k ? hc : mc, .1f); } }
+  c = &I.c[wp.clip]; int base = aiming && I.c[K_AIM].has ? K_AIM : lit ? (run ? K_RUNL : K_IDLEL) : run ? K_RUN : K_IDLE; if (c->loop ? wp.clip != base : wp.gone ? wp.t >= c->dur : (wp.t >= c->dur || (freeN && run && wp.clip != K_RELOAD && wp.t > fr_ + .1f))) wpPlay(base, c->loop ? .17f : .15f); else if (!c->loop && (wp.clip == K_FIRE || wp.clip == K_FIRE2 || wp.clip == K_AFIRE || wp.clip == K_AFIRE2) && (wp.clip >= K_AFIRE) != aiming && freeN) wpPlay(base, .17f);
+  int busy = wp.clip == K_RELOAD ? 1 : 0; mag = gun ? wpMag[it] : lit; if (hi != it || hm != mag || ha != (int)wp.aim || hb != busy) { hi = it; hm = mag; ha = wp.aim; hb = busy; gunHud(it, mag, mx, wp.aim, busy); }
   {   // the hands lag a little behind the view and sway with the steps
     float dy = yaw - wp.ly, dp = pitch - wp.lp; if (fabsf(dy) > 1.f) dy = 0.f; wp.ly = yaw; wp.lp = pitch; float k = 1.f - expf(-10.f*dt), lim = .05f*(1.f - .75f*wp.aimK), e = 1.f/fmaxf(dt, .004f)*.016f; wp.swX += (fminf(fmaxf(dy*e*.9f, -lim), lim) - wp.swX)*k; wp.swY += (fminf(fmaxf(-dp*e*.9f, -lim), lim) - wp.swY)*k;
     float want2 = mv > .12f && !airS && !run ? (crK > .5f ? .6f : 1.f) : 0.f; wp.bobA += (want2 - wp.bobA)*(1.f - expf(-8.f*dt)); wp.bob += dt*(crK > .5f ? 5.5f : 8.f)*(want2 > 0.f ? 1.f : .5f); }
   if (pcDbg()) wpDbg(it, wp.clip, wp.t, mag, wp.aimK, wp.shots, pitch, wp.ms); return true;
 }
 // the arms and the thing: both in the axes of the eye; every corner hangs on up to four bones (the arms) or on one part (the thing)
-static GLuint wvProg = 0, wfProg = 0, wfVbo = 0; static GLint wvU[14], wfM = -1, wfL = -1;
+static GLuint wvProg = 0, wfProg = 0, wfVbo = 0, wtProg = 0, wtTex = 0; static GLint wtM = -1, wtF = -1, wtA = -1; static float torchM[3] = {0.f, 0.f, -1.f}, torchM2[3] = {0.f, 0.f, -1.f}, torchLe[3] = {0.f, 0.f, 0.f}; static GLint wvU[14], wfM = -1, wfL = -1;   // torchM: where the fire is, in the axes of the eye; torchLe: how it is blown aside
 static void wpInit() {
   const char* vs = "attribute vec3 p;attribute vec3 c;attribute vec4 bi;attribute vec4 bw;attribute vec2 tc;uniform mat4 mvp;uniform vec4 bn[98];uniform mat4 lm;uniform mat4 vw;varying vec3 vn;varying vec3 ve;varying vec2 uv;varying vec3 vl;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
@@ -5428,12 +5453,12 @@ static void wpInit() {
     "float up4(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
     "float sc1(vec2 u,float z){return z>up4(texture2D(sm,u))?0.:1.;}"
     "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"
-    "void main(){vec3 n=normalize(vn),b=col.rgb;float m=0.;if(col.a>.5){b=texture2D(t0,uv).rgb;m=texture2D(tg,uv).g;}"
+    "void main(){vec3 n=normalize(vn),b=col.rgb;float m=0.;vec3 gw=vec3(0.);if(col.a>.5){b=texture2D(t0,uv).rgb;vec4 mm=texture2D(tg,uv);m=mm.g;if(col.r>1.)gw=vec3(1.5,.5,.1)*mm.r*mm.r*(col.r-1.);}"
     "float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*dot(n,up),nt=e4.y,sh=1.;if(e4.w>.5&&vl.x>0.&&vl.x<1.&&vl.y>0.&&vl.y<1.&&vl.z<1.)sh=shb(vl.xy,vl.z-.0075);"
     "vec3 amb=(.2+.34*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt),L=e4.z*sh*sc;if(col.a<.5){dif=max((dl+.25)/1.25,0.);amb+=vec3(.05,.02,.01)*e4.x;}"
     "vec3 c=b*(amb*1.06+L*dif+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt),v=normalize(-ve),r=reflect(-v,n);float ru=dot(r,up),s=max(dot(r,ld),0.),fr=1.-max(dot(n,v),0.);fr*=fr;fr*=fr;"
     "vec3 env=mix(vec3(.16,.14,.11),vec3(.62,.72,.85),smoothstep(-.25,.35,ru))*mix(e4.x,.4,nt);c=mix(c,c*.55+(b*1.5+.03)*env*1.15,m*.85)+env*fr*(.05+.25*m)+L*(pow(s,mix(10.,40.,m))*(col.a<.5?.05:.05+1.1*m))*mix(vec3(1.),b*1.6+.1,m);"
-    "if(fl.w>.01){vec3 q=fl.xyz-ve;float k=length(q);c+=b*vec3(1.,.72,.38)*fl.w*(.35+.65*max(dot(n,q/k),0.))*1.6/(1.+k*k*9.);}gl_FragColor=vec4(c,1.);}";
+    "if(fl.w>.01){vec3 q=fl.xyz-ve;float k=length(q);c+=b*vec3(1.,.72,.38)*fl.w*(.35+.65*max(dot(n,q/k),0.))*1.6/(1.+k*k*9.);}gl_FragColor=vec4(c+gw,1.);}";
   wvProg = glCreateProgram(); glAttachShader(wvProg, sh(GL_VERTEX_SHADER, vs)); glAttachShader(wvProg, sh(GL_FRAGMENT_SHADER, fs)); glBindAttribLocation(wvProg, 0, "p"); glBindAttribLocation(wvProg, 1, "c"); glBindAttribLocation(wvProg, 2, "bi"); glBindAttribLocation(wvProg, 3, "bw"); glBindAttribLocation(wvProg, 4, "tc"); glLinkProgram(wvProg);
   static const char* N[14] = {"mvp", "bn[0]", "lm", "vw", "col", "ld", "up", "e4", "sc", "fl", "t0", "tg", "sm", "p"}; for (int k = 0; k < 13; k++) wvU[k] = glGetUniformLocation(wvProg, N[k]); glUseProgram(wvProg); glUniform1i(wvU[10], 0); glUniform1i(wvU[11], 15); glUniform1i(wvU[12], 1);
   // flashes, streaks and holes: one small program, the kind is in p.w
@@ -5446,16 +5471,21 @@ static void wpInit() {
     "if(k>2.5){if(r>1.)discard;float t=q.z;vec2 w=u*(1.7+.5*t)+q.w*vec2(1.7,2.9);float n=sin(w.x*2.1+q.w)*sin(w.y*2.6-q.w*2.)+.6*sin(w.x*4.7-w.y*3.9+q.w*5.)+.35*sin((w.x+w.y)*8.3+q.w*2.),e=1.-r*(.95+.25*t)+.17*n*(.5+t)-t*t*.95,a=smoothstep(0.,.3,e),h=e*1.5+.75-1.55*t+.1*n;"   // a ball of fire: q.z its age
     "vec3 c=mix(vec3(.15,.12,.1)*(.35+.65*li),vec3(.95,.27,.04),smoothstep(.05,.5,h));c=mix(c,vec3(1.,.72,.24),smoothstep(.4,.95,h));c=mix(c,vec3(1.,.97,.82),smoothstep(.95,1.5,h));gl_FragColor=vec4(c*a,a*(1.-.35*smoothstep(.5,1.2,h)));return;}"
     "if(r>1.)discard;float a=1.-smoothstep(.3,.5+.25*q.w,r),b=(1.-smoothstep(.45,1.,r))*.45;a=max(a*.92,b)*q.z;gl_FragColor=vec4(vec3(.05,.045,.04)*li*a,a);}");
+  // the fire of the torch: a picture out of 32 on a sheet that stands upright and faces the eye
+  wtProg = cProg("attribute vec4 p;attribute vec4 c;uniform mat4 m;varying vec4 q;void main(){q=c;gl_Position=m*vec4(p.xyz,1.);}",
+    "precision mediump float;varying vec4 q;uniform sampler2D t0;uniform float k;uniform float ka;void main(){vec3 a=texture2D(t0,q.xy).rgb,b=texture2D(t0,q.zw).rgb,c=mix(a,b,k)*min(1.,ka*1.3);float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*1.12,min(1.,l*.85));}");
+  wtM = glGetUniformLocation(wtProg, "m"); wtF = glGetUniformLocation(wtProg, "k"); wtA = glGetUniformLocation(wtProg, "ka"); glUseProgram(wtProg); glUniform1i(glGetUniformLocation(wtProg, "t0"), 0);
   wfM = glGetUniformLocation(wfProg, "m"); wfL = glGetUniformLocation(wfProg, "li"); glGenBuffers(1, &wfVbo);
 }
 static float wpEye[16];   // the projection of the hands
+static float torchNt = 0.f; static float torchLit() { return torchK*(.86f + .09f*sinf(torchT*9.1f) + .07f*sinf(torchT*23.3f + 1.f) + .04f*sinf(torchT*41.f))*(.06f + .94f*torchNt); }   // how much light it gives (by day only under a roof or under the ground, and there the shader leaves out what the sun lights)
 static void wpPose() {   // the pose for this frame (the camera of the clip is needed before the world is drawn)
   wpOn = false; wpCam[0] = wpCam[1] = 0.f; if (!wp.it || wp.clip < 0 || slp != 0 || emote || emK > .02f || plyTpv()) return; const WpIt& I = wpI[wp.it]; wpSample(I, I.c[wp.clip], wp.t, wp.cur); if (wp.bl < 1.f) { float w = wp.bl*wp.bl*(3.f - 2.f*wp.bl); wpMix(wp.from, wp.cur, w, I.nP); } wp.any = true; if (wp.gone) for (bool& h : wp.cur.hid) h = true; if (wp.it == W_RL && !wpMag[W_RL] && wp.clip != K_RELOAD && !I.c[K_FIRE].hid.empty()) wp.cur.hid[I.c[K_FIRE].hid[0].p] = true; if (invOpen) return;
   wpOn = true; wpCam[0] = wp.cur.cam[0]*DEG2RAD; wpCam[1] = wp.cur.cam[1]*DEG2RAD;
 }
 static void wpDraw(const float* ld, const PlyEnv& E, const float* V, float cx, float cy, float cz) {   // V: the rotation world -> eye (column-major), c: the eye
   if (!wpOn) return; const WpIt& I = wpI[wp.it]; const WpPose& P = wp.cur; double t0 = emscripten_get_now(); static float bn[98*4];
-  float bo = wp.bobA*(1.f - .8f*wp.aimK), sx = -wp.swX + sinf(wp.bob)*.0065f*bo, sy = wp.swY - fabsf(sinf(wp.bob))*.009f*bo + dipY*.25f, rz = sinf(wp.bob)*.012f*bo - wp.swX*.6f, ry = wp.swX*.55f, rx = -wp.swY*.45f; float qs[4] = {rx*.5f, ry*.5f, rz*.5f, 1.f}; { float l = 1.f/sqrtf(qs[0]*qs[0] + qs[1]*qs[1] + qs[2]*qs[2] + 1.f); for (float& v : qs) v *= l; }
+  float bo = wp.bobA*(1.f - .8f*wp.aimK), sx = -wp.swX + sinf(wp.bob)*.0065f*bo, sy = wp.swY - fabsf(sinf(wp.bob))*.009f*bo + dipY*.25f - planK*.09f, rz = sinf(wp.bob)*.012f*bo - wp.swX*.6f, ry = wp.swX*.55f, rx = -wp.swY*.45f; float qs[4] = {rx*.5f, ry*.5f, rz*.5f, 1.f}; { float l = 1.f/sqrtf(qs[0]*qs[0] + qs[1]*qs[1] + qs[2]*qs[2] + 1.f); for (float& v : qs) v *= l; }
   static const float PV[3] = {.05f, -.2f, -.25f}; auto fin = [&](const float* q, const float* t, float sc, float* o) { float v[3] = {t[0] - PV[0] + I.sh[0], t[1] - PV[1] + I.sh[1], t[2] - PV[2] + I.sh[2]}, r[3]; qmul(qs, q, o); qrot(qs, v, r); o[4] = r[0] + PV[0] + sx; o[5] = r[1] + PV[1] + sy; o[6] = r[2] + PV[2]; o[7] = sc; };   // the sway: everything turns a little about a point in front of the chest
   static const float HY[4] = {0.f, 1.f, 0.f, 0.f};
   for (int i = 0; i < WPB; i++) { float q[4], r[3], t[3], e[4]; qmul(P.b[i], wpA.ib[i], q); qrot(P.b[i], &wpA.ib[i][4], r); for (int k = 0; k < 3; k++) t[k] = r[k] + P.b[i][4 + k]; qmul(HY, q, e); float v[3] = {-t[0], t[1] - 1.69f, -(t[2] + .1f)}; fin(e, v, 1.f, &bn[i*8]); }
@@ -5463,17 +5493,27 @@ static void wpDraw(const float* ld, const PlyEnv& E, const float* V, float cx, f
   float vw[16] = {V[0], V[4], V[8], 0.f, V[1], V[5], V[9], 0.f, V[2], V[6], V[10], 0.f, cx, cy, cz, 1.f};   // eye -> world
   auto toE = [&](const float* w, float* e) { for (int k = 0; k < 3; k++) e[k] = V[k]*w[0] + V[4 + k]*w[1] + V[8 + k]*w[2]; }; float le[3], ue[3], U[3] = {0.f, 1.f, 0.f}; toE(ld, le); toE(U, ue);
   glUseProgram(wvProg); curV = -1; glUniformMatrix4fv(wvU[0], 1, 0, Pm); glUniformMatrix4fv(wvU[2], 1, 0, shLM); glUniformMatrix4fv(wvU[3], 1, 0, vw); glUniform3fv(wvU[5], 1, le); glUniform3fv(wvU[6], 1, ue); glUniform4f(wvU[7], E.lit, E.nt, E.si, E.shadows ? 1.f : 0.f); glUniform3fv(wvU[8], 1, E.sc);
-  { float m[3] = {0.f, 0.f, -1.f}; if (isGun(wp.it)) wpMuz(0, m); glUniform4f(wvU[9], m[0] + sx, m[1] + sy, m[2], wp.fl); }
+  { float m[3] = {0.f, 0.f, -1.f}; if (isGun(wp.it)) wpMuz(0, m); float w = wp.fl; if (wp.it == W_TORCH) { float e[3]; qrot(P.it, TFL, e); for (int k = 0; k < 3; k++) e[k] += P.it[4 + k]; float q[4] = {0.f, 0.f, 0.f, 1.f}, o[8]; fin(q, e, 1.f, o); static float pr[3] = {0.f, 0.f, 0.f}; for (int k = 0; k < 3; k++) { torchLe[k] += (fminf(fmaxf((pr[k] - o[4 + k])*9.f, -.55f), .55f) - torchLe[k])*.25f; pr[k] = o[4 + k]; torchM[k] = o[4 + k]; } { float e2[3], o2[8]; static const float L2[3] = {0.f, .375f, 0.f}; qrot(P.it, L2, e2); for (int k = 0; k < 3; k++) e2[k] += P.it[4 + k]; fin(q, e2, 1.f, o2); for (int k = 0; k < 3; k++) torchM2[k] = o2[4 + k]; } m[0] = o[4] - sx; m[1] = o[5] + .05f - sy; m[2] = o[6]; w = torchLit()*2.2f; } glUniform4f(wvU[9], m[0] + sx, m[1] + sy, m[2], w); }
   glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glDepthRangef(0.f, .04f); for (int k = 2; k < 5; k++) if (k != 4) glEnableVertexAttribArray(k);
   glUniform4fv(wvU[1], WPB*2, bn); glUniform4f(wvU[4], .84f, .625f, .51f, 0.f); glBindBuffer(GL_ARRAY_BUFFER, wpA.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, wpA.ibo); glVertexAttrib2f(4, 0.f, 0.f);
   glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 20, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 20, (void*)8); glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 20, (void*)12); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 20, (void*)16);
-  { float S = .0001f; for (int i = 0; i < WPB; i++) bn[i*8 + 7] = S; glUniform4fv(wvU[1], WPB*2, bn); int l = (isMelee(wp.it) ? 2 : 0) + (gqLo ? 1 : 0); glDrawElements(GL_TRIANGLES, wpA.cnt[l], GL_UNSIGNED_SHORT, (void*)(size_t)(wpA.first[l]*2)); }
+  { float S = .0001f; for (int i = 0; i < WPB; i++) bn[i*8 + 7] = S; glUniform4fv(wvU[1], WPB*2, bn); int l = (wp.it >= W_SAXE && wp.it <= W_SSPEAR ? 2 : 0) + (gqLo ? 1 : 0); glDrawElements(GL_TRIANGLES, wpA.cnt[l], GL_UNSIGNED_SHORT, (void*)(size_t)(wpA.first[l]*2)); }
   for (int k = 0; k < I.nP; k++) { float q[4], r[3], t[3]; qmul(P.it, P.p[k], q); qrot(P.it, &P.p[k][4], r); for (int j = 0; j < 3; j++) t[j] = r[j] + P.it[4 + j]; fin(q, t, P.hid[k] ? 0.f : 1.f/30000.f, &bn[k*8]); }
-  glUniform4fv(wvU[1], I.nP*2, bn); glUniform4f(wvU[4], 1.f, 1.f, 1.f, 1.f); glActiveTexture(GL_TEXTURE15); glBindTexture(GL_TEXTURE_2D, I.tex[1]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, I.tex[0]);
+  glUniform4fv(wvU[1], I.nP*2, bn); glUniform4f(wvU[4], 1.f + (wp.it == W_TORCH ? torchK*(.8f + .2f*sinf(torchT*6.f)) : 0.f), 1.f, 1.f, 1.f); glActiveTexture(GL_TEXTURE15); glBindTexture(GL_TEXTURE_2D, I.tex[1]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, I.tex[0]);
   glBindBuffer(GL_ARRAY_BUFFER, I.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, I.ibo); glDisableVertexAttribArray(3); glVertexAttrib4f(3, 1.f, 0.f, 0.f, 0.f); glEnableVertexAttribArray(4);
   glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 16, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 16, (void*)8); glVertexAttribPointer(2, 1, GL_UNSIGNED_BYTE, GL_FALSE, 16, (void*)6); glVertexAttribPointer(4, 2, GL_UNSIGNED_SHORT, GL_TRUE, 16, (void*)12);
   glDrawElements(GL_TRIANGLES, I.nI, GL_UNSIGNED_SHORT, 0);
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(4); glDepthRangef(0.f, 1.f); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindTexture(GL_TEXTURE_2D, rTex); useTx(); useStream(); wp.ms = (float)(emscripten_get_now() - t0);
+}
+static void torchFire(const float* V) {   // the picture of the fire: it stands upright in the world whatever the torch does, and leans back when he runs
+  if (!wpOn || wp.it != W_TORCH || torchK < .02f) return; if (!wtTex) { glActiveTexture(GL_TEXTURE0); GLuint t; glGenTextures(1, &t); if (!wpTexUp((int)t, W_TORCH, 2)) { glDeleteTextures(1, &t); return; } wtTex = t; glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); }
+  const float* m = torchM; float U[3] = {V[4], V[5], V[6]}, e[3] = {m[0], m[1], m[2]}, l = sqrtf(e[0]*e[0] + e[1]*e[1] + e[2]*e[2]), r[3]; U[0] += torchLe[0]; U[1] += torchLe[1]; U[2] += torchLe[2]; { float q = 1.f/sqrtf(U[0]*U[0] + U[1]*U[1] + U[2]*U[2] + 1e-9f); for (float& x : U) x *= q; }
+  for (float& x : e) x /= -l; r[0] = U[1]*e[2] - U[2]*e[1]; r[1] = U[2]*e[0] - U[0]*e[2]; r[2] = U[0]*e[1] - U[1]*e[0]; { float q = 1.f/sqrtf(r[0]*r[0] + r[1]*r[1] + r[2]*r[2] + 1e-9f); for (float& x : r) x *= q; }
+  static const float Q[6][2] = {{-1, 0}, {1, 0}, {1, 1}, {-1, 0}, {1, 1}, {-1, 1}}; float v[12*8]; const float fr = torchT*24.f; auto uv = [](int k, float x, float y, float* o) { o[0] = ((k & 7) + .03f + .94f*x)*.125f; o[1] = ((k >> 3) + .01f + .98f*(1.f - y))*.25f; };
+  for (int i = 0; i < 12; i++) { const int j = i/6; float g = (.55f + .45f*torchK)*(j ? 1.f : .74f), h = .31f*g, w = .103f*g, y0 = -.055f*g; int a = ((int)fr + (j ? 0 : 13)) & 31, b = (a + 1) & 31; float x = Q[i % 6][0], y = Q[i % 6][1], *o = v + i*8; for (int k = 0; k < 3; k++) o[k] = (j ? m[k] : torchM2[k]) + r[k]*x*w + U[k]*(y0 + y*h); o[3] = 0.f; uv(a, x*.5f + .5f, y, o + 4); uv(b, x*.5f + .5f, y, o + 6); }
+  glUseProgram(wtProg); curV = -1; glUniformMatrix4fv(wtM, 1, 0, wpEye); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, wtTex); glUniform1f(wtF, fr - floorf(fr)); glUniform1f(wtA, torchK); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthRangef(0.f, .04f);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); glBindBuffer(GL_ARRAY_BUFFER, wfVbo); glBufferData(GL_ARRAY_BUFFER, sizeof v, v, GL_STREAM_DRAW); glVertexAttribPointer(0, 4, GL_FLOAT, 0, 32, (void*)0); glVertexAttribPointer(1, 4, GL_FLOAT, 0, 32, (void*)16); glDrawArrays(GL_TRIANGLES, 0, 12);
+  glDepthRangef(0.f, 1.f); glDisable(GL_BLEND); glDepthMask(GL_TRUE); glBindTexture(GL_TEXTURE_2D, rTex); useTx(); useStream();
 }
 static void thrDraw(const float* A, const float* Pj, const float* ld, const PlyEnv& E, const float* V, float cx, float cy, float cz) {   // what flies, lies and sticks: the models of the hands drawn in the world
   if (thr.empty()) return; bool set = false; float qe[4]; qEye(yaw, pitch, qe); qe[0] = -qe[0]; qe[1] = -qe[1]; qe[2] = -qe[2]; static float bn[8*8];
@@ -5604,6 +5644,9 @@ static void render(float dt) {
     float u1 = fminf(fmaxf((y + .02f)/.32f, 0.f), 1.f), u2 = fminf(fmaxf((y - .04f)/.36f, 0.f), 1.f); u1 = u1*u1*(3.f - 2.f*u1); u2 = u2*u2*(3.f - 2.f*u2);
     E = {lt, 1.f - fminf(fmaxf(y*4.f + .6f, 0.f), 1.f), u1, tw, {1.f, .52f + .35f*u2, .26f + .37f*u2}, shOn, !tpv};
     if (camDeep) E = {.5f, 0.f, 0.f, 0.f, {1.f, .8f, .55f}, false, !tpv}; }   // lamp light only
+  if (torchK > 0.f) { static int fn = 0; static bool roof = false; static float rk = 0.f; if (++fn % 12 == 1) { static vector<int> l; roof = false; pcNear(px, pz, 4.f, l); for (int i : l) { const Pc& p = pcs[i]; if ((p.type == 6 || p.type == 9) && p.y > py + 1.2f && fabsf(p.x - px) < 1.7f && fabsf(p.z - pz) < 1.7f) { roof = true; break; } } }   // is there a roof over him?
+    rk += ((roof ? .85f : 0.f) - rk)*.08f; torchNt = fmaxf(camDeep ? .8f : E.nt, rk); }
+  torchW = wpOn && wp.it == W_TORCH ? torchLit() : 0.f; uF(U_TL, torchW);
   { float V[16]; mul(V, Rx, Ry); wpDraw(ld, E, V, cxp, cyp, czp); }   // before the world: what the hands cover need not be drawn
   drawWorld(A, sky, lt, (.25f + .75f*k)*(1.f - .15f*snowI));
   sparkFocus(); drawSpark(A, tt, lt);
@@ -5612,7 +5655,7 @@ static void render(float dt) {
   if (snowI > .02f && !camDeep) { glEnable(GL_DEPTH_TEST); drawSnow(A, cxp, cyp, czp, lt); }
   { float V[16]; mul(V, Rx, Ry); thrDraw(A, P, ld, E, V, cxp, cyp, czp); }
   if (!dust.empty()) { glEnable(GL_DEPTH_TEST); drawDust(A, lt); }
-  wpFx(A, 0, cxp, cyp, czp, lt);
+  wpFx(A, 0, cxp, cyp, czp, lt); if (torchK > 0.f) { float V[16]; mul(V, Rx, Ry); torchFire(V); }
   glDisable(GL_DEPTH_TEST);
   float I[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1}, u = fminf(W, H)/400.f;
   if (st.id >= 0) {
