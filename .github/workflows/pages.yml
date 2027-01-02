@@ -1,15 +1,17 @@
 name: Deploy to GitHub Pages
 # 1. builds main.cpp with the SAME flags as build.sh and the SAME emsdk version it was tested with
 # 2. starts the built game in headless Chrome (tools/smoke_test.py); a game that does not load is never published
-# 3. AFTER the deployment, keeps game.js / game.wasm in the repository root up to date (so Pages also works with "Deploy from a branch").
-#    This must come last: the commit makes GitHub start its own "pages build and deployment" run, and if that starts while
-#    our deployment is still running it fails with "due to in progress deployment" (a red cross that means nothing).
+# 3. keeps game.js / game.wasm in the repository root up to date (so Pages also works with "Deploy from a branch")
+#    and waits until GitHub's own "pages build and deployment" run, which that commit starts, is over.
 # 4. publishes index.html + game.js + game.wasm + icons/models/sounds to GitHub Pages
+#    This must come last: GitHub's own run publishes the bare files of the branch, whose page has no stamp and no sums of the
+#    files. When it came after ours, phones got that page and downloaded everything again after every update.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -57,21 +59,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-  deploy:
+  refresh-root:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
-    steps:
-      - id: d
-        uses: actions/deploy-pages@v4
-  refresh-root:
-    needs: deploy
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
     continue-on-error: true
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -88,3 +81,25 @@ jobs:
             git commit -m "Rebuild game.js and game.wasm from main.cpp [skip ci]"
             git push
           fi
+      - name: Wait until GitHub has published the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          for i in $(seq 1 30); do
+            st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=50" -q '[.workflow_runs[] | select(.path | test("pages-build-deployment"))][0].status // ""' || true)
+            echo "$SHA: ${st:-no run}"
+            if [ "$st" = completed ]; then break; fi
+            if [ -z "$st" ] && [ "$i" -ge 9 ]; then break; fi   # Pages is not published from the branch
+            sleep 10
+          done
+  deploy:
+    needs: [build, refresh-root]
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
