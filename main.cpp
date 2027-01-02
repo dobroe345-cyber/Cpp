@@ -5312,7 +5312,7 @@ static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the b
   float fr_ = loop ? 0.f : c->at(E_NEXT, c->at(E_READY, c->dur*(isMelee(it) ? .97f : .9f))); bool freeN = loop || wp.t >= fr_, run = runOn && mv > .12f && !airS; int mag = gun ? wpMag[it] : 0, mx = gun ? GUN[it - W_PESH].mag : 0;
   if (gk(22) && up) { if (gun) wp.aim = !wp.aim; else if (isSpear(it) && (loop || wp.aim || wp.clip == K_AIMIN)) { wp.aim = !wp.aim; if (wp.aim) wpPlay(K_AIMIN, .1f); } } bool rel = gk(23); if (run && wp.aim && loop) wp.aim = false; if (!up) wp.aim = false;
   bool aiming = wp.aim && wp.clip != K_RELOAD && wp.clip != K_DRAW && wp.clip != K_THROW; wp.aimK += fminf(fmaxf((aiming ? 1.f : 0.f) - wp.aimK, -dt*6.5f), dt*6.5f);
-  if (edge) wp.q = .22f; else wp.q = fmaxf(0.f, wp.q - dt);
+  if (edge) wp.q = isMelee(it) ? .4f : .22f; else wp.q = fmaxf(0.f, wp.q - dt);
   if (up && freeN) {
     if (wp.gone && !loop) { wp.gone = false; wpPlay(K_DRAW, .12f); }   // the next one
     else if (isBomb(it)) { if (wp.q > 0.f) { wp.q = 0.f; float cp = cosf(pitch), d[3] = {-sinf(yaw)*cp, sinf(pitch), -cosf(yaw)*cp}, o[3] = {px, py + eyeH(), pz}; ShotHit h; bool wall = shotRay(o, d, 2.1f, h) && (h.kind == 2 || h.kind == 5 || h.kind == 6) && h.n[1] < .6f; wpPlay(wall && I.c[K_PLANT].has ? K_PLANT : I.c[K_LOW].has && pitch < -.45f ? K_LOW : K_THROW, .08f); } }
