@@ -23,6 +23,10 @@
 | <img src="photos/iron_axe.jpg" width="220"> | Железный топор | [iron_axe.glb](Tools/iron_axe.glb)<br>[iron_axe_low.glb](Tools/iron_axe_low.glb) |
 | <img src="photos/stone_pickaxe.jpg" width="220"> | Каменная кирка | [stone_pickaxe.glb](Tools/stone_pickaxe.glb)<br>[stone_pickaxe_low.glb](Tools/stone_pickaxe_low.glb) |
 | <img src="photos/iron_pickaxe.jpg" width="220"> | Железная кирка | [iron_pickaxe.glb](Tools/iron_pickaxe.glb)<br>[iron_pickaxe_low.glb](Tools/iron_pickaxe_low.glb) |
+| <img src="photos/torch.jpg" width="220"> | Факел | [torch.glb](Tools/torch.glb)<br>[torch_low.glb](Tools/torch_low.glb) |
+| <img src="photos/rock.jpg" width="220"> | Камень | [rock.glb](Tools/rock.glb)<br>[rock_low.glb](Tools/rock_low.glb) |
+| <img src="photos/building_plan.jpg" width="220"> | План постройки | [building_plan.glb](Tools/building_plan.glb)<br>[building_plan_low.glb](Tools/building_plan_low.glb) |
+| <img src="photos/mallet.jpg" width="220"> | Киянка | [mallet.glb](Tools/mallet.glb)<br>[mallet_low.glb](Tools/mallet_low.glb) |
 
 ## Копья: `Spears/`
 
@@ -54,4 +58,5 @@
 - Подробности по каждому предмету (узлы, точки дула, какая деталь куда едет) в файлах `.txt` рядом с моделью.
 - Файлы `_anim.glb` это та же модель для анимаций из `Animations/Weapons`: с деталями, которые нужны в движении (барабан с патронами, длинный затвор, спичка, шнуры), а у взрывчатки ещё и повёрнутая так, как её держат руки. Если такого файла нет, анимации сделаны под обычную модель.
 - Верстак лежит отдельно: `models/Building/Subjects/workbench.glb`, подробный в `models/Building/workbench_hd/`.
-- В код игры модели пока не подключены.
+- Огонь факела: `Tools/textures/torch_flame.png`, как его ставить, написано в `Tools/torch.txt`.
+- Файлы для игры из этих моделей собирает `tools/pack_weapons.mjs`, они лежат в `game/`. Факел, камень, план постройки и киянка в код игры пока не подключены.

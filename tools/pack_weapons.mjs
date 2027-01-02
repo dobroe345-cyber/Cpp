@@ -4,8 +4,8 @@
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), out = root + '/models/Weapons/game'; fs.mkdirSync(out, { recursive: true });
 const { MeshoptSimplifier: MS, MeshoptEncoder: ME } = await import(process.env.MESHOPT || 'meshoptimizer'); await MS.ready; await ME.ready;
-const CLIPS = ['Idle', 'Run', 'Draw', 'Fire', 'Fire2', 'AimIdle', 'AimFire', 'AimFire2', 'Reload', 'Hit1', 'Hit2', 'Miss1', 'Miss2', 'Aim', 'Throw', 'Plant', 'Low', 'RunE', 'Empty'];
-const EVS = ['shot', 'next', 'ready', 'grab', 'magout', 'magin', 'bolt', 'bolt2', 'open', 'eject', 'shell', 'shut', 'loaded', 'drop', 'swing', 'hit', 'release', 'slide', 'down', 'strike', 'lit', 'flick', 'pull', 'b1', 'b2', 'b3', 'slam', 'plant'];
+const CLIPS = ['Idle', 'Run', 'Draw', 'Fire', 'Fire2', 'AimIdle', 'AimFire', 'AimFire2', 'Reload', 'Hit1', 'Hit2', 'Miss1', 'Miss2', 'Aim', 'Throw', 'Plant', 'Low', 'RunE', 'Empty', 'IdleL', 'RunL', 'HitL', 'MissL', 'Light', 'Ext', 'Build'];
+const EVS = ['shot', 'next', 'ready', 'grab', 'magout', 'magin', 'bolt', 'bolt2', 'open', 'eject', 'shell', 'shut', 'loaded', 'drop', 'swing', 'hit', 'release', 'slide', 'down', 'strike', 'lit', 'flick', 'pull', 'b1', 'b2', 'b3', 'slam', 'plant', 'scratch', 'whoosh', 'pat', 'out', 'smoke', 'snap', 'build', 'toss', 'swing2', 'catch'];
 class W { constructor() { this.b = []; this.n = 0; } raw(x) { x = Buffer.from(x.buffer ? new Uint8Array(x.buffer, x.byteOffset, x.byteLength) : x); this.b.push(x); this.n += x.length; }
   u8(...a) { this.raw(Uint8Array.from(a)); } u16(...a) { this.raw(Uint16Array.from(a)); } u32(...a) { this.raw(Uint32Array.from(a)); } f32(...a) { this.raw(Float32Array.from(a)); } pad() { while (this.n & 3) this.u8(0); } get() { return Buffer.concat(this.b); } }
 const qmul = (a, b) => [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0], a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]];

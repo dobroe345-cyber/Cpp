@@ -1,0 +1,191 @@
+{
+ "item": "torch",
+ "name": "Факел",
+ "model": "models/Weapons/Tools/torch.glb",
+ "model_low": "models/Weapons/Tools/torch_low.glb",
+ "data": "torch.bin",
+ "fp_bones": [
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64
+ ],
+ "clips": {
+  "Draw": {
+   "name": "достать",
+   "dur": 0.5828,
+   "frames": 36,
+   "loop": false,
+   "events": {
+    "grab": 0.1598,
+    "ready": 0.423
+   },
+   "fp": 0,
+   "tp": 498400
+  },
+  "Idle": {
+   "name": "стойка",
+   "dur": 3.2,
+   "frames": 39,
+   "loop": true,
+   "events": {},
+   "fp": 25632,
+   "tp": 531664
+  },
+  "Hit1": {
+   "name": "удар",
+   "dur": 0.8084,
+   "frames": 50,
+   "loop": false,
+   "events": {
+    "swing": 0.2538,
+    "hit": 0.3544
+   },
+   "fp": 53400,
+   "tp": 567700
+  },
+  "Miss1": {
+   "name": "мимо",
+   "dur": 0.8836,
+   "frames": 54,
+   "loop": false,
+   "events": {
+    "swing": 0.2538
+   },
+   "fp": 89000,
+   "tp": 613900
+  },
+  "Run": {
+   "name": "бег",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 127448,
+   "tp": 663796
+  },
+  "IdleL": {
+   "name": "стойка с огнём",
+   "dur": 3.2,
+   "frames": 193,
+   "loop": true,
+   "events": {},
+   "fp": 154504,
+   "tp": 698908
+  },
+  "RunL": {
+   "name": "бег с огнём",
+   "dur": 0.62,
+   "frames": 38,
+   "loop": true,
+   "events": {},
+   "fp": 291920,
+   "tp": 877240
+  },
+  "Light": {
+   "name": "зажечь",
+   "dur": 1.0,
+   "frames": 61,
+   "loop": false,
+   "events": {
+    "scratch": 0.2,
+    "lit": 0.262,
+    "whoosh": 0.34
+   },
+   "fp": 318976,
+   "tp": 912352
+  },
+  "Ext": {
+   "name": "потушить рукой",
+   "dur": 1.22,
+   "frames": 74,
+   "loop": false,
+   "events": {
+    "pat": 0.472,
+    "out": 0.653,
+    "smoke": 0.8
+   },
+   "fp": 362408,
+   "tp": 968716
+  },
+  "HitL": {
+   "name": "удар с огнём",
+   "dur": 0.92,
+   "frames": 56,
+   "loop": false,
+   "events": {
+    "swing": 0.2538,
+    "hit": 0.3544
+   },
+   "fp": 415096,
+   "tp": 1037092
+  },
+  "MissL": {
+   "name": "мимо с огнём",
+   "dur": 1.0,
+   "frames": 61,
+   "loop": false,
+   "events": {
+    "swing": 0.2538
+   },
+   "fp": 454968,
+   "tp": 1088836
+  }
+ },
+ "tip": [
+  0.0,
+  0.4,
+  -0.055
+ ],
+ "tp_back": 0.0876,
+ "flame": [
+  0,
+  0.447,
+  0.002
+ ]
+}
