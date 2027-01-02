@@ -1,6 +1,7 @@
 // Models of the things that are placed in a house: the door, the leaves of the double door, the wardrobe (tool cupboard), the furnace, the sleeping bag.
 // Everything is made here from scratch: the geometry (planks, stones, iron straps, rivets, cloth) and one 1024 x 1024 texture per file
 // (the material of every part is painted by a small function, then small bumps, worn edges and the shade between the parts are baked in by ray casting).
+// The iron doors are made the same way (an iron frame, corrugated sheets, a hatch to look through, a pull).
 //   g++ -O3 -std=c++17 -pthread tools/make_items.cpp -o /tmp/make_items && /tmp/make_items <out dir>      (tools/make_items.sh does it all and puts the files in their places)
 // writes <name>.glb, item_<tex>.ppm and icon_<name>.pam. Sizes are in metres (the size in the game); the game scales models by .5, doors also by 0.9259 across.
 #include <cmath>
@@ -37,7 +38,7 @@ static float vn(float x, float y, int s) { int i = (int)floorf(x), j = (int)floo
 static float fbm(float x, float y, int s, int o = 4) { float a = .5f, r = 0.f, n = 0.f; for (int k = 0; k < o; k++) { r += a*vn(x, y, s + k*17); n += a; a *= .5f; x = x*2.03f + 3.1f; y = y*2.03f + 1.7f; } return r/n; }
 static float worley(float x, float y, int s, float* id = 0) { int i = (int)floorf(x), j = (int)floorf(y); float d1 = 9, d2 = 9; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { float cx = i + a + h1(i + a, j + b, s), cy = j + b + h1(i + a, j + b, s + 7), d = hypotf(x - cx, y - cy); if (d < d1) { d2 = d1; d1 = d; if (id) *id = h1(i + a, j + b, s + 13); } else if (d < d2) d2 = d; } return d2 - d1; }
 // ---- materials ----
-enum { WOOD, WOOD_D, WOOD_W, BATTEN, CLAY, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS, STEEL, LOCKB, BURLAP };
+enum { WOOD, WOOD_D, WOOD_W, BATTEN, CLAY, IRON, STONE, MORTAR, SOOT, CANVAS, LINING, LINEN, LEATHER, PAPER, BLUEP, EMBER, FLAME, LOGB, BLACK, ASH, BRASS, STEEL, LOCKB, BURLAP, SHEET, FRAME, PATCH };
 struct Ctx { float s, t, L, W, e; int sd; v3 P, N; };   // s across, t along the grain (metres) of a patch L long, W wide; e distance to the nearest worn edge
 typedef function<void(const Ctx&, v3&, float&)> Mat;
 static v3 rgb(int r, int g, int b) { return {r/255.f, g/255.f, b/255.f}; }
@@ -100,6 +101,12 @@ static Mat mats(int m) {
       v3 p = c.P*30.f; float n = fbm(p.x + p.z*.6f, p.y - p.z*.5f, 41, 5), g = fbm(p.x*.55f + 7.f, p.y*.55f + p.z*.4f, 47, 4), f = vn(c.P.x*900.f, c.P.y*900.f + c.P.z*500.f, 43), sp = fbm(p.x*3.1f + 2.f, p.y*3.1f + p.z, 53, 3);
       o = mix(rgb(84, 80, 76), rgb(150, 145, 136), cl(.5f + (n - .5f)*1.9f))*(.93f + .14f*f); o = mix(o, rgb(74, 70, 68), sst(.56f, .76f, fbm(p.x*.8f + 3.f, p.y*.8f + p.z, 57, 4))*.55f);
       float r = sst(.50f, .66f, g + .22f*(sp - .5f)); o = mix(o, mix(rgb(88, 52, 31), rgb(134, 88, 50), sp), r*.66f); o = mix(o, rgb(74, 42, 27), sst(.62f, .74f, sp)*.5f); h = (n - .5f)*.0010f - sst(.64f, .74f, sp)*.0006f; };
+    case SHEET: case FRAME: case PATCH: return [m](const Ctx& c, v3& o, float& h) {   // the iron doors: an old zinc sheet with rust that ran down it, the painted angle irons round it, a plate riveted over a hole
+      v3 p = c.P; float z = p.z < 0 ? 17.f : 3.f, n = fbm(p.x*9.f + z, p.y*7.f, 61, 5), f = vn(p.x*520.f, p.y*520.f + z, 63), sp = fbm(p.x*52.f + z, p.y*52.f, 65, 3), run = fbm(p.x*26.f + z*3.f, p.y*1.3f, 67, 4), cl2 = fbm(p.x*3.4f + z*2.f, p.y*2.6f, 69, 4);
+      v3 a = m == SHEET ? rgb(112, 116, 116) : m == PATCH ? rgb(112, 84, 62) : rgb(74, 62, 54), b = m == SHEET ? rgb(164, 167, 163) : m == PATCH ? rgb(152, 116, 86) : rgb(112, 95, 81); o = mix(a, b, cl(.5f + (n - .5f)*1.7f))*(.94f + .12f*f);
+      if (m == SHEET) { float id, w = worley(p.x*17.f, p.y*17.f, 71, &id); o = o*(.94f + .12f*id); (void)w; }   // the flowers of zinc
+      float r = sst(m == FRAME ? .44f : .50f, m == FRAME ? .66f : .68f, .52f*cl2 + .48f*run + .22f*(sp - .5f)); v3 ru = mix(rgb(96, 52, 30), rgb(158, 92, 50), cl(.5f + (sp - .5f)*1.6f)); o = mix(o, ru, r*(m == SHEET ? .80f : .72f)); o = mix(o, rgb(66, 38, 26), sst(.62f, .76f, sp)*(.25f + .6f*r));
+      float e = sst(.0055f, .0f, c.e + .004f*(sp - .5f)); o = mix(o, m == SHEET ? rgb(184, 184, 178) : rgb(150, 142, 132), e*.5f); h = (sp - .5f)*.0012f + (n - .5f)*.0010f; };
     case BURLAP: return [](const Ctx& c, v3& o, float& h) { clothM(c, o, h, rgb(104, 82, 55), rgb(150, 122, 86)); float a = .5f + .5f*sinf(c.s*760.f), b = .5f + .5f*sinf(c.t*760.f); o = o*(.84f + .16f*max(a, b)); h += .0006f*(a + b); };   // coarse jute
     case STONE: return stoneM;
     case MORTAR: return [](const Ctx& c, v3& o, float& h) { float a = fbm(c.s*22.f, c.t*22.f, c.sd, 4), f = vn(c.s*300.f, c.t*300.f, 7); o = mix(rgb(74, 66, 57), rgb(112, 101, 87), a)*(.88f + .24f*f); h = (a - .5f)*.01f + (f - .5f)*.0015f; };
