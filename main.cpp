@@ -168,8 +168,7 @@ EM_JS(void, dustInfo, (int n), { window.DN = n; });   // test hook: how many dus
 EM_JS(int, pcDbg, (), { return window.PCD ? 1 : 0; });   // test hook: window.PCD = 1 makes the game list every piece in window.PCS = [[type, x, y, z, yaw, tier], ...]
 EM_JS(void, pcDump, (int k, int ty, float x, float y, float z, float yaw, int tier, float op, float hp), { if (k == 0) window.PCS = []; window.PCS.push([ty, x, y, z, yaw, tier, op, hp]); });   // test hook: how many building pieces stand in the world
 EM_JS(int, tpGet, (float* o), { var t = window.TP; if (!t) return 0; window.TP = null; for (var i = 0; i < 8; i++) HEAPF32[(o >> 2) + i] = +t[i] || 0; return 1; });   // test hook: window.TP = [x, z, yaw, pitch] teleports the player
-EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the first person body stands
-EM_JS(float, hqHook, (int i, float d), { var q = window.HQ; return q && q.length > i ? +q[i] : d; });   // test hook: which bones / how high the first person body is cut away
+EM_JS(float, fbkHook, (float d), { return window.FBK !== undefined ? +window.FBK : d; });   // test hook: window.FBK = how far behind the camera the neck of the first person body is
 EM_JS(void, tpHist, (int* a, int n), { window.TPH = Array.from(HEAP32.subarray(a >> 2, (a >> 2) + n)); });
 EM_JS(void, trStat, (int tris, int inst), { window.TRS = [tris, inst]; });
 EM_JS(void, tpInfo, (float x, float z, float h, float b), { window.TPI = [x, z, h, b]; });
@@ -2362,12 +2361,13 @@ EM_JS(int, plyTpv, (), { return window.TPV ? 1 : 0; });
 EM_JS(int, dbgFlags, (), { return window.DBG | 0; });   // test hook: bit 1 = no clouds, 2 = no grass, 4 = no terrain, 8 = no plants, 16 = no rocks / pieces, 32 = no water, 64 = no shadows, 128 = shadow map not redrawn, 256 = no monument models (find out what a frame costs)
 static int dbgF = 0;
 EM_JS(void, plyInfo, (int nv, int ni, int nb, int nc), { window.PLI = [nv, ni, nb, nc]; });
+enum { PB_ARML = 15, PB_NECK = 38, PB_ARMR = 42 };   // joints of the model: the left upper arm (.. 37 its fingers), the neck (.. 40 the head), the right upper arm (.. 64)
 struct PlyBone { int par; float q[4], t[3], iq[4], it[3]; };
 struct PlyClip { char name[17]; int nF, fps, nT; vector<unsigned char> tb; vector<short> rot; vector<float> tr; };
 static struct Ply {
   bool ready = false, tried = false; GLuint vbo = 0, ibo = 0, prog = 0; int nB = 0, nV = 0, nI = 0, rng[6] = {0,0,0,0,0,0};
   int nL = 0, lr[3][6] = {}; GLuint lbo = 0;   // the lighter versions of him (5900, 2560 and 1000 triangles instead of 53000): lists of indices into the same vertices, [first, count] for the skin, the eyes and the shorts
-  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uHp = -1, uHq = -1, uHy = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uTl = -1, uOfe = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
+  vector<PlyBone> b; vector<PlyClip> c; GLint uHid = -1, uMvp = -1, uBn = -1, uCol = -1, uLd = -1, uE4 = -1, uTl = -1, uOfe = -1, uSc = -1, uShm = -1, uSs = -1, uLm = -1, uOf = -1, uYaw = -1;
   int cur = -1, prv = -1, idle = 0, walk = 0, run = 0, jump = 0, cr = -1, crw = -1, em[4] = {-1, -1, -1, -1}, sl[2] = {-1, -1}; float tc = 0, tp = 0, bl = 1;   // em: the emote clips (wave, macarena, silly, sit)
 } ply;
 EM_JS(void, emoteInfo, (int v), { if (window.emoteState) window.emoteState(v); });
@@ -2575,16 +2575,16 @@ static void plyLoad() {
     PlyClip& k = ply.c[ply.jump]; float rest = low(ply.idle, 0); vector<float> off(k.nF); for (int f = 0; f < k.nF; f++) off[f] = low(ply.jump, f) - rest;
     for (int j = 0; j < k.nT; j++) if (ply.b[k.tb[j]].par < 0) for (int f = 0; f < k.nF; f++) k.tr[((size_t)j*k.nF + f)*3 + 1] -= off[f];
   }
-  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;uniform float hid;uniform vec4 hq;uniform vec2 hy;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;"
+  const char* vs = "attribute vec3 p;attribute vec3 n;attribute vec4 bi;attribute vec4 bw;uniform mat4 mvp;uniform vec4 bn[132];uniform vec2 ya;uniform mat4 lm;uniform vec3 of;varying vec3 vn;varying vec4 vl;varying float vz;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
-    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];pp+=w*(rt(q,p)+bn[b+1].xyz);nn+=w*rt(q,n);}float hw=0.;for(int i=0;i<4;i++){float b=bi[i];hw+=((b>hq.x-.5&&b<hq.y+.5)||(b>hq.z-.5&&b<hq.w+.5))?bw[i]:0.;hw+=(b<10.5&&p.y>hy.x)?bw[i]:0.;hw+=((b>14.5&&b<15.5)||(b>41.5&&b<42.5))&&p.y>hy.y?bw[i]:0.;}vh=hw*hid;"   // first person: the spine, chest, neck and head are cut away in the fragment shader (only the arms from the shoulders, the hips and the legs stay)
+    "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b];vec4 t=bn[b+1];pp+=w*(rt(q,p*(1.-t.w))+t.xyz);nn+=w*rt(q,n);}"   // t.w = 1: all that hangs on this bone is drawn together into one point (the head in first person)
     "vn=vec3(ya.x*nn.x+ya.y*nn.z,nn.y,-ya.y*nn.x+ya.x*nn.z);gl_Position=mvp*vec4(pp,1.);vz=gl_Position.z*.5+.5;vl=lm*vec4(ya.x*pp.x+ya.y*pp.z+of.x,pp.y+of.y,-ya.y*pp.x+ya.x*pp.z+of.z,1.);}";
-  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;varying float vh;uniform float hid;uniform float tl;uniform vec3 ofe;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
+  const char* fs = "precision highp float;varying vec3 vn;varying vec4 vl;varying float vz;uniform float hid;uniform float tl;uniform vec3 ofe;uniform vec3 col;uniform vec3 ld;uniform vec4 e4;uniform vec3 sc;uniform float shm;uniform float ss;uniform sampler2D sm;"
     "float up(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}"
     "float sc1(vec2 u,float z){return z>up(texture2D(sm,u))?0.:1.;}"
     "float shb(vec2 q,float z){vec2 t=q*2048.-.5,f=fract(t),b=(floor(t)+.5)*.00048828125;float a=sc1(b,z),c=sc1(b+vec2(.00048828125,0.),z),d=sc1(b+vec2(0.,.00048828125),z),e=sc1(b+vec2(.00048828125),z);return mix(mix(a,c,f.x),mix(d,e,f.x),f.y);}"
     "float shd(float bs){vec3 q=vl.xyz/vl.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.)return 1.;float z=q.z-bs,r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec2 o=vec2(cos(r),sin(r))*.0011,o2=vec2(-o.y,o.x);float s=(shb(q.xy,z)*2.+shb(q.xy+o,z)+shb(q.xy-o,z)+shb(q.xy+o2,z)+shb(q.xy-o2,z))/6.;return mix(1.,s,1.-smoothstep(.8,1.,max(abs(q.x-.5),abs(q.y-.5))*2.));}"
-    "void main(){if(vh>.5||(hid>.5&&!gl_FrontFacing))discard;if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
+    "void main(){if(hid>.5&&!gl_FrontFacing)discard;if(shm>.5){vec4 e=fract((vz-.0035)*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}"   // the same program writes the depth (packed like the world casters) into the sun's shadow map; .0035 (= .5 m) closer to the light, so the shadow starts at his feet in spite of the bias of the ground shader
     "vec3 n=normalize(vn);float dl=dot(n,ld),dif=max(dl,0.),hm=.5+.5*n.y,nt=e4.y;float sh=ss>.5?shd(.0065+.004*(1.-dif)):1.;"   // the same lighting as the ground: sun colour and strength, shadows of trees / walls, cold dim ambient at night, a little moon light
     "vec3 amb=(.22+.3*hm)*mix(vec3(.9,.95,1.1),vec3(.5,.65,1.25),nt)*mix(e4.x,.62,nt);"
     "vec3 c=col*(amb+e4.z*dif*sh*sc+vec3(.45,.55,.95)*.5*max(-dl,0.)*nt);c*=mix(vec3(1.),vec3(1.,.78,.58),e4.w*.8);if(tl>.001){float q=max(0.,vz*2.-1.);c+=col*vec3(1.7,1.,.45)*(.45+.55*max(0.,dot(n,normalize(vec3(-ofe.x,.3,-ofe.z)+1e-4))))*tl*mix(.12,1.,e4.y)*(1.-smoothstep(6.,23.,q))*1.5/(1.+q*q*.05);}gl_FragColor=vec4(c,1.);}";
@@ -2592,7 +2592,7 @@ static void plyLoad() {
   glBindAttribLocation(ply.prog, 0, "p"); glBindAttribLocation(ply.prog, 1, "n"); glBindAttribLocation(ply.prog, 2, "bi"); glBindAttribLocation(ply.prog, 3, "bw"); glLinkProgram(ply.prog);
   ply.uMvp = glGetUniformLocation(ply.prog, "mvp"); ply.uBn = glGetUniformLocation(ply.prog, "bn[0]"); ply.uCol = glGetUniformLocation(ply.prog, "col");
   ply.uLd = glGetUniformLocation(ply.prog, "ld"); ply.uE4 = glGetUniformLocation(ply.prog, "e4"); ply.uTl = glGetUniformLocation(ply.prog, "tl"); ply.uOfe = glGetUniformLocation(ply.prog, "ofe"); ply.uSc = glGetUniformLocation(ply.prog, "sc"); ply.uShm = glGetUniformLocation(ply.prog, "shm"); ply.uSs = glGetUniformLocation(ply.prog, "ss");
-  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); ply.uHp = glGetUniformLocation(ply.prog, "hp"); ply.uHq = glGetUniformLocation(ply.prog, "hq"); ply.uHy = glGetUniformLocation(ply.prog, "hy"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
+  ply.uLm = glGetUniformLocation(ply.prog, "lm"); ply.uOf = glGetUniformLocation(ply.prog, "of"); ply.uYaw = glGetUniformLocation(ply.prog, "ya"); ply.uHid = glGetUniformLocation(ply.prog, "hid"); glUseProgram(ply.prog); glUniform1i(glGetUniformLocation(ply.prog, "sm"), 1);
   glBindBuffer(GL_ARRAY_BUFFER, streamVbo);
   ply.ready = true; plyInfo(ply.nV, ply.nI, ply.nB, nC);
 }
@@ -2615,6 +2615,7 @@ static void plyPose(int clip, float t, float* Q, float* T) {   // local rotation
 }
 static bool wpOn = false; static float wpCam[2] = {0.f, 0.f};   // wpOn: the arms of a weapon are on the screen (the body underneath shows only its legs); wpCam: what the clip in the hands does to the camera (up, left)
 static float plyGq[80*4], plyGt[80*3];   // global rotation / position of every joint (model space), left by plyBones
+static float plyNk = 0.f;   // how far ahead of his feet the neck of the player is now
 struct PlyAn { int cur, prv; float tc, tp, bl, side, kick; };   // what a figure is doing: its clip and the one it is coming from, as in Ply. side: he walks sideways and still looks ahead (-1 to his right .. 1 to his left)
 static void plyBones(float* out, const PlyAn* an = 0) {   // 2 vec4 per bone: skinning rotation (x,y,z,w) and translation; an = 0: the player himself
   int nB = ply.nB; static float Qa[80*4], Ta[80*3], Qb[80*4], Tb[80*3]; float* Gq = plyGq; float* Gt = plyGt;
@@ -2640,6 +2641,7 @@ static void plyBones(float* out, const PlyAn* an = 0) {   // 2 vec4 per bone: sk
     float r[3]; qmul(&Gq[i*4], b.iq, &out[i*8]); qrot(&Gq[i*4], b.it, r);
     out[i*8 + 4] = Gt[i*3] + r[0]; out[i*8 + 5] = Gt[i*3 + 1] + r[1]; out[i*8 + 6] = Gt[i*3 + 2] + r[2]; out[i*8 + 7] = 0.f;
   }
+  if (!an && nB == 65) plyNk = Gt[PB_NECK*3 + 2];
 }
 static float torchW = 0.f;   // how much light the torch in the hands gives to the world now
 struct PlyEnv { float lit, nt, si, tw, sc[3]; bool shadows, hide; };   // light on the model: the same numbers the world shader works out from the sun
@@ -2648,20 +2650,21 @@ static bool frBall(float x, float y, float z, float r);
 static void plyDraw(const float* VP, float ox, float oy, float oz, float ang, const float* ld, const PlyEnv& E, bool shadowPass = false, const PlyAn* an = 0, int lod = -1, bool flat = false) {   // model space: metres, y up, the face looks along +z. an: another figure, lod: a lighter version of him; flat: only his shadow, pressed onto level ground (right after he was drawn: the same pose)
   if (!ply.ready || (!an && ply.cur < 0)) return; if (ply.nL <= lod) lod = -1;
   static float bn[132*4]; if (!flat) plyBones(bn, an);
-  if (E.hide && !shadowPass) { bool vis = false; float cc = cosf(ang), ss = sinf(ang); // (11..15 and 38..42, the shoulders and upper arms, and everything up to the head are cut away by the shader)
-    for (int i = 0; i < ply.nB && !vis; i++) { if (i <= 10 ? plyGt[i*3 + 1] > .95f : (wpOn || i <= 15 || (i >= 38 && i <= 42))) continue; const float R = i <= 10 ? .2f : .14f; float x = cc*plyGt[i*3] + ss*plyGt[i*3 + 2] + ox, y = plyGt[i*3 + 1] + oy, z = -ss*plyGt[i*3] + cc*plyGt[i*3 + 2] + oz; vis = frBall(x, y, z, R); }
+  if (E.hide && !shadowPass && !flat) { bool vis = false; float cc = cosf(ang), ss = sinf(ang);   // first person: the whole body without the head; while the hands hold something their arms are the ones of wpDraw
+    for (int i = 0; i < ply.nB; i++) { const int to = i >= PB_NECK && i <= 40 ? PB_NECK : !wpOn ? -1 : i >= PB_ARML && i <= 37 ? PB_ARML : i >= PB_ARMR ? PB_ARMR : -1; if (to >= 0) { memcpy(&bn[i*8 + 4], &plyGt[to*3], 12); bn[i*8 + 7] = 1.f; continue; }
+      if (vis) continue; const float R = i <= 14 || i == 41 ? .24f : .14f; float x = cc*plyGt[i*3] + ss*plyGt[i*3 + 2] + ox, y = plyGt[i*3 + 1] + oy, z = -ss*plyGt[i*3] + cc*plyGt[i*3 + 2] + oz; vis = frBall(x, y, z, R); }
     if (!vis) return; }
   float c = cosf(ang), s = sinf(ang), Mo[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, ox,oy,oz,1}, M[16];
   if (flat) { float kx = ld[0]/ld[1], kz = ld[2]/ld[1], Sh[16] = {1,0,0,0, -kx,0,-kz,0, 0,0,1,0, kx*oy,oy + .02f,kz*oy,1}, B[16]; mul(B, VP, Sh); mul(M, B, Mo); } else mul(M, VP, Mo);
   glUseProgram(ply.prog); curV = -1;
-  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); glUniform1f(ply.uTl, torchW); glUniform3f(ply.uOfe, ox - px, 0.f, oz - pz); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f); glUniform4f(ply.uHq, hqHook(0, 11.f), wpOn ? 64.f : hqHook(1, 14.f), hqHook(2, 38.f), hqHook(3, 41.f)); glUniform2f(ply.uHy, hqHook(4, .7f), hqHook(5, 1.22f));
+  glUniformMatrix4fv(ply.uMvp, 1, 0, M); glUniform4fv(ply.uBn, ply.nB*2, bn); glUniform2f(ply.uYaw, c, s); glUniform3fv(ply.uLd, 1, ld); { const float e4[4] = {E.lit, E.nt, E.si, E.tw}; glUniform4fv(ply.uE4, 1, e4); glUniform1f(ply.uTl, torchW); glUniform3f(ply.uOfe, ox - px, 0.f, oz - pz); } glUniform3fv(ply.uSc, 1, E.sc); glUniform1f(ply.uShm, shadowPass ? 1.f : 0.f); glUniform1f(ply.uSs, E.shadows ? 1.f : 0.f); glUniformMatrix4fv(ply.uLm, 1, 0, shLM); glUniform3f(ply.uOf, ox, oy, oz); glUniform1f(ply.uHid, E.hide ? 1.f : 0.f);
   glBindBuffer(GL_ARRAY_BUFFER, ply.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, lod < 0 ? ply.ibo : ply.lbo); const int* rg = lod < 0 ? ply.rng : ply.lr[lod];
   glEnableVertexAttribArray(2); glEnableVertexAttribArray(3);
   glVertexAttribPointer(0, 3, GL_FLOAT, 0, 24, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void*)12);
   glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 24, (void*)16); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 24, (void*)20);
   static const float col[3][3] = {{.86f, .62f, .5f}, {.1f, .09f, .12f}, {.4f, .41f, .44f}};   // skin, eyes, underwear (the textures of the model are not in the repository)
   if (flat) { glUniform3f(ply.uCol, 0.f, 0.f, 0.f); glDrawElements(GL_TRIANGLES, rg[1] + rg[3] + rg[5], GL_UNSIGNED_SHORT, (void*)(size_t)(rg[0]*2)); }
-  else for (int m = 0; m < 3; m++) { if ((m == 2 && E.hide) || !rg[m*2 + 1]) continue;   // first person: no shorts, their cut edge would float around the thighs
+  else for (int m = 0; m < 3; m++) { if ((m == 1 && E.hide) || !rg[m*2 + 1]) continue;   // first person: no eyes
     glUniform3fv(ply.uCol, 1, col[m]); glDrawElements(GL_TRIANGLES, rg[m*2 + 1], GL_UNSIGNED_SHORT, (void*)(size_t)(rg[m*2]*2)); }
   glDisableVertexAttribArray(2); glDisableVertexAttribArray(3);
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); useTx(); useStream();
@@ -5493,7 +5496,7 @@ static bool wpStep(float dt, bool att, float mv) {   // once a step; true: the b
 // the arms and the thing: both in the axes of the eye; every corner hangs on up to four bones (the arms) or on one part (the thing)
 static GLuint wvProg = 0, wfProg = 0, wfVbo = 0, wtProg = 0, wtTex = 0; static GLint wtM = -1, wtF = -1, wtA = -1; static float torchM[3] = {0.f, 0.f, -1.f}, torchM2[3] = {0.f, 0.f, -1.f}, torchLe[3] = {0.f, 0.f, 0.f}; static GLint wvU[14], wfM = -1, wfL = -1;   // torchM: where the fire is, in the axes of the eye; torchLe: how it is blown aside
 static void wpInit() {
-  const char* vs = "attribute vec3 p;attribute vec3 c;attribute vec4 bi;attribute vec4 bw;attribute vec2 tc;uniform mat4 mvp;uniform vec4 bn[98];uniform mat4 lm;uniform mat4 vw;varying vec3 vn;varying vec3 ve;varying vec2 uv;varying vec3 vl;"
+  const char* vs = "attribute vec3 p;attribute vec3 c;attribute vec4 bi;attribute vec4 bw;attribute vec2 tc;uniform mat4 mvp;uniform vec4 bn[102];uniform mat4 lm;uniform mat4 vw;varying vec3 vn;varying vec3 ve;varying vec2 uv;varying vec3 vl;"
     "vec3 rt(vec4 q,vec3 v){vec3 u=q.xyz;return v+2.*cross(u,cross(u,v)+q.w*v);}"
     "void main(){vec3 pp=vec3(0.),nn=vec3(0.);for(int i=0;i<4;i++){float w=bw[i];int b=int(bi[i]+.5)*2;vec4 q=bn[b],t=bn[b+1];pp+=w*(rt(q,p*t.w)+t.xyz);nn+=w*rt(q,c);}"
     "vn=nn;ve=pp;uv=tc;gl_Position=mvp*vec4(pp,1.);vl=(lm*(vw*vec4(pp,1.))).xyz*.5+.5;}";
@@ -5540,20 +5543,21 @@ static void wpStretch(float (*B)[7], int a, const float* d) {   // an arm reache
   turn(a + 1, S0, S1, E0, E1, L1); turn(a + 2, E0, E1, H0, H1, L2); for (int k = 0; k < 3; k++) { B[a][4 + k] += sh[k]; for (int b = a + 3; b < a + 24; b++) B[b][4 + k] += d[k]; }
 }
 static void wpDraw(const float* ld, const PlyEnv& E, const float* V, float cx, float cy, float cz) {   // V: the rotation world -> eye (column-major), c: the eye
-  if (!wpOn) return; const WpIt& I = wpI[wp.it]; const WpPose& P = wp.cur; double t0 = emscripten_get_now(); static float bn[98*4];
+  if (!wpOn) return; const WpIt& I = wpI[wp.it]; const WpPose& P = wp.cur; double t0 = emscripten_get_now(); static float bn[102*4];
   float bo = wp.bobA*(1.f - .8f*wp.aimK), sx = -wp.swX + sinf(wp.bob)*.0065f*bo, sy = wp.swY - fabsf(sinf(wp.bob))*.009f*bo + dipY*.25f - planK*.09f, sz = 0.f, rz = sinf(wp.bob)*.012f*bo - wp.swX*.6f, ry = wp.swX*.55f, rx = -wp.swY*.45f; { float u = fminf(fmaxf(wp.off, wp.inv), 1.f), w = u*u*(3.f - 2.f*u); sy -= .8f*w; sz += .12f*w; rx += .5f*w; rz -= .2f*w; } float qs[4] = {rx*.5f, ry*.5f, rz*.5f, 1.f}; { float l = 1.f/sqrtf(qs[0]*qs[0] + qs[1]*qs[1] + qs[2]*qs[2] + 1.f); for (float& v : qs) v *= l; }
   static const float PV[3] = {.05f, -.2f, -.25f}; auto fin = [&](const float* q, const float* t, float sc, float* o) { float v[3] = {t[0] - PV[0] + I.sh[0], t[1] - PV[1] + I.sh[1], t[2] - PV[2] + I.sh[2]}, r[3]; qmul(qs, q, o); qrot(qs, v, r); o[4] = r[0] + PV[0] + sx; o[5] = r[1] + PV[1] + sy; o[6] = r[2] + PV[2] + sz; o[7] = sc; };   // the sway: everything turns a little about a point in front of the chest
-  static const float HY[4] = {0.f, 1.f, 0.f, 0.f}; static float B[WPB][7]; memcpy(B, P.b, sizeof B); const float rq = wpRch(), rd[3] = {wp.rch[0]*rq, wp.rch[1]*rq, wp.rch[2]*rq}; if (rq > .001f) { float d[3] = {-rd[0], rd[1], -rd[2]}; wpStretch(B, 25, d); if (wp.lh > .5f) wpStretch(B, 1, d); }   // the blow reaches for its mark
+  static const float HY[4] = {0.f, 1.f, 0.f, 0.f}; static float B[WPB][7]; memcpy(B, P.b, sizeof B); const float S0 = 1.f/10000.f; float far[2][7]; for (int j = 0; j < 2; j++) memcpy(&far[j][4], &B[j ? 26 : 2][4], 12); const float rq = wpRch(), rd[3] = {wp.rch[0]*rq, wp.rch[1]*rq, wp.rch[2]*rq}; if (rq > .001f) { float d[3] = {-rd[0], rd[1], -rd[2]}; wpStretch(B, 25, d); if (wp.lh > .5f) wpStretch(B, 1, d); }   // the blow reaches for its mark
   for (int i = 0; i < WPB; i++) { float q[4], r[3], t[3], e[4]; qmul(B[i], wpA.ib[i], q); qrot(B[i], &wpA.ib[i][4], r); for (int k = 0; k < 3; k++) t[k] = r[k] + B[i][4 + k]; qmul(HY, q, e); float v[3] = {-t[0], t[1] - 1.69f, -(t[2] + .1f)}; fin(e, v, 1.f, &bn[i*8]); }
+  for (int j = 0; j < 2; j++) { const float* I0 = wpA.ib[j ? 26 : 2]; memcpy(far[j], B[j ? 26 : 2], 16); float q[4], r[3], e[4], *o = &bn[(WPB + j)*8]; qmul(far[j], I0, q); qrot(far[j], &I0[4], r); qmul(HY, q, e); float v[3] = {-r[0] - far[j][4], r[1] + far[j][5] - 1.69f, -(r[2] + far[j][6] + .1f)}; fin(e, v, 1.f, o); o[5] -= .1f; o[6] += .28f; }   // where the sleeves of the arms end: at the shoulders as they were before the arm reached out, and from there down and behind the eye
   const float nr = .02f, fr2 = 12.f, f = 1/tanf(.55f); float a = (float)W/H, Pm[16] = {f/a,0,0,0, 0,f,0,0, 0,0,(fr2 + nr)/(nr - fr2),-1, 0,0,2*fr2*nr/(nr - fr2),0}; memcpy(wpEye, Pm, 64);
   float vw[16] = {V[0], V[4], V[8], 0.f, V[1], V[5], V[9], 0.f, V[2], V[6], V[10], 0.f, cx, cy, cz, 1.f};   // eye -> world
   auto toE = [&](const float* w, float* e) { for (int k = 0; k < 3; k++) e[k] = V[k]*w[0] + V[4 + k]*w[1] + V[8 + k]*w[2]; }; float le[3], ue[3], U[3] = {0.f, 1.f, 0.f}; toE(ld, le); toE(U, ue);
   glUseProgram(wvProg); curV = -1; glUniformMatrix4fv(wvU[0], 1, 0, Pm); glUniformMatrix4fv(wvU[2], 1, 0, shLM); glUniformMatrix4fv(wvU[3], 1, 0, vw); glUniform3fv(wvU[5], 1, le); glUniform3fv(wvU[6], 1, ue); glUniform4f(wvU[7], E.lit, E.nt, E.si, E.shadows ? 1.f : 0.f); glUniform3fv(wvU[8], 1, E.sc);
   { float m[3] = {0.f, 0.f, -1.f}; if (isGun(wp.it)) wpMuz(0, m); float w = wp.fl; if (wp.it == W_TORCH) { float e[3]; qrot(P.it, TFL, e); for (int k = 0; k < 3; k++) e[k] += P.it[4 + k] + rd[k]; float q[4] = {0.f, 0.f, 0.f, 1.f}, o[8]; fin(q, e, 1.f, o); static float pr[3] = {0.f, 0.f, 0.f}; for (int k = 0; k < 3; k++) { torchLe[k] += (fminf(fmaxf((pr[k] - o[4 + k])*9.f, -.55f), .55f) - torchLe[k])*.25f; pr[k] = o[4 + k]; torchM[k] = o[4 + k]; } { float e2[3], o2[8]; static const float L2[3] = {0.f, .375f, 0.f}; qrot(P.it, L2, e2); for (int k = 0; k < 3; k++) e2[k] += P.it[4 + k] + rd[k]; fin(q, e2, 1.f, o2); for (int k = 0; k < 3; k++) torchM2[k] = o2[4 + k]; } m[0] = o[4] - sx; m[1] = o[5] + .05f - sy; m[2] = o[6]; w = torchLit()*2.2f; } glUniform4f(wvU[9], m[0] + sx, m[1] + sy, m[2], w); }
   glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDisable(GL_BLEND); glDepthRangef(0.f, .04f); for (int k = 2; k < 5; k++) if (k != 4) glEnableVertexAttribArray(k);
-  glUniform4fv(wvU[1], WPB*2, bn); glUniform4f(wvU[4], .84f, .625f, .51f, 0.f); glBindBuffer(GL_ARRAY_BUFFER, wpA.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, wpA.ibo); glVertexAttrib2f(4, 0.f, 0.f);
+  glUniform4f(wvU[4], .84f, .625f, .51f, 0.f); glBindBuffer(GL_ARRAY_BUFFER, wpA.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, wpA.ibo); glVertexAttrib2f(4, 0.f, 0.f);
   glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 20, (void*)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 20, (void*)8); glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_FALSE, 20, (void*)12); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, 20, (void*)16);
-  { float S = .0001f; for (int i = 0; i < WPB; i++) bn[i*8 + 7] = S; glUniform4fv(wvU[1], WPB*2, bn); int l = (wp.it >= W_SAXE && wp.it <= W_SSPEAR ? 2 : 0) + (gqLo ? 1 : 0); glDrawElements(GL_TRIANGLES, wpA.cnt[l], GL_UNSIGNED_SHORT, (void*)(size_t)(wpA.first[l]*2)); }
+  { for (int i = 0; i < WPB + 2; i++) bn[i*8 + 7] = S0; glUniform4fv(wvU[1], (WPB + 2)*2, bn); int l = (wp.it >= W_SAXE && wp.it <= W_SSPEAR ? 2 : 0) + (gqLo ? 1 : 0); glDrawElements(GL_TRIANGLES, wpA.cnt[l], GL_UNSIGNED_SHORT, (void*)(size_t)(wpA.first[l]*2)); }
   for (int k = 0; k < I.nP; k++) { float q[4], r[3], t[3]; qmul(P.it, P.p[k], q); qrot(P.it, &P.p[k][4], r); for (int j = 0; j < 3; j++) t[j] = r[j] + P.it[4 + j] + rd[j]; fin(q, t, P.hid[k] ? 0.f : 1.f/30000.f, &bn[k*8]); }
   glUniform4fv(wvU[1], I.nP*2, bn); glUniform4f(wvU[4], 1.f + (wp.it == W_TORCH ? torchK*(.8f + .2f*sinf(torchT*6.f)) : 0.f), 1.f, 1.f, 1.f); glActiveTexture(GL_TEXTURE15); glBindTexture(GL_TEXTURE_2D, I.tex[1]); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, I.tex[0]);
   glBindBuffer(GL_ARRAY_BUFFER, I.vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, I.ibo); glDisableVertexAttribArray(3); glVertexAttrib4f(3, 1.f, 0.f, 0.f, 0.f); glEnableVertexAttribArray(4);
@@ -5622,7 +5626,7 @@ static void render(float dt) {
   float emE = ugP < 0 ? emK*emK*(3.f - 2.f*emK) : 0.f, slE = slK*slK*(3.f - 2.f*slK); bool tpv = tpf || emE > .3f || slE > .3f; float tE = fmaxf(emE, slE);   // slE: the lying view (asleep / waking / dead): the camera beside the sleeper, he is in the middle of the screen
   bool shOn = shOk && L0[1] > .02f && !(dbgF & 64) && !camDeep;
   plyCastAng = yaw + 3.14159265f*(tpf ? 1.f : 1.f - tE);
-  float fbk = tpf ? 0.f : fbkHook(-.15f)*(1.f - tE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the body stands .15 m ahead of the camera; the torso, neck and head are cut away in its shader, so only the arms (from the elbow down), the shins and the feet are in view
+  float fbk = tpf ? 0.f : (plyNk + fbkHook(.25f))*(1.f - tE), bx0 = px - sinf(plyCastAng)*fbk, bz0 = pz - cosf(plyCastAng)*fbk;   // first person: the eye is always .25 m ahead of the neck, whatever the body does: looking down he sees his chest, his arms and legs, and never where the neck ends
   static float liftS = 0.f;   // a lying body (asleep / dead) is lifted above the highest bump under it, so his arms and legs do not sink into the ground
   { float want = 0.f;
     if (slE > .02f) { float hm = meshH(bx0, bz0);

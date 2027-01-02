@@ -27,9 +27,14 @@ function glb(file) { const b = fs.readFileSync(file), n = b.readUInt32LE(12), j 
   const PF = Float32Array.from(all.flatMap(pos)), NF = Float32Array.from(all.flatMap(nor)); let L = lists.map(I => Uint32Array.from(I.map(i => used.get(i))));
   const lt = L.map(I => { const [r, e] = MS.simplifyWithAttributes(I, PF, 3, NF, 3, [.25, .25, .25], null, 4800*3, .05, ['LockBorder']); console.log('arms', I.length/3, '->', r.length/3, 'error', e.toFixed(4)); return r; });
   L = [L[0], lt[0], L[1], lt[1]].map(I => { ME.reorderMesh(Uint32Array.from(I), true, true); return I; });
-  const w = new W(); w.raw(Buffer.from('ARM1')); w.u16(all.length, fb.length); w.u32(...L.map(I => I.length));
+  // the skin ends at the shoulders: from that open edge a sleeve goes on, its far end hangs on a bone of its own (fb.length: his left, + 1: his right) that the game keeps behind the eye, so the end of an arm is never seen
+  const raw = all.map(i => { const v = Buffer.from(b.subarray(i*20, i*20 + 20)); for (let k = 0; k < 4; k++) { let q = fb.indexOf(v[12 + k]); if (q < 0) { if (v[16 + k] && v[12 + k] !== 12) throw 'bone ' + v[12 + k]; q = 0; } v[12 + k] = q; } return v; });
+  const at = new Map(), rep = all.map((_, i) => { const k = PF.subarray(i*3, i*3 + 3).join(); if (!at.has(k)) at.set(k, i); return at.get(k); }), far = new Map(), end = i => { if (!far.has(i)) { const v = Buffer.from(raw[i]); v.fill(0, 12); v[12] = fb.length + (PF[i*3] > 0 ? 0 : 1); v[16] = 255; far.set(i, raw.length); raw.push(v); } return far.get(i); };
+  L = L.map(I => { const E = new Map(), add = []; for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const x = I[t + k], y = I[t + (k + 1)%3], a = rep[x], c = rep[y], id = Math.min(a, c) + ':' + Math.max(a, c); if (a !== c) E.set(id, E.has(id) ? 0 : [x, y]); }
+    for (const e of E.values()) if (e) { const [x, y] = e, fx = end(rep[x]), fy = end(rep[y]); add.push(y, x, fx, y, fx, fy); } console.log('sleeve', add.length/3); return Uint32Array.from([...I, ...add]); });
+  const w = new W(); w.raw(Buffer.from('ARM1')); w.u16(raw.length, fb.length); w.u32(...L.map(I => I.length));
   const o = s.inverse_bind[0]; for (const k of fb) { const m = []; for (let i = 0; i < 12; i++) m.push(b.readFloatLE(o + k*48 + i*4)); w.f32(...m2q([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]]), m[3], m[7], m[11]); }
-  for (const i of all) { const v = Buffer.from(b.subarray(i*20, i*20 + 20)); for (let k = 0; k < 4; k++) { let q = fb.indexOf(v[12 + k]); if (q < 0) { if (v[16 + k] && v[12 + k] !== 12) throw 'bone ' + v[12 + k]; q = 0; } v[12 + k] = q; } w.raw(v); }
+  for (const v of raw) w.raw(v);
   for (const I of L) w.raw(Uint16Array.from(I)); w.pad(); fs.writeFileSync(out + '/arms.bin', w.get()); console.log('arms.bin', w.n); }
 // ---- the items
 for (const d of ['Guns', 'Tools', 'Spears', 'Other']) for (const f of fs.readdirSync(root + '/Animations/Weapons/' + d).filter(x => x.endsWith('.json'))) {

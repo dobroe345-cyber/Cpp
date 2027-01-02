@@ -245,37 +245,37 @@ body.inv #anb,body.inv #anx,body.inv #am,body.inv #hit,body.inv #jump,body.inv #
 #iqc img{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
 
 /* crafting screen (button "Крафт" at the top of the inventory) */
-#icr{position:absolute;left:calc(3vw + var(--sl));right:calc(3vw + var(--sr));top:calc(70px + var(--st));bottom:calc(14px + var(--s) + 14px + var(--sb));display:none;background:rgba(16,22,26,.84);padding:12px 14px;box-sizing:border-box;flex-direction:column;gap:10px;touch-action:manipulation}
-#inv.cr #icr{display:flex}
-#inv.cr #ibd,#inv.cr #ilc,#inv.cr #itm,#inv.cr #iqc{display:none}
-#icr button{position:static;z-index:auto;display:block;flex-direction:row;gap:0;margin:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#icrtb{display:flex;gap:6px;flex-wrap:wrap}
-#icrtb button{font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:rgba(150,160,165,.3);border:0;padding:9px 13px;border-radius:0}
-#icrtb button.on{background:rgba(150,160,165,.75);color:#101418}
+#icr,#irc{position:absolute;left:calc(3vw + var(--sl));right:calc(3vw + var(--sr));top:calc(70px + var(--st));bottom:calc(14px + var(--s) + 14px + var(--sb));display:none;background:rgba(16,22,26,.84);padding:12px 14px;box-sizing:border-box;flex-direction:column;gap:10px;touch-action:manipulation}
+#inv.cr #icr,#inv.rc #irc{display:flex}
+#inv.cr #ibd,#inv.cr #ilc,#inv.cr #itm,#inv.cr #iqc,#inv.rc #ibd,#inv.rc #ilc,#inv.rc #itm,#inv.rc #iqc{display:none}
+#icr button,#irc button{position:static;z-index:auto;display:block;flex-direction:row;gap:0;margin:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#icrtb,#irctb{display:flex;gap:6px;flex-wrap:wrap}
+#icrtb button,#irctb button{font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:rgba(150,160,165,.3);border:0;padding:9px 13px;border-radius:0}
+#icrtb button.on,#irctb button.on{background:rgba(150,160,165,.75);color:#101418}
 #icrm{display:flex;gap:14px;flex:1;min-height:0}
-#icrg{display:grid;grid-template-columns:repeat(auto-fill,calc(var(--s) + 4px));grid-auto-rows:calc(var(--s) + 4px);gap:6px;align-content:start;flex:1;min-width:0;overflow-y:auto;touch-action:pan-y}
+#icrg,#ircg{display:grid;grid-template-columns:repeat(auto-fill,calc(var(--s) + 4px));grid-auto-rows:calc(var(--s) + 4px);gap:6px;align-content:start;flex:1;min-width:0;overflow-y:auto;touch-action:pan-y}
 .cc{position:relative;width:calc(var(--s) + 4px);height:calc(var(--s) + 4px);box-sizing:border-box;background:rgba(150,160,165,.36);border:2px solid transparent}
 .cc.on{border-color:#fff;background:rgba(150,160,165,.6)}
 .cc.no{opacity:.5}
 .cc img{position:absolute;left:50%;top:44%;width:66%;height:66%;transform:translate(-50%,-50%);object-fit:contain;pointer-events:none}
 .cc span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 9px/1.1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .cc i{position:absolute;right:3px;top:2px;font:700 11px/1 -apple-system,system-ui,sans-serif;font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-#icrd{width:min(300px,38vw);display:flex;flex-direction:column;gap:9px;background:rgba(150,160,165,.2);padding:12px;box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
-#icrd .dh{display:flex;gap:12px;align-items:center}
-#icrd .di{width:72px;height:72px;flex:none;background:rgba(150,160,165,.36);position:relative}
-#icrd .di img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
-#icrd .dn{font-size:15px;letter-spacing:.5px}
-#icrd .dd{display:block;margin-top:4px;font:500 12px/1.25 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
-#icrd .dr{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.3px}
-#icrd .dr img{width:24px;height:24px;object-fit:contain}
-#icrd .dr b{margin-left:auto;font-weight:700}
-#icrd .dr.lack b{color:#ff7a6b}
-#icrd .dt{font-size:12px;opacity:.85}
-#icrd .da{display:flex;align-items:center;gap:10px}
-#icrd .da button{width:38px;height:34px;font:700 18px/1 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(150,160,165,.45);border:0;border-radius:0}
-#icrd .da b{min-width:28px;text-align:center;font-size:16px}
-#icrd #crgo{margin-top:auto;display:block;width:100%;padding:13px 10px;font:700 14px/1 -apple-system,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#fff;background:rgba(88,150,52,.92);border:0;border-radius:0}
-#icrd #crgo.off{background:rgba(150,160,165,.35);color:rgba(255,255,255,.55)}
+#icrd,#ircd{width:min(300px,38vw);display:flex;flex-direction:column;gap:9px;background:rgba(150,160,165,.2);padding:12px;box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
+#icrd .dh,#ircd .dh{display:flex;gap:12px;align-items:center}
+#icrd .di,#ircd .di{width:72px;height:72px;flex:none;background:rgba(150,160,165,.36);position:relative}
+#icrd .di img,#ircd .di img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+#icrd .dn,#ircd .dn{font-size:15px;letter-spacing:.5px}
+#icrd .dd,#ircd .dd{display:block;margin-top:4px;font:500 12px/1.25 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
+#icrd .dr,#ircd .dr{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.3px}
+#icrd .dr img,#ircd .dr img{width:24px;height:24px;object-fit:contain}
+#icrd .dr b,#ircd .dr b{margin-left:auto;font-weight:700}
+#icrd .dr.lack b,#ircd .dr.lack b{color:#ff7a6b}
+#icrd .dt,#ircd .dt{font-size:12px;opacity:.85}
+#icrd .da,#ircd .da{display:flex;align-items:center;gap:10px}
+#icrd .da button,#ircd .da button{width:38px;height:34px;font:700 18px/1 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(150,160,165,.45);border:0;border-radius:0}
+#icrd .da b,#ircd .da b{min-width:28px;text-align:center;font-size:16px}
+#icrd #crgo,#ircd #rcgo{margin-top:auto;display:block;width:100%;padding:13px 10px;font:700 14px/1 -apple-system,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#fff;background:rgba(88,150,52,.92);border:0;border-radius:0}
+#icrd #crgo.off,#ircd #rcgo.off{background:rgba(150,160,165,.35);color:rgba(255,255,255,.55)}
 #icrq{display:flex;align-items:center;gap:8px;min-height:calc(var(--s)*.75 + 6px);font-size:12px}
 #icrq .ql{opacity:.8;margin-right:4px}
 .qj{position:relative;width:calc(var(--s)*.75);height:calc(var(--s)*.75);background:rgba(150,160,165,.42);overflow:hidden}
@@ -497,7 +497,7 @@ html.nb #vig{display:none}
 #ilc{bottom:calc(var(--sb) + 14px*var(--k) + var(--s) + 12px*var(--k));top:calc(var(--st) + 10px)}
 #itb{position:absolute;z-index:9;left:50%;top:calc(var(--st) + 5px*var(--k));transform:translateX(-50%);display:flex;gap:calc(5px*var(--k));height:calc(36px*var(--k))}
 #itb div{display:flex;align-items:center;justify-content:center;gap:.5em;min-width:calc(118px*var(--k));padding:0 calc(10px*var(--k));box-sizing:border-box;background:rgba(40,46,50,.72);color:rgba(255,255,255,.78);font-size:calc(13px*var(--k));letter-spacing:.6px;touch-action:none;cursor:pointer}
-#itb div.on{background:rgba(222,226,228,.92);color:#14181b}#itb #ixc{min-width:calc(44px*var(--k));padding:0;background:rgba(176,58,44,.86);color:#fff;font-size:calc(17px*var(--k))}
+#itb div{min-width:calc(104px*var(--k))}#itb div.on{background:rgba(222,226,228,.92);color:#14181b}#itb #ixc{min-width:calc(44px*var(--k));padding:0;background:rgba(176,58,44,.86);color:#fff;font-size:calc(17px*var(--k))}
 #itb div:active{filter:brightness(1.25)}#ict{position:static;transform:none}
 #ict em{font-style:normal;min-width:1.5em;padding:.18em .35em;background:#5f8f2d;color:#fff;font-size:.82em;text-align:center}#ict em:empty{display:none}
 #iqc{left:calc(50% + 156px*var(--k));right:calc(var(--sr) + 14px*var(--k));top:calc(var(--st) + 108px*var(--k));bottom:calc(var(--sb) + 14px*var(--k) + var(--s) + 12px*var(--k));font-size:calc(12px*var(--k));display:flex;flex-direction:column}
@@ -506,34 +506,35 @@ html.nb #vig{display:none}
 #iqg .no{grid-column:1/-1;font:500 calc(12px*var(--k))/1.3 -apple-system,system-ui,sans-serif;text-transform:none;letter-spacing:0;opacity:.85}
 /* crafting takes the whole screen: groups on the left, the things in the middle, what is chosen (with the always visible button) on the right */
 body.crf #bar,body.crf #stats,body.crf #invb{display:none!important}
-#icr{left:calc(var(--sl) + 10px*var(--k));right:calc(var(--sr) + 10px*var(--k));top:calc(var(--st) + 47px*var(--k));bottom:calc(var(--sb) + 8px*var(--k));padding:calc(8px*var(--k));gap:calc(8px*var(--k));flex-direction:row;background:rgba(16,22,26,.9)}
-#inv.cr{background:rgba(6,10,12,.6)}
-#icr button{display:flex;align-items:center;justify-content:center;color:#fff;border:0;border-radius:0}
-#icrtb{flex:0 0 calc(120px*var(--k));display:flex;flex-direction:column;flex-wrap:nowrap;gap:calc(5px*var(--k))}
-#icrtb .ct{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:calc(7px*var(--k));padding:0 calc(7px*var(--k));background:rgba(150,160,165,.22);font-size:calc(10.5px*var(--k));letter-spacing:.2px;cursor:pointer;touch-action:manipulation}
-#icrtb .ct img{width:calc(28px*var(--k));height:calc(28px*var(--k));object-fit:contain;pointer-events:none;flex:none}#icrtb .ct.on{background:rgba(222,226,228,.92);color:#14181b}
-#icrc{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(6px*var(--k))}
-#icrg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(76px*var(--k)),1fr));grid-auto-rows:calc(76px*var(--k));gap:calc(6px*var(--k));align-content:start;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}#icrg::-webkit-scrollbar{display:none}
+#icr,#irc{left:calc(var(--sl) + 10px*var(--k));right:calc(var(--sr) + 10px*var(--k));top:calc(var(--st) + 47px*var(--k));bottom:calc(var(--sb) + 8px*var(--k));padding:calc(8px*var(--k));gap:calc(8px*var(--k));flex-direction:row;background:rgba(16,22,26,.9)}
+#inv.cr,#inv.rc{background:rgba(6,10,12,.6)}
+#icr button,#irc button{display:flex;align-items:center;justify-content:center;color:#fff;border:0;border-radius:0}
+#icrtb,#irctb{flex:0 0 calc(120px*var(--k));display:flex;flex-direction:column;flex-wrap:nowrap;gap:calc(5px*var(--k))}
+#icrtb .ct,#irctb .ct{flex:1 1 0;min-height:0;display:flex;align-items:center;gap:calc(7px*var(--k));padding:0 calc(7px*var(--k));background:rgba(150,160,165,.22);font-size:calc(10.5px*var(--k));letter-spacing:.2px;cursor:pointer;touch-action:manipulation}
+#icrtb .ct img,#irctb .ct img{width:calc(28px*var(--k));height:calc(28px*var(--k));object-fit:contain;pointer-events:none;flex:none}#icrtb .ct.on,#irctb .ct.on{background:rgba(222,226,228,.92);color:#14181b}
+#icrc,#ircc{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(6px*var(--k))}
+#icrg,#ircg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(76px*var(--k)),1fr));grid-auto-rows:calc(76px*var(--k));gap:calc(6px*var(--k));align-content:start;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}#icrg::-webkit-scrollbar,#ircg::-webkit-scrollbar{display:none}
 .cc{width:auto;height:auto;border-width:2px;cursor:pointer;background:rgba(150,160,165,.3)}.cc:active{filter:brightness(1.3)}
 .cc.on{border-color:#fff;background:rgba(150,160,165,.6)}.cc.no{opacity:1}.cc.no img{opacity:.42}.cc.no span{opacity:.62}
 .cc img{top:39%;width:calc(44px*var(--k));height:calc(44px*var(--k))}
 .cc span{bottom:calc(3px*var(--k));font:600 calc(9.5px*var(--k))/1.05 -apple-system,system-ui,sans-serif;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cc i{font-size:calc(11px*var(--k))}
 .cc b{position:absolute;left:calc(5px*var(--k));top:calc(5px*var(--k));width:calc(8px*var(--k));height:calc(8px*var(--k));border-radius:50%;background:#8fd04a}.cc.no b{display:none}
-#icrd{flex:0 0 calc(248px*var(--k));width:auto;padding:calc(9px*var(--k));gap:calc(7px*var(--k));overflow:hidden}
-#icri{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:calc(6px*var(--k));scrollbar-width:none}#icri::-webkit-scrollbar{display:none}
-#icrd .dh{gap:calc(9px*var(--k))}#icrd .di{width:calc(54px*var(--k));height:calc(54px*var(--k))}#icrd .dn{font-size:calc(13.5px*var(--k))}#icrd .dd{font-size:calc(11.5px*var(--k));margin-top:2px}
-#icrd .dr{font-size:calc(12.5px*var(--k));gap:calc(7px*var(--k));padding:calc(3px*var(--k)) calc(6px*var(--k));background:rgba(0,0,0,.24)}#icrd .dr img{width:calc(20px*var(--k));height:calc(20px*var(--k))}#icrd .dt{font-size:calc(11.5px*var(--k))}
-#icrb{flex:none;display:flex;flex-direction:column;gap:calc(6px*var(--k))}
-#icrd .da{gap:calc(5px*var(--k))}#icrd .da button{flex:1;width:auto;height:calc(36px*var(--k));font:700 calc(19px*var(--k))/1 -apple-system,system-ui,sans-serif}#icrd .da button#crx{font-size:calc(11px*var(--k));letter-spacing:.4px}#icrd .da b{flex:1.1;min-width:0;font-size:calc(17px*var(--k))}
-#icrd #crgo{margin:0;display:flex;height:calc(46px*var(--k));padding:0 calc(6px*var(--k));font:700 calc(14px*var(--k))/1.1 -apple-system,system-ui,sans-serif;text-align:center}
-#icrd #crgo.off{font-size:calc(12px*var(--k))}#icr button:active{filter:brightness(1.3)}
+#icrd,#ircd{flex:0 0 calc(248px*var(--k));width:auto;padding:calc(9px*var(--k));gap:calc(7px*var(--k));overflow:hidden}
+#icri,#irci{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:calc(6px*var(--k));scrollbar-width:none}#icri::-webkit-scrollbar,#irci::-webkit-scrollbar{display:none}
+#icrd .dh,#ircd .dh{gap:calc(9px*var(--k))}#icrd .di,#ircd .di{width:calc(54px*var(--k));height:calc(54px*var(--k))}#icrd .dn,#ircd .dn{font-size:calc(13.5px*var(--k))}#icrd .dd,#ircd .dd{font-size:calc(11.5px*var(--k));margin-top:2px}
+#icrd .dr,#ircd .dr{font-size:calc(12.5px*var(--k));gap:calc(7px*var(--k));padding:calc(3px*var(--k)) calc(6px*var(--k));background:rgba(0,0,0,.24)}#icrd .dr img,#ircd .dr img{width:calc(20px*var(--k));height:calc(20px*var(--k))}#icrd .dt,#ircd .dt{font-size:calc(11.5px*var(--k))}
+#icrb,#ircb{flex:none;display:flex;flex-direction:column;gap:calc(6px*var(--k))}
+#icrd .da,#ircd .da{gap:calc(5px*var(--k))}#icrd .da button,#ircd .da button{flex:1;width:auto;height:calc(36px*var(--k));font:700 calc(19px*var(--k))/1 -apple-system,system-ui,sans-serif}#icrd .da button#crx,#ircd .da button#rcx{font-size:calc(11px*var(--k));letter-spacing:.4px}#icrd .da b,#ircd .da b{flex:1.1;min-width:0;font-size:calc(17px*var(--k))}
+#icrd #crgo,#ircd #rcgo{margin:0;display:flex;height:calc(46px*var(--k));padding:0 calc(6px*var(--k));font:700 calc(14px*var(--k))/1.1 -apple-system,system-ui,sans-serif;text-align:center}
+#icrd #crgo.off,#ircd #rcgo.off{font-size:calc(12px*var(--k))}#icr button:active,#irc button:active{filter:brightness(1.3)}
+#rcgo{position:relative;overflow:hidden}#rcgo u{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.26);pointer-events:none}#rcgo.off u{display:none}#ircd .dt.w{color:#ffcf6b}#ircg .nil{grid-column:1/-1;opacity:.75;font:500 calc(13px*var(--k))/1.35 -apple-system,system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:calc(10px*var(--k))}#ircg .cc .cd{left:auto;right:0}
 #icrq{flex:none;min-height:0;height:calc(44px*var(--k));gap:calc(6px*var(--k));font-size:calc(11px*var(--k));overflow-x:auto;overflow-y:hidden;touch-action:pan-x;background:rgba(0,0,0,.22);padding:0 calc(8px*var(--k));scrollbar-width:none}#icrq::-webkit-scrollbar{display:none}
 .qj{flex:none;width:calc(38px*var(--k));height:calc(38px*var(--k));cursor:pointer}.qj::after{content:"✕";position:absolute;left:2px;top:1px;font:700 calc(10px*var(--k))/1 sans-serif;opacity:.8}.qj i{font-size:calc(11px*var(--k))}
 #icrr{position:absolute;display:none;left:calc(var(--sl) + 10px*var(--k));top:calc(var(--st) + 5px*var(--k));height:calc(36px*var(--k));align-items:center;gap:calc(8px*var(--k));font:700 calc(11.5px*var(--k))/1 -apple-system,system-ui,sans-serif;letter-spacing:0;pointer-events:none}
-#inv.cr #icrr{display:grid;grid-template-columns:repeat(3,calc(64px*var(--k)));gap:0 calc(6px*var(--k))}#icrr span{display:flex;align-items:center;gap:calc(4px*var(--k))}#icrr img{width:calc(17px*var(--k));height:calc(17px*var(--k));object-fit:contain}
+#inv.cr #icrr,#inv.rc #icrr{display:grid;grid-template-columns:repeat(3,calc(54px*var(--k)));gap:0 calc(3px*var(--k))}#icrr span{display:flex;align-items:center;gap:calc(4px*var(--k))}#icrr img{width:calc(17px*var(--k));height:calc(17px*var(--k));object-fit:contain}
 #itm{left:calc(var(--sl) + 3vw);width:calc(50vw - 3vw - 230px*var(--k) - var(--sl));height:calc(34px*var(--k));bottom:calc(var(--sb) + 22px*var(--k));padding:0 4px;box-sizing:border-box;justify-content:center;text-align:center;font-size:calc(10.5px*var(--k));letter-spacing:0}
-@media (max-aspect-ratio:1/1){#itm{display:none}#itb{top:calc(var(--st) + 102px*var(--k))}#icr{flex-direction:column;top:calc(var(--st) + 146px*var(--k))}#icrr{top:calc(var(--st) + 60px*var(--k))}#icrtb{flex:0 0 calc(50px*var(--k));flex-direction:row}#icrtb .ct{flex-direction:column;justify-content:center;gap:2px;padding:0 2px;font-size:calc(8px*var(--k));letter-spacing:0;overflow:hidden}#icrtb .ct img{width:calc(24px*var(--k));height:calc(24px*var(--k))}#icrd{flex:0 0 auto;max-height:52%}
+@media (max-aspect-ratio:1/1){#itm{display:none}#itb{top:calc(var(--st) + 102px*var(--k))}#icr,#irc{flex-direction:column;top:calc(var(--st) + 146px*var(--k))}#icrr{top:calc(var(--st) + 60px*var(--k))}#icrtb,#irctb{flex:0 0 calc(50px*var(--k));flex-direction:row}#icrtb .ct,#irctb .ct{flex-direction:column;justify-content:center;gap:2px;padding:0 2px;font-size:calc(8px*var(--k));letter-spacing:0;overflow:hidden}#icrtb .ct img,#irctb .ct img{width:calc(24px*var(--k));height:calc(24px*var(--k))}#icrd,#ircd{flex:0 0 auto;max-height:52%}
 #ilc{display:none!important}#iqc{left:calc(50% - 193px*var(--k));right:calc(50% - 193px*var(--k));top:calc(var(--st) + 150px*var(--k));bottom:calc(var(--sb) + 330px*var(--k))}}
 /* the gun in the hands: aim, reload, the rounds; the mark of a hit and the damage */
 #aimb,#relb{position:fixed;z-index:3;right:calc(var(--sr) + 176px*var(--k));width:calc(50px*var(--k));height:calc(50px*var(--k));border:0;padding:0;border-radius:50%;background:rgba(40,46,50,.62);color:#fff;display:none}#aimb{bottom:calc(var(--sb) + var(--lf) + 104px*var(--k))}#relb{bottom:calc(var(--sb) + var(--lf) + 160px*var(--k))}
@@ -717,11 +718,12 @@ function gqSet(i,keep,o){if(!GQL[i])i=GDEF;o=gqClean(i,o);var q=GQL[i].q.map(fun
 <button id="mapb" class="mv" data-k="mapb"><b><i class="ic i-map"></i></b></button><button id="wmb" class="mv" data-k="wmb"><b><i class="ic i-globe"></i></b></button><button id="gfxb" class="mv" data-k="gfxb"><b><i class="ic i-gear"></i></b></button>
 <div id="map"><canvas id="mc"></canvas><div id="mtt"><b>Карта</b><span id="msq"></span></div><div id="mbt"><button id="mx" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button id="mzi" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></button><button id="mzo" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><button id="mme" aria-label="Где я"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1.5V8M12 16v6.5M1.5 12H8M16 12h6.5"/></svg></button></div><div id="mleg"><span><i class="r"></i>дорога</span><span><i class="t"></i>тропа</span><span><i class="p"></i>платформа</span><span><i class="m"></i>монумент</span><span class="h">Коснись карты — появится метка</span></div></div>
 <button id="invb" class="mv" data-k="invb"><b><i class="ic i-bag"></i></b></button>
-<div id="inv"><div id="itb"><div id="iit" class="on">Инвентарь</div><div id="ict">Крафт<em></em></div><div id="ixc">✕</div></div><div id="icrr"></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
+<div id="inv"><div id="itb"><div id="iit" class="on">Инвентарь</div><div id="ict">Крафт<em></em></div><div id="irt">Переработка</div><div id="ixc">✕</div></div><div id="icrr"></div><div id="ilc"><div id="ipl"></div><div id="icl"></div></div><div id="itm">Создать команду</div>
 <div id="ibd"><div id="ihd">Инвентарь</div><div id="ig"></div></div>
 <div id="iqc">Быстрый крафт<div id="iqg"></div></div>
 <div id="ibt"><div class="q"><span>Переносить</span><i data-a="0">¼</i><i data-a="1">½</i><i data-a="2" class="on">Всё</i></div><div class="a"><div id="isw"><b></b><span>Свайпни вправо</span></div><i data-a="s"></i><i data-a="g"></i><i data-a="x" class="x">✕</i></div></div><div id="tqr"></div><div id="ibx"><div id="ibn"></div><div id="ibg"></div></div>
-<div id="icr"><div id="icrtb"></div><div id="icrc"><div id="icrg"></div><div id="icrq"></div></div><div id="icrd"><div id="icri"></div><div id="icrb"><div class="da"><button type="button" id="crm" data-a="m">−</button><b id="crn">1</b><button type="button" id="crp" data-a="p">+</button><button type="button" id="crx" data-a="x">МАКС</button></div><button type="button" id="crgo" data-a="go">Создать</button></div></div></div></div>
+<div id="icr"><div id="icrtb"></div><div id="icrc"><div id="icrg"></div><div id="icrq"></div></div><div id="icrd"><div id="icri"></div><div id="icrb"><div class="da"><button type="button" id="crm" data-a="m">−</button><b id="crn">1</b><button type="button" id="crp" data-a="p">+</button><button type="button" id="crx" data-a="x">МАКС</button></div><button type="button" id="crgo" data-a="go">Создать</button></div></div></div>
+<div id="irc"><div id="irctb"></div><div id="ircc"><div id="ircg"></div></div><div id="ircd"><div id="irci"></div><div id="ircb"><div class="da"><button type="button" data-a="m">−</button><b id="rcn">1</b><button type="button" data-a="p">+</button><button type="button" id="rcx" data-a="x">МАКС</button></div><button type="button" id="rcgo" data-a="go">Переработать</button></div></div></div></div>
 <div id="vig"></div>
 <div id="slp"><div class="s">ТЫ СПИШЬ</div><div class="t">Нажми, чтобы проснуться</div></div>
 <div id="dth"><canvas id="dmc"></canvas><div class="top"><div class="die">Ты умер</div><div class="st2 a"><small>Прожил</small><b id="dta">0м 00с</b></div><div class="st2 b"><small>Причина</small><b id="dtb">Голод</b></div><div class="st2 c"><small>Ресурсы</small><b>Потеряны</b></div></div><div class="bot"><div class="lf" id="dtl"><div class="rs mp" id="dtm" role="button">Посмотреть карту</div></div><div id="dtg"><div id="dtb2" style="display:contents"></div><div class="rs" id="dtr" role="button">Случайное возрождение</div></div></div></div>
@@ -1535,7 +1537,7 @@ function set(o){o=!!o;if(o!==open&&!bx&&window.uSnd)window.uSnd(o?'b_open':'b_cl
   sync();}
 window.invRefresh=sync;
 ib.addEventListener('pointerdown',function(e){e.preventDefault();set(!open);},{passive:false});
-inv.addEventListener('pointerdown',function(e){if((e.target===inv&&!crOpen)||e.target===pl){e.preventDefault();set(false);}},{passive:false});
+inv.addEventListener('pointerdown',function(e){if((e.target===inv&&!crOpen&&!rcOpen)||e.target===pl){e.preventDefault();set(false);}},{passive:false});
 window.addEventListener('keydown',function(e){if(e.key==='Tab'||e.key==='i'||e.key==='I'){e.preventDefault();set(!open);}else if(e.key==='Escape'&&open)set(false);else if(!open&&(e.key==='e'||e.key==='E'||e.key==='у'||e.key==='У')){if(!(window.useMain&&window.useMain()))window.G[19]=1;}else if(!open&&e.key>='1'&&e.key<='6')pick(+e.key-1);});
 window.addEventListener('resize',function(){if(open&&!bx)rect();});
 /* ---- crafting: every weapon / tool / item that can be made (resources and the things that are neither crafted nor researched are not in the list) ----
@@ -1603,7 +1605,7 @@ var crLt=0;function crTick(){var now=Date.now(),j,x,dl=Math.min(400,now-crLt);cr
   if(jobs.length){j=jobs[0];x=CRB[j.id];if(!j.t0)j.t0=now;else if(!j.wait)j.t0-=dl*(crSpd()-1);
     if(now-j.t0>=x.t*1000){if(room(j.id)){give(j.id,x.q||1);noteP(j.id,x.q||1);j.left--;j.t0=j.left>0?now:0;j.wait=false;try{window.uSnd&&window.uSnd('c_done');}catch(e){}if(j.left<=0)jobs.shift();crDraw(true);}else{j.wait=true;j.t0=now-x.t*1000;}}}
   j=jobs[0];if(j){x=CRB[j.id];var g=j.t0?Math.min(1,(now-j.t0)/(x.t*1000)):0;NF.craft({id:j.id,ic:IT[j.id].i,n:x.n+(j.left>1?' ×'+j.left:''),v:j.wait?'нет места':Math.ceil(x.t*(1-g)/crSpd())+' с',k:g,w:j.wait});}else NF.craft(null);
-  if(open)crDraw(false);things(now);wpTick();}
+  rcTick(now);if(open)crDraw(false);things(now);wpTick();}
 setInterval(crTick,100);
 /* a tap: the finger goes down and up at about the same place (a scroll cancels it); f gets the element with data-a under the finger */
 function taps(box,f){var d=null;box.addEventListener('pointerdown',function(e){var t=e.target.closest&&e.target.closest('[data-a]');d=t&&box.contains(t)?{t:t,x:e.clientX,y:e.clientY,id:e.pointerId}:null;});
@@ -1615,7 +1617,7 @@ $('icrr').innerHTML=RI.map(function(r){return '<span>'+pic(r)+'<b></b></span>';}
 function maxOf(x){var n=20,k;for(k=0;k<5;k++)if(x.r[k]>0)n=Math.min(n,Math.floor(avail(k)/x.r[k]));return Math.max(1,n);}
 function crDraw(full){
   var n=0,k;jobs.forEach(function(j){n+=j.left;});var em=ict.querySelector('em');if(em.textContent!==(n?String(n):''))em.textContent=n?n:'';
-  if(open&&!crOpen)quick();if(!crOpen)return;
+  if(rcOpen)rcDraw(false);if(open&&!crOpen&&!rcOpen)quick();if(!crOpen)return;
   if(crMt&&Date.now()>crMt){crMt=0;crMsg='';}
   var x=CRB[crSel],sig=[crSpd(),crTab,crSel,crN,crMsg,[0,1,2,3,4].map(avail).join(',')].join('|');
   if(gTab!==crTab){gTab=crTab;cells=CR.filter(function(y){return y.c===crTab;});$('icrg').innerHTML=cells.map(function(y){return '<div class="cc" data-a="'+y.id+'">'+pic(y.id)+'<span>'+y.n+'</span>'+(y.q>1?'<i>x'+y.q+'</i>':'')+'<b></b></div>';}).join('');$('icrg').scrollTop=0;crSig='';
@@ -1639,8 +1641,45 @@ taps($('icrtb'),function(a){if(window.uSnd)window.uSnd('u_tab');crTab=+a;var f=C
 taps($('icrg'),function(a){if(window.uSnd)window.uSnd('u_tap');crSel=a;crN=1;crDraw(true);});
 taps($('icrq'),function(a){craftCancel(+a);});
 taps($('icrb'),function(a){var x=CRB[crSel];if(/^[mpx]$/.test(a)&&window.uSnd)window.uSnd('u_tick');if(a==='m')crN=Math.max(1,crN-1);else if(a==='p')crN=Math.min(20,crN+1);else if(a==='x')crN=maxOf(x);else if(craftQueue(crSel,crN))crN=1;crDraw(true);});
-function setCraft(b){if(open&&crOpen!==!!b&&window.uSnd)window.uSnd('u_tab');crOpen=!!b;inv.classList.toggle('cr',crOpen);document.body.classList.toggle('crf',crOpen);ict.classList.toggle('on',crOpen);$('iit').classList.toggle('on',!crOpen);crSig='';crMsg='';qkSig='';if(open)crDraw(true);if(open&&!crOpen)rect();}
-[[ict,function(){setCraft(true);}],[$('iit'),function(){setCraft(false);}],[$('ixc'),function(){set(false);}]].forEach(function(r){r[0].addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();r[1]();},{passive:false});});
+function setCraft(b,rc){b=!!b;rc=!!rc&&!b;if(open&&(crOpen!==b||rcOpen!==rc)&&window.uSnd)window.uSnd('u_tab');crOpen=b;rcOpen=rc;inv.classList.toggle('cr',b);inv.classList.toggle('rc',rc);document.body.classList.toggle('crf',b||rc);ict.classList.toggle('on',b);$('irt').classList.toggle('on',rc);$('iit').classList.toggle('on',!b&&!rc);crSig=rcSig='';crMsg='';qkSig='';if(open)crDraw(true);if(open&&!b&&!rc)rect();}
+/* ---- recycling: everything that can be crafted and every component goes back into material. What was crafted gives half of what it costs (rounded down), a worn thing less, as much as is left of it; a component gives what stands here.
+   RC: [wood, stone, metal, sulfur, high-quality metal, scrap] for one piece. One job at a time; it goes on while the inventory is shut, near a workbench twice as fast */
+var RC={gears:[0,0,25,0,0,4],spring:[0,0,20,0,1,4],pipe:[0,0,15,0,1,2],sheet:[0,0,60,0,1,3],roadsign:[0,0,40,0,1,2],rope:[10,0,0,0,0,1],sewing:[5,0,5,0,0,2],tarp:[10,0,0,0,0,2],propane:[0,0,30,0,0,1],blade:[0,0,15,0,0,1],semibody:[0,0,50,0,3,6],smgbody:[0,0,40,0,3,6],riflebody:[0,0,50,0,5,10],techtrash:[0,0,10,0,2,8]},
+RCI=['wood','stone','metal','sulfur','hqm','scrap'],RT=['Всё','Инструменты','Оружие','Боеприпасы','Предметы','Взрывчатка','Компоненты'],RTI=['metal','stone_pickaxe','kalash','kalash_round','door','c4','gears'],rcOpen=false,rcTab=0,rcSel=-1,rcId='',rcN=1,rcSig='',rcG='',rcD='',rcJ=null,rcMsg='',rcMt=0;
+function rcCan(id){return !!(id&&(RC[id]||CRB[id]));}
+function rcOut(id,n,q){var x=CRB[id],c=CND[id]?cnd(q):1;return [0,1,2,3,4,5].map(function(k){return RC[id]?RC[id][k]*n:k>4?0:Math.floor((x.u||x.r)[k]*.5*c*n/(x.q||1)+1e-6);});}   /* u: on the training ground crafting is free, r is empty there */
+function rcSum(o){return o.reduce(function(a,b){return a+b;},0);}
+function rcMin(id){var n=1;while(n<99&&!rcSum(rcOut(id,n,1)))n++;return n;}   /* so many cartridges at least: one alone gives nothing */
+function rcTabOf(id){return RC[id]?6:CRB[id].c+1;}
+function rcHas(k){return canStk(S[k])?Q[k]||1:1;}
+function rcTime(id,n){var x=CRB[id];return RC[id]?Math.min(6,1.5+.25*(n-1)):Math.min(8,Math.max(1.5,x.t*.2*Math.max(1,n/(x.q||1))));}
+function rcPick(k){rcSel=k;rcId=k>=0?S[k]:'';rcN=k>=0?rcHas(k):1;}   /* the whole heap at first */
+function rcGo(){var k=rcSel,id=S[k],o,n=rcN;if(rcJ||k<0||!rcCan(id))return false;n=Math.min(n,rcHas(k));o=rcOut(id,n,Q[k]);
+  if(!rcSum(o)){rcMsg=canStk(id)?'Слишком мало: нужно '+rcMin(id):'Слишком сломано';rcMt=Date.now()+2200;if(window.uSnd)window.uSnd('u_err');rcDraw(true);return false;}
+  rcJ={id:id,n:n,o:o,t:rcTime(id,n),p:0,at:Date.now()};if(canStk(id)&&Q[k]>n)Q[k]-=n;else{S[k]=null;Q[k]=0;if(k>=GN)refill(k,id);}if(held===k)held=-1;if(window.uSnd)window.uSnd('c_add');sync();
+  if(S[k]===id)rcPick(k);else{var j=S.indexOf(id);if(j<0)j=rcList()[0];rcPick(j===undefined?-1:j);}rcDraw(true);return true;}
+function rcTick(now){var j=rcJ;if(!j)return;j.p+=Math.min(400,now-j.at)/1000*crSpd();j.at=now;if(j.p<j.t)return;rcJ=null;
+  j.o.forEach(function(n,k){if(!n)return;var id=RCI[k];if(take(id,n,-1))noteP(id,n);else lost.push([id,n]);});if(window.uSnd)window.uSnd('c_done');sync();rcSig='';if(rcOpen)rcDraw(true);}
+function rcList(){var l=[],k;for(k=GN;k<GN+6;k++)if(rcCan(S[k])&&(!rcTab||rcTabOf(S[k])===rcTab))l.push(k);for(k=0;k<GN;k++)if(rcCan(S[k])&&(!rcTab||rcTabOf(S[k])===rcTab))l.push(k);return l.sort(function(a,b){return rcTabOf(S[a])-rcTabOf(S[b]);});}
+function rcDraw(full){if(!rcOpen)return;if(rcMt&&Date.now()>rcMt){rcMt=0;rcMsg='';}
+  var l=rcList(),g,d,go=$('rcgo'),k=rcSel,id;if(k>=0&&(S[k]!==rcId||l.indexOf(k)<0))k=-2;if(k<0&&l.length){rcPick(l[0]);k=rcSel;}else if(k<0&&k!==-1){rcPick(-1);k=-1;}id=rcId;
+  if(k>=0&&rcN>rcHas(k))rcN=rcHas(k);
+  g=rcTab+'|'+l.map(function(i){return i+S[i]+(canStk(S[i])?Q[i]:Math.round(cnd(Q[i])*100));}).join(',');
+  if(g!==rcG){rcG=g;$('ircg').innerHTML=l.length?l.map(function(i){return '<div class="cc" data-a="'+i+'">'+pic(S[i])+'<span>'+nameOf(S[i])+'</span>'+(canStk(S[i])&&Q[i]>1?'<i>x'+Q[i]+'</i>':'')+cdb(S[i],Q[i])+'</div>';}).join(''):'<div class="nil">'+(rcTab?'Такого у тебя сейчас нет.':'Здесь появятся твои инструменты, оружие, вещи и компоненты из ящиков. Их можно разобрать на материалы.')+'</div>';full=true;}
+  if(full)Array.prototype.forEach.call($('ircg').children,function(c){c.classList.toggle('on',+c.dataset.a===k);});
+  d=[rcTab,k,id,rcN,k>=0?Math.round(cnd(Q[k])*100):0,rcJ?rcJ.id+rcJ.n:'',crSpd(),rcMsg].join('|');
+  if(full||d!==rcD){rcD=d;var o=k>=0?rcOut(id,rcN,Q[k]):[],h='',c=k>=0&&CND[id]?cnd(Q[k]):1;
+    if(k>=0){h='<div class="dh"><div class="di">'+pic(id)+'</div><div><b class="dn">'+nameOf(id)+(rcN>1?' x'+rcN:'')+'</b><span class="dd">'+(RC[id]?'Компонент из ящика.':'Вернётся половина того, что ушло на крафт.')+(c<1?' Осталось '+Math.max(1,Math.round(c*100))+' % прочности, поэтому меньше.':'')+'</span></div></div>'+o.map(function(n,i){return n?'<div class="dr">'+pic(RCI[i])+'<span>'+nameOf(RCI[i])+'</span><b>+'+n+'</b></div>':'';}).join('')+'<div class="dt">Время: '+Math.round(rcTime(id,rcN)/crSpd()*10)/10+' с'+(crSpd()>1?', верстак рядом':'')+'</div>';}
+    $('irci').innerHTML=h;$('ircb').querySelector('.da').style.display=k>=0&&canStk(id)&&rcHas(k)>1?'':'none';$('rcn').textContent=rcN;
+    go.classList.toggle('off',k<0&&!rcJ||!!rcMsg);go.innerHTML='<u></u><span style="position:relative">'+(rcMsg||(rcJ?'Перерабатываю: '+nameOf(rcJ.id).toLowerCase():k<0?'Нечего перерабатывать':'Переработать'+(rcN>1?' x'+rcN:'')))+'</span>';
+    Array.prototype.forEach.call($('irctb').children,function(c,i){c.classList.toggle('on',i===rcTab);});}
+  go.firstChild.style.width=rcJ?Math.min(100,rcJ.p/rcJ.t*100).toFixed(1)+'%':0;
+  Array.prototype.forEach.call($('icrr').children,function(c,i){var v=avail(i);c.lastChild.textContent=v>=100000?Math.floor(v/1000)+'к':v;});}
+$('irctb').innerHTML=RT.map(function(n,i){return '<div class="ct" data-a="'+i+'">'+pic(RTI[i])+'<span>'+n+'</span></div>';}).join('');
+taps($('irctb'),function(a){if(window.uSnd)window.uSnd('u_tab');rcTab=+a;rcPick(-1);$('ircg').scrollTop=0;rcDraw(true);});
+taps($('ircg'),function(a){if(window.uSnd)window.uSnd('u_tap');rcPick(+a);rcDraw(true);});
+taps($('ircb'),function(a){var m=rcSel>=0?rcHas(rcSel):1;if(/^[mpx]$/.test(a)&&window.uSnd)window.uSnd('u_tick');if(a==='m')rcN=Math.max(1,rcN-1);else if(a==='p')rcN=Math.min(m,rcN+1);else if(a==='x')rcN=m;else rcGo();rcDraw(true);});
+[[ict,function(){setCraft(true);}],[$('irt'),function(){setCraft(false,true);}],[$('iit'),function(){setCraft(false);}],[$('ixc'),function(){set(false);}]].forEach(function(r){r[0].addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();r[1]();},{passive:false});});
 /* ---- what is in the wardrobes and furnaces. BOX[number of the piece] = {t: piece kind, s: slots {id, n}, on / at / dn: a furnace that burns, the time it is worked out to, how much it has melted}
    A wardrobe has 24 slots; a furnace: 0 = wood, 1..3 = ore, 4..6 = what is ready. The resources in the player's hands live in the game: resAdd() sends the change */
 var BOX={},bx=null,bels=[],bsig=[],frac=1,BN={12:24,13:7,17:12},UN={12:'Шкаф',13:'Печь'},CRN=['Обычный ящик','Военный ящик','Оружейный ящик','Элитный ящик'],ORE={metal_ore:'metal',sulfur_ore:'sulfur',hqm_ore:'hqm'},TY={7:'door',11:'double_door',12:'wardrobe',13:'furnace',14:'sleeping_bag',15:'workbench',18:'lock',21:'iron_door',22:'iron_double_door'},lost=[],bags=[],bagN=0,FUEL=2,MELT=5,tst=$('tst'),tsT=0,ibg=$('ibg'),fiS='';
@@ -1749,6 +1788,7 @@ window.THG={bench:function(){set(true);setCraft(true);},sackTake:function(id){va
 window.invClose=function(){if(open)set(false);};
 window.jumpRest=function(k){var j=$('jump');window.JF=k;j.classList.toggle('tir',k>.02);j.style.setProperty('--jr',(1-k).toFixed(2));};   /* how much of the strength of the jump is back: the ring round the button */
 window.polyKit=function(){['kalash','berdanka','dvushka','revolver','peshka','stone_spear'].forEach(function(t,k){S[GN+k]=t;});['axe','iron_axe','stone_pickaxe','iron_pickaxe','hammer','plan','wooden_spear'].forEach(function(t,k){S[k]=t;});['rocket_launcher','c4','satchel','bang'].forEach(function(t,k){S[7+k]=t;});['rock','torch'].forEach(function(t,k){S[11+k]=t;});['iron_door','iron_double_door','door','double_door','wardrobe','furnace','sleeping_bag','lock'].forEach(function(t,k){S[16+k]=t;});window.RS=[5000,5000,5000,5000,5000,0,0,0];CR.forEach(function(x){x.u=x.r;x.r=[0,0,0,0,0];});dSel=crSig=qkSig='';sync();};   /* the training ground: every tool there is, a lot of material, and crafting costs nothing (u: what it costs on the island) */
+window.RECY={can:rcCan,out:rcOut,pick:function(k,n){rcPick(k);if(n)rcN=n;rcDraw(true);},go:rcGo,list:rcList,state:function(){return {open:rcOpen,sel:rcSel,id:rcId,n:rcN,tab:rcTab,job:rcJ};}};   /* for tests */
 window.INV={slots:S,qty:Q,pick:pick,snd:sgOf,items:IT,mv:mv,give:give,open:function(){return open;}};   /* for tests */
 window.CRAFT={list:CR,jobs:jobs,queue:craftQueue,cancel:craftCancel,open:setCraft,state:function(){return {open:crOpen,sel:crSel,tab:crTab};}};
 sync();
@@ -2013,6 +2053,7 @@ document.getElementById('dtr').addEventListener('pointerdown',function(e){e.prev
 })();</script>
 <script>/* «Что нового»: every update is written down here - what was added and what was fixed (newest first) */
 (function(){var W=[
+{v:'77',d:'2 января',a:['Новая вкладка «Переработка» в рюкзаке: инструменты, оружие, патроны, двери, вещи и взрывчатка разбираются на материалы. Возвращается половина цены крафта, за изношенное меньше','Компоненты из ящиков тоже можно разобрать: на металл, МВК и металлолом','Рядом с верстаком переработка идёт в 2 раза быстрее'],f:['Руки от первого лица: больше не видно, где рука кончается','Тело от первого лица целое: посмотри вниз — там туловище, руки и ноги без срезов и дырок']},
 {v:'76',d:'2 января',a:['Прочность: инструменты и копья изнашиваются от ударов и ломаются, факел догорает. Сколько осталось, видно по полоске в ячейке','Урон по постройкам зависит от инструмента: 1 ХП стены — это 8 ударов факелом, 5 каменным топором или киркой, 3 железными. Двери и вещи ломаются быстрее стен','Киянка: новый пункт «Подобрать». Держи прицел на двери или вещи, пока заполняется полоска','Спальник можно переименовать, имя видно после смерти','Звуки кнопок, крафта, карты и рюкзака, которые ты выбрал'],f:['Топор рубит только дерево, кирка добывает только камень и руду, факел ничего не добывает','Дверь или вещь можно забрать рукой только 10 минут после установки, потом нужна киянка. Чужое — только если там стоит твой шкаф','Когда подбираешь вещь, она теряет от 0,5 до 3 ХП']},
 {v:'75',d:'2 января',a:['Тихие звуки у кнопок, вкладок, рюкзака, карты, крафта и получения вещей','Предмет плавно уходит вниз, когда убираешь его или берёшь другой'],f:['Инструменты, копья и киянка бьют только вблизи: рука дотягивается до цели и попадает туда, куда смотришь','Анимации нельзя пропустить: сначала достал, зажёг или перезарядил до конца, потом удар']},
 {v:'74',d:'2 января',a:['Камень, факел, план постройки и киянка теперь в руках: свои модели и анимации','Факел: кнопка с огнём зажигает и тушит его. Он освещает всё вокруг ночью и в тёмном доме, а в воде гаснет','Камень: рубит и добывает, но слабее топора и кирки','Камень и факел есть с самого начала, их можно создать в меню крафта'],f:['После обновления телефон скачивает только то, что изменилось']},
